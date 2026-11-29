@@ -192,7 +192,8 @@ function SearchPageContent() {
     }
 
     const coordinates = user?.location?.coordinates;
-    if (!coordinates || coordinates.length !== 2) {
+    // [0, 0] is the legacy "never geocoded" placeholder, not a location.
+    if (!coordinates || coordinates.length !== 2 || (Number(coordinates[0]) === 0 && Number(coordinates[1]) === 0)) {
       profileLocationHydratedForUserRef.current = userId;
       return;
     }

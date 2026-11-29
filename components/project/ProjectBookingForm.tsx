@@ -3138,7 +3138,10 @@ export default function ProjectBookingForm({
     shouldCollectUsage(selectedPackage.pricing.type)
   );
 
-  const userCoordinates = user?.location?.coordinates;
+  // [0, 0] is the legacy "never geocoded" placeholder, not a location.
+  const rawUserCoordinates = user?.location?.coordinates;
+  const userCoordinates =
+    rawUserCoordinates && rawUserCoordinates[0] === 0 && rawUserCoordinates[1] === 0 ? undefined : rawUserCoordinates;
   const customerLat =
     typeof userCoordinates?.[1] === 'number' ? userCoordinates[1] : null;
   const customerLon =
