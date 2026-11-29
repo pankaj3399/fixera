@@ -430,7 +430,7 @@
     "progressDescription": "Je bent {progress}% op weg naar {level}.",
     "topLevelReached": "Je zit al op het hoogste ingestelde niveau.",
     "manualLevelTitle": "Je niveau is ingesteld door Fixtract",
-    "manualLevelDescription": "Je niveau is ingesteld door het Fixtract-team en verandert niet met je uitgaven.",
+    "manualLevelDescription": "Je niveau is ingesteld door het Fixtract-team. Het blijft stijgen met je uitgaven.",
     "spendMore": "Besteed nog {amount} om {level} te ontgrendelen.",
     "highlights": {
       "badge": "Badge: {badge}",

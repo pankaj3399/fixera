@@ -612,15 +612,18 @@ export default function BenefitsPage() {
                 : t("benefits.progressTitle", { level: nextLevel || t("benefits.topLevel") })}
             </CardTitle>
             <CardDescription>
-              {manualCustomerLevel
-                ? t("benefits.manualLevelDescription")
-                : nextLevel
+              {nextLevel
                 ? t("benefits.progressDescription", { progress, level: nextLevel })
                 : t("benefits.topLevelReached")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {!manualCustomerLevel && <Progress value={progress} />}
+            {/* FT3 #14A round 3b: an admin-set level keeps progressing with
+                spending, so its progression is shown like any other level. */}
+            {manualCustomerLevel ? (
+              <p className="text-xs text-slate-500">{t("benefits.manualLevelDescription")}</p>
+            ) : null}
+            <Progress value={progress} />
             {isCustomer && customerData?.loyaltyStatus?.amountToNextTier != null && nextLevel && (
               <p className="text-sm text-slate-600">
                 {t("benefits.spendMore", { amount: formatMoney(customerData.loyaltyStatus.amountToNextTier), level: nextLevel })}

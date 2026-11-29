@@ -316,8 +316,10 @@ function PaymentRecordCard({
   intl,
   timeZone,
   bookingPayment,
+  milestoneTitle,
 }: {
   record: NewPaymentFields
+  milestoneTitle?: string | null
   viewerRole: "customer" | "professional" | "admin" | null
   dt: (k: string, f: string, v?: Record<string, string | number | boolean>) => string
   formatMoney: (amount: number, currencyCode?: string | null) => string
@@ -336,7 +338,9 @@ function PaymentRecordCard({
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs font-semibold text-gray-900">
             {record.kind === "milestone"
-              ? dt("payments.recordMilestone", "Milestone payment")
+              ? milestoneTitle
+                ? `${dt("payments.recordMilestone", "Milestone payment")}: ${milestoneTitle}`
+                : dt("payments.recordMilestone", "Milestone payment")
               : record.kind === "legacy_unknown"
               ? dt("payments.recordLegacy", "Legacy payment record")
               : dt("payments.recordBase", "Payment at booking")}
@@ -731,6 +735,11 @@ export function PaymentsPanel({ booking, details, viewerRole }: PaymentsPanelPro
                 intl={intl}
                 timeZone={displayTimeZone.timeZone}
                 bookingPayment={bookingPayment}
+                milestoneTitle={
+                  record.kind === "milestone" && typeof record.milestoneIndex === "number"
+                    ? milestones[record.milestoneIndex]?.title || null
+                    : null
+                }
               />
             ))}
           </div>
