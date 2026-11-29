@@ -45,6 +45,8 @@ export interface TimelineBookingLike {
     status?: string | null
     proposedSchedule?: TimelineScheduleLike | null
   } | null
+  /** Per-resource planned execution days (UTC-midnight calendar days). */
+  resourcePlan?: Array<{ days?: Array<string | Date> | null } | null> | null
 }
 
 export const toTimelineDate = (value?: string | null): Date | null => {
@@ -91,8 +93,21 @@ export function resolveTimelineIsDaysMode(booking?: TimelineBookingLike | null):
   return booking?.project?.timeMode === 'days'
 }
 
+/**
+ * A recorded wall-time pair (start AND end) is only ever written by the
+ * schedule engine's hour-mode window, so it is positive evidence of hour mode
+ * on its own (FT3.2 #23a: unit/m² packages and legacy root time modes left
+ * hour bookings without times). Only a recorded days snapshot overrides it.
+ */
+const hasRecordedWallTimePair = (schedule?: { scheduledStartTime?: string | null; scheduledEndTime?: string | null } | null) =>
+  Boolean(schedule?.scheduledStartTime && schedule?.scheduledEndTime)
+
 /** Positive hour mode only. Unknown mode means date-only everywhere. */
 export function resolveTimelineHourMode(booking?: TimelineBookingLike | null): boolean {
+  if (!booking) return false
+  const snapshotUnit = normUnit(booking.scheduleSnapshot?.executionDuration?.unit)
+  if (snapshotUnit) return snapshotUnit === 'hours'
+  if (hasRecordedWallTimePair(booking)) return true
   const unit = resolveTimelineExecutionUnit(booking)
   if (unit) return unit === 'hours'
   return booking?.project?.timeMode === 'hours'
@@ -136,12 +151,43 @@ export function getTimelineBounds(booking: TimelineBookingLike): { start: Date; 
   const start = toTimelineDate(schedule.scheduledStartDate || booking.rfqData?.preferredStartDate || booking.createdAt)
   if (!start) return null
 
-  const end = toTimelineDate(schedule.scheduledExecutionEndDate) || start
+  let end = toTimelineDate(schedule.scheduledExecutionEndDate) || start
+
+  // FT3.2 #22c: the bar is execution only. A planned (day-mode) booking
+  // executes on its planned days, so the last planned day ends the bar even
+  // when the stored execution end runs into the buffer.
+  const showsPersisted = schedule.scheduledStartDate === booking.scheduledStartDate
+  const lastPlanned = showsPersisted ? lastPlannedDay(booking.resourcePlan) : null
+  if (lastPlanned && !isAfter(start, lastPlanned) && isAfter(end, lastPlanned)) end = lastPlanned
+  // And it never reaches into the buffer window.
+  const bufferStart = toTimelineDate(schedule.scheduledBufferStartDate)
+  const bufferEnd = toTimelineDate(schedule.scheduledBufferEndDate)
+  if (bufferStart && bufferEnd && isAfter(bufferEnd, bufferStart) && isAfter(bufferStart, start) && isAfter(end, bufferStart)) {
+    end = new Date(bufferStart.getTime() - 1)
+  }
 
   return {
     start,
     end: isAfter(end, start) ? end : start,
   }
+}
+
+/**
+ * Last planned calendar day as a local-midnight Date (plan days are stored as
+ * UTC-midnight day keys, so read their UTC date parts).
+ */
+function lastPlannedDay(plan: TimelineBookingLike['resourcePlan']): Date | null {
+  if (!Array.isArray(plan)) return null
+  let maxKey: string | null = null
+  for (const entry of plan) {
+    for (const day of entry?.days || []) {
+      const parsed = day instanceof Date ? day : new Date(day)
+      if (Number.isNaN(parsed.getTime())) continue
+      const key = parsed.toISOString().slice(0, 10)
+      if (!maxKey || key > maxKey) maxKey = key
+    }
+  }
+  return maxKey ? parseISO(maxKey) : null
 }
 
 /**

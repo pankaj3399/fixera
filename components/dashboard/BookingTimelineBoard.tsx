@@ -107,6 +107,7 @@ export interface TimelineBooking {
   scheduleSnapshot?: {
     executionDuration?: { value?: number; unit?: 'hours' | 'days' }
   }
+  resourcePlan?: Array<{ resourceId?: unknown; days?: Array<string | Date> | null }>
   extraCostTotal?: number
   extraCostStatus?: "pending" | "confirmed" | "disputed"
   rescheduleRequest?: {
@@ -536,7 +537,9 @@ export default function BookingTimelineBoard({
     const schedule = getDisplaySchedule(booking)
     const showTimes = resolveTimelineShowTimes(booking)
     const startValue = formatDateLabel(schedule.scheduledStartDate || bounds.start, t("common.unscheduled"), dateFns, booking.scheduleTimeZone)
-    const endValue = formatDateLabel(schedule.scheduledExecutionEndDate || bounds.end, t("common.unscheduled"), dateFns, booking.scheduleTimeZone)
+    // Day mode: the bar's own (execution-only) end; hour mode keeps the
+    // recorded execution end that pairs with the recorded end time.
+    const endValue = formatDateLabel(showTimes ? schedule.scheduledExecutionEndDate || bounds.end : bounds.end, t("common.unscheduled"), dateFns, booking.scheduleTimeZone)
     parts.push(t("timeline.tooltip.start", {
       value: showTimes ? `${startValue} ${schedule.scheduledStartTime}` : startValue,
     }))

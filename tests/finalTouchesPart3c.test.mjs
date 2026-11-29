@@ -393,12 +393,14 @@ test('timeline shows times only for hour mode with recorded times', () => {
     project: { timeMode: 'hours', executionDuration: { value: 2, unit: 'hours' } },
   }
   assert.equal(resolveTimelineShowTimes(hour), true)
-  const days = { ...hour, project: { timeMode: 'days', executionDuration: { value: 2, unit: 'days' } } }
+  // A day-mode window never records an end time (only a legacy start).
+  const days = { ...hour, scheduledEndTime: null, project: { timeMode: 'days', executionDuration: { value: 2, unit: 'days' } } }
   assert.equal(resolveTimelineShowTimes(days), false)
   assert.equal(resolveTimelineShowTimes({ ...hour, scheduledEndTime: null }), false)
   assert.equal(resolveTimelineShowTimes(null), false)
-  // Unknown mode stays date-only even when times are recorded (fail-safe:
-  // showing a wrong time is worse than showing none).
+  // FT3.2 #23a: the engine writes an end time only for hour-mode windows, so
+  // a recorded start+end pair shows times even when the live project mode is
+  // unknown, mixed or stale ('days' root timeMode on an m² package).
   assert.equal(
     resolveTimelineShowTimes({
       scheduledStartDate: '2026-11-05',
@@ -406,9 +408,39 @@ test('timeline shows times only for hour mode with recorded times', () => {
       scheduledEndTime: '16:00',
       project: { timeMode: 'mixed' },
     }),
-    false
+    true
   )
-  assert.equal(resolveTimelineShowTimes({ scheduledStartTime: '14:00', scheduledEndTime: '16:00' }), false)
+  assert.equal(resolveTimelineShowTimes({ scheduledStartTime: '14:00', scheduledEndTime: '16:00' }), true)
+  assert.equal(resolveTimelineShowTimes({ ...hour, project: { timeMode: 'days', subprojects: [{ executionDuration: { value: 2, unit: 'days' } }] }, selectedSubprojectIndex: 0 }), true)
+  // Only a recorded days snapshot or a missing end time keeps it date-only.
+  assert.equal(resolveTimelineShowTimes({ ...hour, scheduleSnapshot: { executionDuration: { value: 2, unit: 'days' } } }), false)
+  assert.equal(resolveTimelineShowTimes({ scheduledStartTime: '09:00', project: { timeMode: 'mixed' } }), false)
+})
+
+test('FT3.2 #22c: the timeline bar stops at the last planned execution day, never in the buffer', () => {
+  const planned = {
+    status: 'booked',
+    scheduledStartDate: '2026-11-06T00:00:00.000+01:00',
+    // Stored execution end ran into the buffer days (25–26 Nov).
+    scheduledExecutionEndDate: '2026-11-26T17:00:00.000+01:00',
+    scheduledBufferStartDate: '2026-11-25T00:00:00.000+01:00',
+    scheduledBufferEndDate: '2026-11-26T23:59:00.000+01:00',
+    resourcePlan: [
+      { resourceId: 'a', days: ['2026-11-06T00:00:00.000Z', '2026-11-24T00:00:00.000Z'] },
+      { resourceId: 'b', days: ['2026-11-16T00:00:00.000Z'] },
+    ],
+  }
+  const localKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  assert.equal(localKey(getTimelineBounds(planned).end), '2026-11-24')
+  // Without a plan the buffer start still caps the bar.
+  const unplanned = { ...planned, resourcePlan: [] }
+  assert.ok(getTimelineBounds(unplanned).end < new Date(planned.scheduledBufferStartDate))
+  // A correct execution end is kept as is.
+  const ok = { ...planned, resourcePlan: undefined, scheduledExecutionEndDate: '2026-11-24T17:00:00.000+01:00' }
+  assert.equal(getTimelineBounds(ok).end.toISOString(), new Date('2026-11-24T17:00:00.000+01:00').toISOString())
+  // Hour mode: buffer starts exactly at the execution end, nothing is cut.
+  const hour = { scheduledStartDate: '2026-10-26T13:00:00Z', scheduledExecutionEndDate: '2026-10-26T15:00:00Z', scheduledBufferStartDate: '2026-10-26T15:00:00Z', scheduledBufferEndDate: '2026-10-26T16:00:00Z' }
+  assert.equal(getTimelineBounds(hour).end.toISOString(), '2026-10-26T15:00:00.000Z')
 })
 
 // ── 23a: hour-mode times in booking info and timeline ────────────────
@@ -565,6 +597,13 @@ test('recorded schedule execution unit wins over package and live project units 
   assert.equal(resolvePanelHourMode(booking, details), true)
   assert.equal(resolvePanelHourMode({ ...booking, scheduleSnapshot: { executionDuration: { unit: 'days' } }, project: { timeMode: 'hours' } }, { bookingSnapshot: { selectedSubproject: { executionDuration: { unit: 'hours' } } } }), false)
   assert.equal(resolvePanelHourMode({ ...booking, scheduleSnapshot: null }, details), false)
+})
+
+test('FT3.2 #23a: booking info shows hour-mode times from the recorded start+end pair', () => {
+  const booking = { scheduledStartTime: '14:00', scheduledEndTime: '16:00', project: { timeMode: 'days', subprojects: [{ executionDuration: { value: 25, unit: 'days' } }] }, selectedSubprojectIndex: 0 }
+  assert.equal(resolvePanelHourMode(booking, null), true)
+  assert.equal(resolvePanelHourMode({ ...booking, scheduleSnapshot: { executionDuration: { unit: 'days' } } }, null), false)
+  assert.equal(resolvePanelHourMode({ ...booking, scheduledEndTime: null }, null), false)
 })
 
 test('FT3-18b: recorded quotation VAT parameters map to the panel shape, all four always present', async () => {
