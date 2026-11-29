@@ -532,6 +532,8 @@ export interface PaymentTransferDto {
 }
 
 export interface PaymentRecordDto {
+  /** Milestone this charge paid (null for a whole-booking payment). */
+  milestoneIndex?: number | null
   paymentId?: string | null;
   kind?: string;
   status?: string | null;

@@ -248,6 +248,9 @@ export default function BookingPaymentPage() {
   // the backend recreates the intent when either one changes.
   const requestedPointsRef = useRef(0);
   const [pointsBalance, setPointsBalance] = useState<{ points: number; isEnabled: boolean; minRedemptionPoints: number; conversionRate: number } | null>(null);
+  // Re-read the wallet after points are applied or removed: the checkout
+  // reserves its points on the server (FT3 #12 round 3b).
+  const [pointsReloadKey, setPointsReloadKey] = useState(0);
   const [pointsInput, setPointsInput] = useState('');
   const [applyingPoints, setApplyingPoints] = useState(false);
   const [pointsError, setPointsError] = useState<string | null>(null);
@@ -844,6 +847,8 @@ export default function BookingPaymentPage() {
     } else {
       setPointsInput('');
     }
+    // FT3 #12 round 3b: points are reserved (or returned) with the intent.
+    setPointsReloadKey((key) => key + 1);
     setApplyingPoints(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, booking, pointsBalance, pointsInput, ensurePaymentIntent, getErrorText, t]);
@@ -857,6 +862,7 @@ export default function BookingPaymentPage() {
     if (!result.ok) {
       setPointsError(getErrorText(result.errorMessage, t('paymentPage.points.unableToRemove')));
     }
+    setPointsReloadKey((key) => key + 1);
     setApplyingPoints(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, booking, ensurePaymentIntent, getErrorText, t]);
@@ -890,7 +896,7 @@ export default function BookingPaymentPage() {
     };
     void loadPoints();
     return () => { cancelled = true; };
-  }, [API_URL]);
+  }, [API_URL, pointsReloadKey]);
 
   const loadBookingPaymentDetails = useCallback(async (currentBookingId: string, attempt = 1) => {
     if (retryTimeoutRef.current) {
