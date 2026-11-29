@@ -700,6 +700,8 @@ export default function BookingPaymentPage() {
         setSelectedExtraOptions(storedExtrasToIndexes(updatedBooking?.selectedExtraOptions, updatedBooking?.project?.extraOptions));
         setScheduleStep(false);
         await ensurePaymentIntent(bookingId, updatedBooking);
+        // Points from ?points=N are reserved with this intent: re-read the wallet.
+        if (requestedPointsRef.current > 0) setPointsReloadKey((key) => key + 1);
       } else {
         setError(getErrorText(data, t('paymentPage.validation.saveScheduleFailed')));
       }
@@ -975,6 +977,9 @@ export default function BookingPaymentPage() {
 
       // Try to initialize payment intent on demand
       const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo);
+      // Points from ?points=N are reserved with this intent: re-read the wallet,
+      // as after applying or removing points (it may have loaded before).
+      if (requestedPointsRef.current > 0) setPointsReloadKey((key) => key + 1);
       if (intentResult.ok) {
         return;
       }
