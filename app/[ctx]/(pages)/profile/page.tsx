@@ -18,6 +18,7 @@ import NotificationPreferences from "@/components/notifications/NotificationPref
 import AdminAvailability from "@/components/AdminAvailability"
 import { ADMIN_ROLE_LABELS, type AdminRole } from "@/lib/adminRbac"
 import WeeklyAvailabilityCalendar, { CalendarEvent } from "@/components/calendar/WeeklyAvailabilityCalendar"
+import { companyClosureEvents } from "@/lib/calendar/companyClosures"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -1639,15 +1640,11 @@ function ProfileContent() {
       end: toEventDate(range.endDate, true),
       meta: { note: range.reason, rangeIndex: index }
     }))
-    const companyEvents: CalendarEvent[] = companyBlockedRanges.map((range, index) => ({
-      id: `company-${index}`,
-      type: 'company',
-      title: range.isHoliday ? t('companyAvailability.holidayTitle') : t('companyAvailability.closureTitle'),
-      start: toEventDate(range.startDate, false),
-      end: toEventDate(range.endDate, true),
-      meta: { note: range.reason },
-      readOnly: true
-    }))
+    const companyEvents: CalendarEvent[] = companyClosureEvents({
+      ranges: companyBlockedRanges,
+      holidayTitle: t('companyAvailability.holidayTitle'),
+      closureTitle: t('companyAvailability.closureTitle'),
+    })
     return [...companyEvents, ...bookingEvents, ...supportMeetingEvents, ...personalEvents]
   }, [blockedRanges, companyBlockedRanges, bookingEvents, supportMeetingEvents, t])
 
