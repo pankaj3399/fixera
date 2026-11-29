@@ -151,7 +151,9 @@
       "invalidAmount": "Voer een heel aantal punten in tussen {min} en {max}.",
       "notApplied": "Deze punten konden niet worden toegepast op deze betaling.",
       "unableToApply": "We konden je punten niet toepassen. Probeer het opnieuw.",
-      "unableToRemove": "We konden je punten niet verwijderen. Probeer het opnieuw."
+      "unableToRemove": "We konden je punten niet verwijderen. Probeer het opnieuw.",
+      "balanceUnavailable": "We konden je puntensaldo niet vernieuwen.",
+      "retryBalance": "Opnieuw proberen"
     },
     "backToWizard": "Terug naar de boekingswizard",
     "slotUnavailableTitle": "Dit tijdslot is niet meer beschikbaar",

@@ -7,7 +7,7 @@
  * displayed separately but must not extend the timeline.
  */
 
-import { isAfter, parseISO } from 'date-fns'
+import { isAfter, isBefore, parseISO } from 'date-fns'
 
 export interface TimelineScheduleLike {
   scheduledStartDate?: string | null
@@ -159,10 +159,16 @@ export function getTimelineBounds(booking: TimelineBookingLike): { start: Date; 
   const showsPersisted = schedule.scheduledStartDate === booking.scheduledStartDate
   const lastPlanned = showsPersisted ? lastPlannedDay(booking.resourcePlan) : null
   if (lastPlanned && !isAfter(start, lastPlanned) && isAfter(end, lastPlanned)) end = lastPlanned
-  // And it never reaches into the buffer window.
+  // And it never reaches into the buffer window. Hour mode: an execution end
+  // exactly at the buffer start is a valid endpoint. Day mode draws whole
+  // calendar days, so an end at a (midnight) buffer start still ends the bar
+  // the day before.
   const bufferStart = toTimelineDate(schedule.scheduledBufferStartDate)
   const bufferEnd = toTimelineDate(schedule.scheduledBufferEndDate)
-  if (bufferStart && bufferEnd && isAfter(bufferEnd, bufferStart) && isAfter(bufferStart, start) && isAfter(end, bufferStart)) {
+  const reachesBuffer = bufferStart
+    ? (resolveTimelineIsDaysMode(booking) ? !isBefore(end, bufferStart) : isAfter(end, bufferStart))
+    : false
+  if (bufferStart && bufferEnd && isAfter(bufferEnd, bufferStart) && isAfter(bufferStart, start) && reachesBuffer) {
     end = new Date(bufferStart.getTime() - 1)
   }
 

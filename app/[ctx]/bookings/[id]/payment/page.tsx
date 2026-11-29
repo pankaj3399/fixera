@@ -251,6 +251,10 @@ export default function BookingPaymentPage() {
   // Re-read the wallet after points are applied or removed: the checkout
   // reserves its points on the server (FT3 #12 round 3b).
   const [pointsReloadKey, setPointsReloadKey] = useState(0);
+  // A failed wallet read keeps the last balance, which can be a stale zero
+  // right after points were released; the points box then offers a retry
+  // instead of disappearing.
+  const [pointsBalanceFailed, setPointsBalanceFailed] = useState(false);
   const [pointsInput, setPointsInput] = useState('');
   const [applyingPoints, setApplyingPoints] = useState(false);
   const [pointsError, setPointsError] = useState<string | null>(null);
@@ -882,8 +886,13 @@ export default function BookingPaymentPage() {
       try {
         const response = await fetch(`${API_URL}/api/user/points/balance`, { credentials: 'include' });
         const payload = await response.json().catch(() => null);
-        if (cancelled || !response.ok || !payload?.success || !payload.data) return;
+        if (cancelled) return;
+        if (!response.ok || !payload?.success || !payload.data) {
+          setPointsBalanceFailed(true);
+          return;
+        }
         const data = payload.data;
+        setPointsBalanceFailed(false);
         setPointsBalance({
           points: Math.max(0, Math.floor(Number(data.points) || 0)),
           isEnabled: data.isEnabled !== false,
@@ -892,6 +901,7 @@ export default function BookingPaymentPage() {
         });
       } catch {
         // Non-blocking: checkout works without the wallet.
+        if (!cancelled) setPointsBalanceFailed(true);
       }
     };
     void loadPoints();
@@ -1912,15 +1922,29 @@ export default function BookingPaymentPage() {
 
             {booking?.payment?.status !== 'authorized' && booking?.payment?.status !== 'completed'
               && pointsBalance?.isEnabled
-              && ((discountInfo?.pointsRedeemed ?? 0) > 0 || pointsBalance.points >= pointsBalance.minRedemptionPoints) && (
+              && (pointsBalanceFailed || (discountInfo?.pointsRedeemed ?? 0) > 0 || pointsBalance.points >= pointsBalance.minRedemptionPoints) && (
               <div className="mb-4 rounded-md border border-purple-200 bg-purple-50 px-3 py-3" data-testid="checkout-points">
                 <p className="text-sm font-medium text-purple-900">{t('paymentPage.points.title')}</p>
-                <p className="text-xs text-purple-700 mt-0.5">
-                  {t('paymentPage.points.available', {
-                    points: pointsBalance.points,
-                    value: formatDisplayMoney(pointsBalance.points * pointsBalance.conversionRate, paymentCurrency),
-                  })}
-                </p>
+                {pointsBalanceFailed ? (
+                  <div className="mt-0.5 flex items-center justify-between gap-2" data-testid="checkout-points-balance-failed">
+                    <p className="text-xs text-purple-700" role="status">{t('paymentPage.points.balanceUnavailable')}</p>
+                    <button
+                      type="button"
+                      onClick={() => setPointsReloadKey((key) => key + 1)}
+                      disabled={applyingPoints || initializingPayment}
+                      className="text-sm font-medium text-purple-700 hover:text-purple-800 disabled:opacity-50"
+                    >
+                      {t('paymentPage.points.retryBalance')}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-purple-700 mt-0.5">
+                    {t('paymentPage.points.available', {
+                      points: pointsBalance.points,
+                      value: formatDisplayMoney(pointsBalance.points * pointsBalance.conversionRate, paymentCurrency),
+                    })}
+                  </p>
+                )}
                 {(discountInfo?.pointsRedeemed ?? 0) > 0 ? (
                   <div className="mt-2 flex items-center justify-between">
                     <p className="text-sm text-gray-900">
@@ -1938,7 +1962,7 @@ export default function BookingPaymentPage() {
                       {t('paymentPage.remove')}
                     </button>
                   </div>
-                ) : (
+                ) : pointsBalanceFailed ? null : (
                   <div className="mt-2 flex gap-2">
                     <label htmlFor="checkout-points-input" className="sr-only">{t('paymentPage.points.inputLabel')}</label>
                     <input

@@ -537,9 +537,14 @@ export default function BookingTimelineBoard({
     const schedule = getDisplaySchedule(booking)
     const showTimes = resolveTimelineShowTimes(booking)
     const startValue = formatDateLabel(schedule.scheduledStartDate || bounds.start, t("common.unscheduled"), dateFns, booking.scheduleTimeZone)
-    // Day mode: the bar's own (execution-only) end; hour mode keeps the
-    // recorded execution end that pairs with the recorded end time.
-    const endValue = formatDateLabel(showTimes ? schedule.scheduledExecutionEndDate || bounds.end : bounds.end, t("common.unscheduled"), dateFns, booking.scheduleTimeZone)
+    // Hour mode keeps the recorded execution end that pairs with the recorded
+    // end time. Day mode names the bar's own (execution-only) end day: the
+    // recorded end when the bar ends there (a calendar date stays that date),
+    // else the bar's calendar day as a date key, so no zone shift moves it.
+    const recordedEnd = schedule.scheduledExecutionEndDate
+    const barEndsAtRecordedEnd = toTimelineDate(recordedEnd)?.getTime() === bounds.end.getTime()
+    const dayModeEnd = recordedEnd && barEndsAtRecordedEnd ? recordedEnd : format(bounds.end, "yyyy-MM-dd")
+    const endValue = formatDateLabel(showTimes ? recordedEnd || bounds.end : dayModeEnd, t("common.unscheduled"), dateFns, booking.scheduleTimeZone)
     parts.push(t("timeline.tooltip.start", {
       value: showTimes ? `${startValue} ${schedule.scheduledStartTime}` : startValue,
     }))

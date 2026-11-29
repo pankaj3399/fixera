@@ -22,7 +22,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import AddressAutocomplete, { type PlaceData } from '@/components/professional/project-wizard/AddressAutocomplete';
-import { countryFromPlace, locationFieldsFromPlace } from '@/lib/serviceAddress';
+import { countryFromPlace, locationFieldsFromPlace, resolveServiceCoordinates } from '@/lib/serviceAddress';
 import StartChatButton from '@/components/chat/StartChatButton';
 import {
   ArrowLeft,
@@ -2536,16 +2536,6 @@ export default function ProjectBookingForm({
         serviceLocationFields.country ||
         countryFromPlace(servicePlace) ||
         (useProfileAddress ? user?.location?.country : undefined);
-      const profileCoordinates = useProfileAddress &&
-        user?.location?.coordinates?.length === 2 &&
-        Number.isFinite(user.location.coordinates[0]) &&
-        Number.isFinite(user.location.coordinates[1]) &&
-        user.location.coordinates[0] >= -180 &&
-        user.location.coordinates[0] <= 180 &&
-        user.location.coordinates[1] >= -90 &&
-        user.location.coordinates[1] <= 90
-        ? user.location.coordinates
-        : undefined;
 
       const bookingData = {
         bookingType: 'project',
@@ -2560,7 +2550,7 @@ export default function ProjectBookingForm({
             serviceLocationFields.postalCode ||
             (useProfileAddress ? user?.location?.postalCode : undefined),
           country: resolvedServiceCountry || undefined,
-          coordinates: serviceLocationFields.coordinates || profileCoordinates,
+          coordinates: customerServiceCoordinates,
         },
         proceedAtStandardVat:
           proceedAtStandardVat &&
@@ -3138,14 +3128,16 @@ export default function ProjectBookingForm({
     shouldCollectUsage(selectedPackage.pricing.type)
   );
 
-  // [0, 0] is the legacy "never geocoded" placeholder, not a location.
-  const rawUserCoordinates = user?.location?.coordinates;
-  const userCoordinates =
-    rawUserCoordinates && rawUserCoordinates[0] === 0 && rawUserCoordinates[1] === 0 ? undefined : rawUserCoordinates;
-  const customerLat =
-    typeof userCoordinates?.[1] === 'number' ? userCoordinates[1] : null;
-  const customerLon =
-    typeof userCoordinates?.[0] === 'number' ? userCoordinates[0] : null;
+  // The radius check uses the selected service address: its place
+  // coordinates when known, else the profile point while the profile address
+  // is used ([0, 0] placeholders excluded).
+  const customerServiceCoordinates = resolveServiceCoordinates({
+    place: servicePlace,
+    useProfileAddress,
+    profileCoordinates: user?.location?.coordinates,
+  });
+  const customerLat = customerServiceCoordinates?.[1] ?? null;
+  const customerLon = customerServiceCoordinates?.[0] ?? null;
   // A Google-formatted profile address already contains city, postcode and
   // country; join each part once.
   const profileAddress = useMemo(() => joinServiceAddress(user?.location) ?? '', [user]);
