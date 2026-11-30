@@ -345,9 +345,7 @@ export default function BenefitsPage() {
   const points = isCustomer
     ? (customerData?.points as { points?: number; balance?: number } | undefined)?.points ?? customerData?.points?.balance ?? user?.points ?? 0
     : professionalData?.points?.points ?? professionalData?.points?.balance ?? user?.points ?? 0
-  const rewardValue = isCustomer
-    ? customerData?.points?.euroValue ?? 0
-    : professionalData?.points?.euroValue ?? 0
+  const rewardValue = customerData?.points?.euroValue ?? 0
   const benefitHighlights = useMemo(() => {
     if (isCustomer) {
       return customerData?.benefits || []
@@ -434,7 +432,13 @@ export default function BenefitsPage() {
             <CardContent className="p-6">
               <p className="text-xs uppercase tracking-wide text-slate-500">{t("benefits.points")}</p>
               <p id="wallet-balance" className="mt-2 scroll-mt-24 text-2xl font-semibold text-slate-900">{new Intl.NumberFormat(intl).format(points)}</p>
-              <p className="mt-1 text-xs text-slate-500">{t("benefits.rewardValue", { amount: formatMoney(rewardValue) })}</p>
+              {/* O1 / FT4-4.5: a professional's points are booking credits
+                  toward the next level, not money; only customers see a € value. */}
+              <p className="mt-1 text-xs text-slate-500" data-testid="benefits-points-hint">
+                {isCustomer
+                  ? t("benefits.rewardValue", { amount: formatMoney(rewardValue) })
+                  : t("benefits.pointsHintProfessional")}
+              </p>
             </CardContent>
           </Card>
           <Card>

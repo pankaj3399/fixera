@@ -417,6 +417,7 @@
     "currentLevel": "Huidig niveau",
     "points": "Punten",
     "rewardValue": "Beloningswaarde {amount}",
+    "pointsHintProfessional": "Boekingskredieten richting je volgende niveau",
     "discounts": "Kortingen",
     "commissionReduction": "Commissiekorting",
     "commissionReductionHint": "Minder platformcommissie op jouw niveau · Zoekboost x{boost}",

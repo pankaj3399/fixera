@@ -417,6 +417,7 @@
     "currentLevel": "Current level",
     "points": "Points",
     "rewardValue": "Reward value {amount}",
+    "pointsHintProfessional": "Booking credits toward your next level",
     "discounts": "Discounts",
     "commissionReduction": "Commission reduction",
     "commissionReductionHint": "Off the platform commission at your level · Search boost x{boost}",

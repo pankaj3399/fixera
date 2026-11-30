@@ -417,6 +417,7 @@
     "currentLevel": "Niveau actuel",
     "points": "Points",
     "rewardValue": "Valeur de la récompense {amount}",
+    "pointsHintProfessional": "Crédits de réservation vers votre prochain niveau",
     "discounts": "Réductions",
     "commissionReduction": "Réduction de commission",
     "commissionReductionHint": "En moins sur la commission de la plateforme à votre niveau · Boost de recherche x{boost}",
