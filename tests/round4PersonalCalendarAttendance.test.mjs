@@ -43,5 +43,6 @@ test('the personal calendar filters on attendance and loads every bookings page'
   const profile = readFileSync(new URL('../app/[ctx]/(pages)/profile/page.tsx', import.meta.url), 'utf8')
   assert.match(profile, /isBookingAttendedBy\(booking, currentUserId\) &&/)
   assert.match(profile, /\/api\/bookings\/my-bookings\?limit=\$\{PAGE_SIZE\}&page=\$\{page\}/)
-  assert.match(profile, /if \(page >= totalPages \|\| pageRows\.length < PAGE_SIZE\) break/)
+  // Paging (every page, stop on the last/short page) lives in loadAllBookingPages (tests/cr4ReviewFixes).
+  assert.match(profile, /await loadAllBookingPages<unknown>\(/)
 })
