@@ -45,7 +45,7 @@ import { listSupportAvailability } from "@/lib/support"
 import { supportCalendarDisplayEvents, supportCalendarWarning } from "@/lib/support/calendar"
 import { resolveSupportTimeZone, supportDateWindow } from "@/lib/support/dates"
 import { getScheduleWindow, getVisibleScheduleDays } from "@/lib/scheduleUtils"
-import { bookingCalendarEventType, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
+import { bookingCalendarEventType, isBookingAttendedBy, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
 import ProfileImage from '@/components/ProfileImage';
 
 
@@ -636,16 +636,28 @@ function ProfileContent() {
     const fetchBookingEvents = async () => {
       try {
         const token = getAuthToken()
-        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/my-bookings`, {
-          credentials: 'include',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          signal: abortController.signal
-        })
-        const result = await response.json()
-
-        if (!response.ok || !result.success) {
-          return
+        // The bookings list is paginated (20 rows by default): load every page
+        // so older bookings do not silently disappear from the calendar.
+        const rows: unknown[] = []
+        const PAGE_SIZE = 100
+        const MAX_PAGES = 20
+        for (let page = 1; page <= MAX_PAGES; page++) {
+          const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/my-bookings?limit=${PAGE_SIZE}&page=${page}`, {
+            credentials: 'include',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            signal: abortController.signal
+          })
+          const pageResult = await response.json()
+          if (!response.ok || !pageResult.success) {
+            if (page === 1) return
+            break
+          }
+          const pageRows = Array.isArray(pageResult.bookings) ? pageResult.bookings : []
+          rows.push(...pageRows)
+          const totalPages = Number(pageResult.pagination?.totalPages) || 1
+          if (page >= totalPages || pageRows.length < PAGE_SIZE) break
         }
+        const result = { bookings: rows }
 
         interface BookingData {
           _id: string
@@ -656,6 +668,7 @@ function ProfileContent() {
           scheduledBufferStartDate?: string | Date | null
           scheduledBufferEndDate?: string | Date | null
           status?: string
+          assignedTeamMembers?: (string | { _id?: string })[]
           refundPreservesPastPlanning?: boolean
           payment?: { status?: string } | null
           resourcePlan?: { resourceId?: string | { _id?: string }; days?: (string | Date)[] }[]
@@ -676,7 +689,12 @@ function ProfileContent() {
           return Number.isNaN(date.getTime()) ? null : date
         }
 
-        const activeBookings = (result.bookings || []).filter((booking: BookingData) =>
+        // Client remark 24B: the personal calendar shows only the bookings
+        // this person attends. An hour-mode booking the employees attend while
+        // the professional is unavailable must not appear here (it showed as
+        // a double booking next to the professional's own job).
+        const activeBookings = (result.bookings as BookingData[]).filter((booking: BookingData) =>
+          isBookingAttendedBy(booking, currentUserId) &&
           booking?.scheduledStartDate &&
           (booking?.scheduledExecutionEndDate || booking?.scheduledBufferEndDate) &&
           bookingCalendarEventType(booking?.status, { retainedAfterRefund: isRetainedPartialRefundBooking(booking) }) !== null

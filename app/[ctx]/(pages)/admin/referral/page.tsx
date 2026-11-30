@@ -53,7 +53,6 @@ interface ReferralConfig {
   referredProfessionalCommissionReduction: number | undefined;
   referredProfessionalBenefitBookings: number | undefined;
   referralExpiryDays: number | undefined;
-  creditExpiryMonths: number | undefined;
   maxReferralsPerUser: number | undefined;
   minBookingAmountForTrigger: number | undefined;
 }
@@ -186,7 +185,9 @@ export default function AdminReferralPage() {
           method: 'PUT',
           credentials: 'include',
           headers: headers(),
-          body: JSON.stringify(config),
+          // The retired creditExpiryMonths (remark 4.4) is never sent back,
+          // even if an older backend still returned it.
+          body: JSON.stringify({ ...config, creditExpiryMonths: undefined }),
         }
       );
       const data = await res.json();
@@ -345,23 +346,19 @@ export default function AdminReferralPage() {
                     <p className="text-xs text-gray-500">Points awarded to professionals who refer. Contributes to professional level progression.</p>
                   </div>
                 </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Reward Expiry (months)</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      value={config.creditExpiryMonths}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setConfig({
-                          ...config,
-                          creditExpiryMonths: numVal(v),
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
+                {/* Client remark 4.4: referral points have no expiry setting of
+                    their own; they expire like all points, per Loyalty & Points. */}
+                <p className="text-xs text-gray-500" data-testid="referral-points-expiry-note">
+                  Referral reward points expire like all other points, after the Expiry Months set in{' '}
+                  <button
+                    type="button"
+                    className="underline underline-offset-2 hover:text-gray-700"
+                    onClick={() => router.push('/admin/loyalty/config')}
+                  >
+                    Loyalty &amp; Points
+                  </button>
+                  .
+                </p>
               </CardContent>
             </Card>
 
