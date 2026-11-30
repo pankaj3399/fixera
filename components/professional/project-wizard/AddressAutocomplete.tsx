@@ -8,6 +8,7 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { useGoogleMaps } from "@/hooks/useGoogleMaps";
 import { DROPDOWN_SELECTION_GRACE_MS, shouldSkipBlurCommit } from "@/lib/address/blurCommitGuard";
 import { usePlacesAutocomplete } from "@/hooks/usePlacesAutocomplete";
+import { isInPlacesDropdown } from "@/lib/address/placesDropdown";
 
 const ADDRESS_AUTOCOMPLETE_OPTIONS = {
   types: ['address'],
@@ -241,8 +242,7 @@ export default function AddressAutocomplete({
   useEffect(() => {
     if (useCompanyAddress || typeof document === 'undefined') return;
     const onPointerDown = (event: Event) => {
-      const target = event.target as Element | null;
-      if (document.activeElement === inputRef.current && target && typeof target.closest === 'function' && target.closest('.pac-container')) {
+      if (document.activeElement === inputRef.current && isInPlacesDropdown(event.target)) {
         dropdownPointerDownRef.current = true;
       }
     };

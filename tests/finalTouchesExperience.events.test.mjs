@@ -96,6 +96,7 @@ function mountAddressAutocomplete({ validateAddress = async () => false, geocode
     '@/components/ui/input': { Input }, '@/components/ui/label': { Label: () => null },
     '@/hooks/useGoogleMaps': { useGoogleMaps: () => ({ isLoaded: true, loadGoogleMaps: async () => true, validateAddress, geocodeAddress }) },
     '@/lib/address/blurCommitGuard': guardExports,
+    '@/lib/address/placesDropdown': compileModule('../lib/address/placesDropdown.ts'),
     '@/hooks/usePlacesAutocomplete': compileModule('../hooks/usePlacesAutocomplete.ts', {
       react: state.api,
       '@/lib/address/placesAutocomplete': placesExports,

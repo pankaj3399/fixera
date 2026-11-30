@@ -4,6 +4,7 @@ import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
 
 import { cn } from "@/lib/utils"
+import { keepOpenOnPlacesDropdown } from "@/lib/address/placesDropdown"
 
 const Popover = PopoverPrimitive.Root
 
@@ -14,7 +15,7 @@ const PopoverAnchor = PopoverPrimitive.Anchor
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
+>(({ className, align = "center", sideOffset = 4, onPointerDownOutside, onInteractOutside, onFocusOutside, ...props }, ref) => (
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
@@ -27,6 +28,11 @@ const PopoverContent = React.forwardRef<
         className
       )}
       {...props}
+      // Google Places suggestions live on <body>: pressing one must not
+      // dismiss the popover holding the address input (FT2-6A).
+      onPointerDownOutside={keepOpenOnPlacesDropdown(onPointerDownOutside)}
+      onInteractOutside={keepOpenOnPlacesDropdown(onInteractOutside)}
+      onFocusOutside={keepOpenOnPlacesDropdown(onFocusOutside)}
     />
   </PopoverPrimitive.Portal>
 ))

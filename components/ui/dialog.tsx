@@ -7,6 +7,7 @@ import { useVisiblePathname } from "@/hooks/useVisiblePathname"
 import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/utils"
+import { keepOpenOnPlacesDropdown } from "@/lib/address/placesDropdown"
 
 const Dialog = DialogPrimitive.Root
 
@@ -38,7 +39,7 @@ const DialogContent = React.forwardRef<
     /** Explicit close label (e.g. admin English). Defaults to the localized common key. */
     closeLabel?: string
   }
->(({ className, children, showCloseButton = true, closeLabel, ...props }, ref) => {
+>(({ className, children, showCloseButton = true, closeLabel, onPointerDownOutside, onInteractOutside, onFocusOutside, ...props }, ref) => {
   const t = useTranslations("common")
   const pathname = useVisiblePathname()
   // Admin deliberately stays English, even when the visitor's locale is nl/fr.
@@ -55,6 +56,11 @@ const DialogContent = React.forwardRef<
           className
         )}
         {...props}
+        // A press on a Google Places suggestion (appended to <body>, outside
+        // this content) must select it, not dismiss the dialog (FT2-6A).
+        onPointerDownOutside={keepOpenOnPlacesDropdown(onPointerDownOutside)}
+        onInteractOutside={keepOpenOnPlacesDropdown(onInteractOutside)}
+        onFocusOutside={keepOpenOnPlacesDropdown(onFocusOutside)}
       >
         {children}
         {showCloseButton ? (
