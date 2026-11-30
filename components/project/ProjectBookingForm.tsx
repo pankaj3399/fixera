@@ -2447,7 +2447,9 @@ export default function ProjectBookingForm({
       toast.error(t('toasts.waitForUploads'));
       return;
     }
-    if (!guardOutsideServiceArea()) return;
+    // The service address is edited on step 4: an out-of-radius address must
+    // not lock the customer out of the step where they can correct it. The
+    // radius guard stays on submission (handleSubmit) and its button.
     if (!validateStep()) return;
 
     if (currentStep < 4) {
@@ -5010,7 +5012,7 @@ export default function ProjectBookingForm({
           </Button>
 
           {currentStep < 4 ? (
-            <Button onClick={handleNext} disabled={isOutsideServiceArea || uploadingQuestionIndexes.size > 0 || uploadingRfqAttachment}>
+            <Button onClick={handleNext} disabled={uploadingQuestionIndexes.size > 0 || uploadingRfqAttachment}>
               {t('common.nextStep')}
             </Button>
           ) : (

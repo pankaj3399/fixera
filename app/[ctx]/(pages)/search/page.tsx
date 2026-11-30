@@ -25,6 +25,7 @@ import {
   SEARCH_PAGE_SIZE,
   appendSearchPage,
   hasMoreSearchResults,
+  loadMoreSearchParams,
   mergeContentTranslations,
   readSearchPagination,
   type SearchPagination,
@@ -159,6 +160,8 @@ function SearchPageContent() {
   // Bumped by every fresh (page 1) search; a "Load more" response that
   // belongs to an older query is dropped instead of appended.
   const searchGenerationRef = useRef(0);
+  // The page-1 query of the results on screen; Load more pages only that query.
+  const shownSearchQueryRef = useRef<string | null>(null);
   const resultsStartRef = useRef<HTMLDivElement | null>(null);
   const shouldScrollAfterFilterRef = useRef(false);
   const profileLocationHydratedForUserRef = useRef<string | null>(
@@ -283,6 +286,7 @@ function SearchPageContent() {
       setIsLoading(false);
       setError(null);
       setResults([]);
+      shownSearchQueryRef.current = null;
       // The sidebar must not keep counts for a query that was never run.
       setProjectFacets(null);
       setPagination((prev) => ({ ...prev, total: 0, totalPages: 0, page: 1 }));
@@ -318,6 +322,7 @@ function SearchPageContent() {
       // value, including `relevant` (the default) — rely on server order so
       // ranking stays consistent across pages.
       setResults((data.results ?? []) as SearchResult[]);
+      shownSearchQueryRef.current = params.toString();
       setProjectFacets(searchType === 'projects' ? data.facets ?? null : null);
       setContentTranslations(data.contentTranslations);
       setPagination(readSearchPagination(data.pagination, 1));
@@ -349,6 +354,10 @@ function SearchPageContent() {
     if (isLoading || isLoadingMore || !hasMoreSearchResults(pagination, results.length)) return;
     const generation = searchGenerationRef.current;
     const nextPage = pagination.page + 1;
+    // The next page of the query whose cards are shown, never of filters
+    // changed since (still debouncing, or their page 1 still loading).
+    const nextPageParams = loadMoreSearchParams(shownSearchQueryRef.current, nextPage);
+    if (!nextPageParams) return;
     const controller = new AbortController();
     searchAbortRef.current = controller;
     setIsLoadingMore(true);
@@ -356,7 +365,7 @@ function SearchPageContent() {
     try {
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
       const token = getAuthToken();
-      const response = await fetch(`${backendUrl}/api/search?${buildSearchParams(nextPage).toString()}`, {
+      const response = await fetch(`${backendUrl}/api/search?${nextPageParams.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         credentials: 'include',
         signal: controller.signal,
@@ -529,6 +538,7 @@ function SearchPageContent() {
     setSearchType(newType);
     setPagination((prev) => ({ ...prev, page: 1 }));
     setResults([]);
+    shownSearchQueryRef.current = null;
     if (newType !== 'projects' && filters.minProjectRating > 0) {
       setFilters((prev) => ({ ...prev, minProjectRating: 0 }));
     }

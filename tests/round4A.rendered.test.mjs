@@ -153,7 +153,7 @@ test('4.1: appended pages keep server order and never duplicate a card', () => {
 test('4.1: the search page starts every query at page 1, appends on Load more, and drops stale pages', () => {
   const page = readFileSync(new URL('../app/[ctx]/(pages)/search/page.tsx', import.meta.url), 'utf8')
   assert.match(page, /const params = buildSearchParams\(1\);/)
-  assert.match(page, /buildSearchParams\(nextPage\)/)
+  assert.match(page, /loadMoreSearchParams\(shownSearchQueryRef\.current, nextPage\)/)
   assert.match(page, /setResults\(\(prev\) => appendSearchPage\(prev,/)
   assert.match(page, /generation !== searchGenerationRef\.current\) return;/)
   assert.match(page, /searchGenerationRef\.current \+= 1;/)

@@ -51,3 +51,16 @@ export function readSearchPagination(raw: Partial<SearchPagination> | undefined,
     totalPages: num(raw?.totalPages, Math.ceil(total / pageLimit)),
   }
 }
+
+/**
+ * Query string for the next "Load more" page: the SHOWN results' page-1 query
+ * with only the page changed. Building it from the current filters let a
+ * Load more during the filter debounce (or while the new page 1 was pending)
+ * append the NEW query's page 2 to the OLD cards. Null until a page 1 loaded.
+ */
+export function loadMoreSearchParams(shownQuery: string | null, nextPage: number): URLSearchParams | null {
+  if (!shownQuery) return null
+  const params = new URLSearchParams(shownQuery)
+  params.set('page', String(nextPage))
+  return params
+}

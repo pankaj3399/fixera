@@ -46,6 +46,7 @@ import { supportCalendarDisplayEvents, supportCalendarWarning } from "@/lib/supp
 import { resolveSupportTimeZone, supportDateWindow } from "@/lib/support/dates"
 import { getScheduleWindow, getVisibleScheduleDays } from "@/lib/scheduleUtils"
 import { bookingCalendarEventType, isBookingAttendedBy, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
+import { loadAllBookingPages } from "@/lib/calendar/allBookingPages"
 import ProfileImage from '@/components/ProfileImage';
 
 
@@ -637,26 +638,23 @@ function ProfileContent() {
       try {
         const token = getAuthToken()
         // The bookings list is paginated (20 rows by default): load every page
-        // so older bookings do not silently disappear from the calendar.
-        const rows: unknown[] = []
+        // so older bookings do not silently disappear from the calendar. A
+        // failed later page throws (toast below) and keeps the shown events.
         const PAGE_SIZE = 100
-        const MAX_PAGES = 20
-        for (let page = 1; page <= MAX_PAGES; page++) {
+        const rows = await loadAllBookingPages<unknown>(async (page) => {
           const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/my-bookings?limit=${PAGE_SIZE}&page=${page}`, {
             credentials: 'include',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
             signal: abortController.signal
           })
-          const pageResult = await response.json()
-          if (!response.ok || !pageResult.success) {
-            if (page === 1) return
-            break
+          const pageResult = await response.json().catch(() => null)
+          return {
+            ok: Boolean(response.ok && pageResult?.success),
+            rows: Array.isArray(pageResult?.bookings) ? pageResult.bookings : [],
+            totalPages: Number(pageResult?.pagination?.totalPages) || 1,
           }
-          const pageRows = Array.isArray(pageResult.bookings) ? pageResult.bookings : []
-          rows.push(...pageRows)
-          const totalPages = Number(pageResult.pagination?.totalPages) || 1
-          if (page >= totalPages || pageRows.length < PAGE_SIZE) break
-        }
+        }, { pageSize: PAGE_SIZE })
+        if (rows === null) return
         const result = { bookings: rows }
 
         interface BookingData {

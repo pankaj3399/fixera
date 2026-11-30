@@ -88,7 +88,7 @@ test('checkout points: a failed balance reload offers a retry instead of hiding 
   const page = read('app/[ctx]/bookings/[id]/payment/page.tsx')
   assert.match(page, /setPointsBalanceFailed\(true\)/)
   assert.match(page, /setPointsBalanceFailed\(false\)/)
-  assert.match(page, /&& \(pointsBalanceFailed \|\| \(discountInfo\?\.pointsRedeemed \?\? 0\) > 0 \|\| pointsBalance\.points >= pointsBalance\.minRedemptionPoints\)/)
+  assert.match(page, /&& showCheckoutWalletPanel\(pointsBalanceFailed, pointsBalance, discountInfo\?\.pointsRedeemed \?\? 0\) && \(/)
   assert.match(page, /data-testid="checkout-points-balance-failed"/)
   assert.match(page, /onClick=\{\(\) => setPointsReloadKey\(\(key\) => key \+ 1\)\}/)
   for (const locale of ['en', 'nl', 'fr']) {

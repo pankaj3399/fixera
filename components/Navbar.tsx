@@ -181,7 +181,9 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                       <NotificationBell />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                          {/* Named in both states: with a picture, ProfileImage renders
+                              alt="" and no initials, so the button had no name. */}
+                          <Button variant="ghost" className="relative h-8 w-8 rounded-full" aria-label={t("accountMenu")}>
                             <Avatar className="h-8 w-8">
                               <ProfileImage
                                 src={user?.profileImage}
