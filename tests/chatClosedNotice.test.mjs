@@ -15,6 +15,7 @@ const { NextIntlClientProvider } = intl
 const { loadComponent, ui } = await import('./reviewComponentHarness.mjs')
 const { formatChatClosedAt, isChatClosedNotice, isChatClosedNoticeText } = await import('../lib/chat/closeNotice.ts')
 const localeLib = await import('@/lib/i18n/useFormatLocale')
+const profileImageModule = await import('../components/ProfileImage.tsx')
 const currency = await import('@/contexts/CurrencyContext')
 
 const chatMessages = (locale) => JSON.parse(readFileSync(new URL(`../messages/${locale}/chat.json`, import.meta.url), 'utf8'))
@@ -45,6 +46,7 @@ test('the chat thread shows the close notice translated and in the viewer local 
     '@/lib/i18n/useErrorMessage': { useErrorMessage: () => (e) => String(e) },
     '@/contexts/CurrencyContext': currency,
     '@/lib/i18n/useFormatLocale': localeLib,
+    '@/components/ProfileImage': { __esModule: true, default: profileImageModule.default },
   })
   const render = (locale) => renderToStaticMarkup(
     React.createElement(NextIntlClientProvider, { locale, timeZone: 'Europe/Brussels', messages: { chat: chatMessages(locale) } },

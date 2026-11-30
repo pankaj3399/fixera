@@ -21,17 +21,20 @@ import { useErrorMessage } from '@/lib/i18n/useErrorMessage';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { getAuthToken } from '@/lib/utils';
+import {
+  SEARCH_PAGE_SIZE,
+  appendSearchPage,
+  hasMoreSearchResults,
+  mergeContentTranslations,
+  readSearchPagination,
+  type SearchPagination,
+} from '@/lib/search/searchPaging';
 
 type ProfessionalResult = ComponentProps<typeof ProfessionalCard>['professional'];
 type ProjectResult = ComponentProps<typeof ProjectCard>['project'];
 type SearchResult = ProfessionalResult | ProjectResult;
 
-type PaginationState = {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-};
+type PaginationState = SearchPagination;
 
 const countActiveFilters = (filters: SearchFiltersState): number => {
   return [
@@ -105,9 +108,13 @@ function SearchPageContent() {
   const [pagination, setPagination] = useState<PaginationState>({
     total: 0,
     page: 1,
-    limit: 20,
+    limit: SEARCH_PAGE_SIZE,
     totalPages: 0,
   });
+  // "Load more" (FT4-4.1): the next server page is appended below the cards
+  // already shown; the grid itself stays on screen while it loads.
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [projectFacets, setProjectFacets] = useState<ProjectFacetCounts | null>(null);
   // Machine translations of card text and free-text facet labels (labels only; filters keep the values).
   const [contentTranslations, setContentTranslations] = useState<ContentTranslations | undefined>(undefined);
@@ -149,6 +156,9 @@ function SearchPageContent() {
   } | null>(initialCoordinates);
 
   const searchAbortRef = useRef<AbortController | null>(null);
+  // Bumped by every fresh (page 1) search; a "Load more" response that
+  // belongs to an older query is dropped instead of appended.
+  const searchGenerationRef = useRef(0);
   const resultsStartRef = useRef<HTMLDivElement | null>(null);
   const shouldScrollAfterFilterRef = useRef(false);
   const profileLocationHydratedForUserRef = useRef<string | null>(
@@ -245,14 +255,28 @@ function SearchPageContent() {
     filters.adminTags,
     filters.minProjectRating,
     user?._id,
-    pagination.page,
     locationCoordinates,
     priceBoundsEur.min,
     priceBoundsEur.max
   ]);
 
+  // Every fresh search starts at page 1: filters, sort and tab changes are
+  // all applied by the server to the whole candidate set before paging.
+  const buildSearchParams = (page: number) => {
+    const params = new URLSearchParams({
+      type: searchType,
+      page: page.toString(),
+      limit: SEARCH_PAGE_SIZE.toString(),
+    });
+    appendFilterParams(params);
+    return params;
+  };
+
   const performSearch = async () => {
     searchAbortRef.current?.abort();
+    searchGenerationRef.current += 1;
+    setIsLoadingMore(false);
+    setLoadMoreError(null);
     const minPrice = filters.priceMin === '' ? undefined : Number(filters.priceMin);
     const maxPrice = filters.priceMax === '' ? undefined : Number(filters.priceMax);
     if (searchType === 'projects' && ([minPrice, maxPrice].some((value) => value !== undefined && (!Number.isFinite(value) || value < 0)) || (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice))) {
@@ -270,12 +294,93 @@ function SearchPageContent() {
     setError(null);
 
     try {
-      const params = new URLSearchParams({
-        type: searchType,
-        page: pagination.page.toString(),
-        limit: pagination.limit.toString(),
+      const params = buildSearchParams(1);
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+      const searchUrl = `${backendUrl}/api/search?${params.toString()}`;
+
+      const token = getAuthToken();
+      const response = await fetch(searchUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
+        signal: controller.signal,
       });
 
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Search API error:', response.status, errorText);
+        throw new Error(t('page.errorFallback'));
+      }
+
+      const data = (await response.json()) as SearchResponse;
+      if (controller.signal.aborted) return;
+      logMissingAvailability(data);
+      // The backend sorts globally before pagination for every `sortBy`
+      // value, including `relevant` (the default) — rely on server order so
+      // ranking stays consistent across pages.
+      setResults((data.results ?? []) as SearchResult[]);
+      setProjectFacets(searchType === 'projects' ? data.facets ?? null : null);
+      setContentTranslations(data.contentTranslations);
+      setPagination(readSearchPagination(data.pagination, 1));
+      trackProjectSearch({
+        searchType,
+        query: filters.query,
+        location: filters.location || filters.geographicArea,
+        resultsCount: data.pagination?.total ?? data.results?.length ?? 0,
+        page: 1,
+        filtersCount: countActiveFilters(filters),
+      });
+      if (shouldScrollAfterFilterRef.current) {
+        shouldScrollAfterFilterRef.current = false;
+        requestAnimationFrame(() => resultsStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+      console.error('Search error:', err);
+      setError(getErrorText(err, t('page.errorFallback')));
+    } finally {
+      if (searchAbortRef.current === controller) {
+        searchAbortRef.current = null;
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleLoadMore = async () => {
+    if (isLoading || isLoadingMore || !hasMoreSearchResults(pagination, results.length)) return;
+    const generation = searchGenerationRef.current;
+    const nextPage = pagination.page + 1;
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    setIsLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+      const token = getAuthToken();
+      const response = await fetch(`${backendUrl}/api/search?${buildSearchParams(nextPage).toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(t('page.errorFallback'));
+      const data = (await response.json()) as SearchResponse;
+      if (controller.signal.aborted || generation !== searchGenerationRef.current) return;
+      logMissingAvailability(data);
+      setResults((prev) => appendSearchPage(prev, (data.results ?? []) as SearchResult[]));
+      setContentTranslations((prev) => mergeContentTranslations(prev, data.contentTranslations));
+      setPagination(readSearchPagination(data.pagination, nextPage));
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+      if (generation !== searchGenerationRef.current) return;
+      console.error('Search load-more error:', err);
+      // The cards already shown stay; the button retries the same page.
+      setLoadMoreError(getErrorText(err, t('page.errorFallback')));
+    } finally {
+      if (searchAbortRef.current === controller) searchAbortRef.current = null;
+      if (generation === searchGenerationRef.current) setIsLoadingMore(false);
+    }
+  };
+
+  function appendFilterParams(params: URLSearchParams) {
       if (filters.query) params.append('q', filters.query);
       if (filters.location) params.append('loc', filters.location);
       if (searchType === 'projects') {
@@ -319,31 +424,17 @@ function SearchPageContent() {
           params.append('customerLon', locationCoordinates.lng.toString());
         }
       }
+  }
 
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
-      const searchUrl = `${backendUrl}/api/search?${params.toString()}`;
+  type SearchResponse = {
+    results?: SearchResult[];
+    pagination?: Partial<PaginationState>;
+    facets?: ProjectFacetCounts;
+    contentTranslations?: ContentTranslations;
+  };
 
-      const token = getAuthToken();
-      const response = await fetch(searchUrl, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        credentials: 'include',
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Search API error:', response.status, errorText);
-        throw new Error(t('page.errorFallback'));
-      }
-
-      const data = (await response.json()) as {
-        results?: SearchResult[];
-        pagination?: PaginationState;
-        facets?: ProjectFacetCounts;
-        contentTranslations?: ContentTranslations;
-      };
-      if (controller.signal.aborted) return;
-       if (searchType === 'projects' && Array.isArray(data.results)) {
+  const logMissingAvailability = (data: SearchResponse) => {
+      if (searchType === 'projects' && Array.isArray(data.results)) {
         const availabilityDebug = data.results
           .map((project) => {
             const projectData = project as ProjectResult;
@@ -377,35 +468,6 @@ function SearchPageContent() {
           }
         }
       }
-      // The backend sorts globally before pagination for every `sortBy`
-      // value, including `relevant` (the default) — rely on server order so
-      // ranking stays consistent across pages.
-      setResults((data.results ?? []) as SearchResult[]);
-      setProjectFacets(searchType === 'projects' ? data.facets ?? null : null);
-      setContentTranslations(data.contentTranslations);
-      setPagination((prev) => data.pagination ?? prev);
-      trackProjectSearch({
-        searchType,
-        query: filters.query,
-        location: filters.location || filters.geographicArea,
-        resultsCount: data.pagination?.total ?? data.results?.length ?? 0,
-        page: pagination.page,
-        filtersCount: countActiveFilters(filters),
-      });
-      if (shouldScrollAfterFilterRef.current) {
-        shouldScrollAfterFilterRef.current = false;
-        requestAnimationFrame(() => resultsStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-      }
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) return;
-      console.error('Search error:', err);
-      setError(getErrorText(err, t('page.errorFallback')));
-    } finally {
-      if (searchAbortRef.current === controller) {
-        searchAbortRef.current = null;
-        setIsLoading(false);
-      }
-    }
   };
 
   const handleFilterChange = <K extends keyof SearchFiltersState>(key: K, value: SearchFiltersState[K]) => {
@@ -450,11 +512,6 @@ function SearchPageContent() {
     });
     setPagination((prev) => ({ ...prev, page: 1 }));
     setLocationCoordinates(null);
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setPagination((prev) => ({ ...prev, page: newPage }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSearchTypeChange = (newType: 'professionals' | 'projects') => {
@@ -594,51 +651,26 @@ function SearchPageContent() {
                       ))}
                 </div>
 
-                {/* Pagination */}
-                {pagination.totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 mt-8">
+                {/* Load more (FT4-4.1): the server pages the globally sorted
+                    result set; the next page is appended below. */}
+                <div className="mt-8 flex flex-col items-center gap-3" data-testid="search-load-more">
+                  <p className="text-sm text-gray-600">
+                    {t('page.showingOf', { shown: results.length, total: Math.max(pagination.total, results.length) })}
+                  </p>
+                  {loadMoreError && (
+                    <p role="alert" className="text-sm text-red-600">{loadMoreError}</p>
+                  )}
+                  {hasMoreSearchResults(pagination, results.length) && (
                     <Button
                       variant="outline"
-                      onClick={() => handlePageChange(pagination.page - 1)}
-                      disabled={pagination.page === 1}
+                      onClick={handleLoadMore}
+                      disabled={isLoadingMore}
+                      aria-busy={isLoadingMore}
                     >
-                      {t('page.previous')}
+                      {isLoadingMore ? t('page.loadingMore') : t('page.loadMore')}
                     </Button>
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
-                        let pageNum;
-                        if (pagination.totalPages <= 5) {
-                          pageNum = i + 1;
-                        } else if (pagination.page <= 3) {
-                          pageNum = i + 1;
-                        } else if (pagination.page >= pagination.totalPages - 2) {
-                          pageNum = pagination.totalPages - 4 + i;
-                        } else {
-                          pageNum = pagination.page - 2 + i;
-                        }
-
-                        return (
-                          <Button
-                            key={pageNum}
-                            variant={pagination.page === pageNum ? 'default' : 'outline'}
-                            onClick={() => handlePageChange(pageNum)}
-                            className="w-10 h-10 p-0"
-                            aria-label={t('page.pageNumber', { page: pageNum })}
-                          >
-                            {pageNum}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => handlePageChange(pagination.page + 1)}
-                      disabled={pagination.page === pagination.totalPages}
-                    >
-                      {t('page.next')}
-                    </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </>
             )}
           </div>

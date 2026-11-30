@@ -46,6 +46,7 @@ import { supportCalendarDisplayEvents, supportCalendarWarning } from "@/lib/supp
 import { resolveSupportTimeZone, supportDateWindow } from "@/lib/support/dates"
 import { getScheduleWindow, getVisibleScheduleDays } from "@/lib/scheduleUtils"
 import { bookingCalendarEventType, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
+import ProfileImage from '@/components/ProfileImage';
 
 
 function normalizeCountryCode(raw: string): string {
@@ -256,13 +257,15 @@ function ProfileContent() {
     <div className="flex items-center gap-4 pb-3 border-b">
       <div className="relative group">
         <div className="h-16 w-16 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden">
-          {user?.profileImage ? (
-            <img src={user.profileImage} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <span className="text-lg font-semibold text-indigo-600">
-              {user?.name?.charAt(0).toUpperCase()}
-            </span>
-          )}
+          <ProfileImage
+            src={user?.profileImage}
+            className="h-full w-full object-cover"
+            fallback={
+              <span className="text-lg font-semibold text-indigo-600">
+                {user?.name?.charAt(0).toUpperCase()}
+              </span>
+            }
+          />
         </div>
         <button
           type="button"

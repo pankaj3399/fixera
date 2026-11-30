@@ -18,6 +18,8 @@ import FavoriteButton from '@/components/favorites/FavoriteButton';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useFormatLocale } from '@/lib/i18n/useFormatLocale';
 import PackageDurationLabel from '@/components/search/PackageDurationLabel';
+import { projectDurationParts } from '@/lib/packageDuration';
+import ProfileImage from '@/components/ProfileImage';
 
 const PRICE_MODEL_KEYS = {
   fixed: 'priceModels.fixed',
@@ -179,16 +181,17 @@ const ProjectCard = ({ customerPrice, originalPrice, project, initialFavorited, 
   const firstAvailableWindowLabels = formatWindowUtcViewer(project.firstAvailableWindow, viewerTimeZone);
 
   const getProjectDuration = () => {
-    if (project.executionDuration && Number.isFinite(project.executionDuration.value)) {
-      const exec = project.executionDuration;
-      const buffer = project.bufferDuration;
-      // The unit message already renders the full "<count> <unit>" label, so
-      // pass a combined "base+buffer" count instead of prefixing the value —
-      // otherwise durations render as "2 2 hours".
-      const count = (buffer?.value ? `${exec.value}+${buffer.value}` : exec.value) as unknown as number;
-      return t(exec.unit === 'days' ? 'units.days' : 'units.hours', { count });
-    }
-    return null;
+    // FT4-4.1: the plural `count` must be a number. The buffer used to be
+    // folded in as a "2+1" string, which the formatter printed as
+    // "NaN hours"; execution and buffer are now two numeric labels.
+    const parts = projectDurationParts(project.executionDuration, project.bufferDuration);
+    if (!parts) return null;
+    const label = (part: { count: number; unit: 'hours' | 'days' }) =>
+      t(part.unit === 'days' ? 'units.days' : 'units.hours', { count: part.count });
+    const execution = label(parts.execution);
+    return parts.buffer
+      ? t('projectCard.durationWithBuffer', { execution, buffer: label(parts.buffer) })
+      : execution;
   };
 
   const renderSubprojectPrice = (pricing: { type: string; customerAmount?: number; customerPriceRange?: { min: number; max: number } }) => {
@@ -450,17 +453,16 @@ const ProjectCard = ({ customerPrice, originalPrice, project, initialFavorited, 
         {professional && (
           <div className="pt-3 border-t border-gray-200 mt-auto">
             <div className="flex items-center gap-3">
-              {professional.profileImage ? (
-                <img
-                  src={professional.profileImage}
-                  alt={professionalName}
-                  className="w-8 h-8 rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold">
-                  {professionalName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <ProfileImage
+                src={professional.profileImage}
+                alt={professionalName}
+                className="w-8 h-8 rounded-full object-cover"
+                fallback={
+                  <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold">
+                    {professionalName.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <p className="text-xs font-semibold text-gray-900 truncate">

@@ -234,3 +234,39 @@ export function packageDurationDisplay(
   if (mode === 'per_unit' && pricingUnit) return { kind: 'per_unit', value, unit, pricingUnit }
   return { kind: 'duration', value, unit }
 }
+
+/**
+ * A duration value that is safe to pass as an ICU plural `count`: a finite,
+ * non-negative number (numeric strings from older documents are accepted), or
+ * null. Anything else — a missing value on a customer-set hourly package, or a
+ * composed string such as "2+1" — made the plural formatter print
+ * "NaN hours" (FT4-4.1). Every duration label goes through this.
+ */
+export function durationCount(value: unknown): number | null {
+  const n = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+type StoredDuration = { value?: unknown; unit?: string } | null | undefined
+type DurationPart = { count: number; unit: DurationUnit }
+
+/**
+ * Project-level "Duration" on the search card: the execution duration and,
+ * when set, the buffer as a SEPARATE numeric part (FT4-4.1 — composing them
+ * into a "2+1" count rendered "NaN hours"). Null when there is no finite
+ * execution value.
+ */
+export function projectDurationParts(
+  execution: StoredDuration,
+  buffer: StoredDuration,
+): { execution: DurationPart; buffer: DurationPart | null } | null {
+  const executionCount = durationCount(execution?.value)
+  if (executionCount === null) return null
+  const bufferCount = durationCount(buffer?.value)
+  return {
+    execution: { count: executionCount, unit: execution?.unit === 'days' ? 'days' : 'hours' },
+    buffer: bufferCount ? { count: bufferCount, unit: buffer?.unit === 'days' ? 'days' : 'hours' } : null,
+  }
+}

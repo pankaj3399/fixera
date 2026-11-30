@@ -38,6 +38,8 @@ interface ReferralData {
   referredCustomerDiscountType?: string;
   referredCustomerDiscountValue?: number;
   referredCustomerDiscountMaxAmount?: number;
+  /** Points → EUR conversion of the points wallet (1 point = X EUR). */
+  conversionRate?: number;
   referrals?: Array<{
     _id: string;
     referredUser: { name: string; email: string; createdAt: string } | null;
@@ -61,6 +63,32 @@ const REFERRAL_STATUS_KEYS = {
 
 type ReferralStatusValue = keyof typeof REFERRAL_STATUS_KEYS
 
+/** EUR value of `points` at the wallet's conversion rate (default 1 point = 1 EUR). */
+export function pointsEuroValue(points: number, conversionRate?: number): number {
+  const rate = typeof conversionRate === 'number' && Number.isFinite(conversionRate) && conversionRate > 0 ? conversionRate : 1;
+  return Math.round(points * rate * 100) / 100;
+}
+
+/**
+ * FT4-4.5: what the user WILL earn per successful referral, in points (for a
+ * professional the points become booking credits toward the next level, not
+ * euros). Shown in the referral section, not as a balance tile.
+ */
+function ReferralRewardPanel({ points, isProfessional, amount }: { points: number; isProfessional: boolean; amount: string }) {
+  const t = useTranslations('dashboardWidgets');
+  return (
+    <div className="rounded-lg border border-purple-200 bg-purple-50 p-3" data-testid="referral-reward-per-referral">
+      <p className="text-xs uppercase tracking-wide text-purple-700">{t('referralCard.rewardPerReferral')}</p>
+      <p className="mt-1 text-xl font-semibold text-purple-900">{t('referralCard.rewardPoints', { points })}</p>
+      <p className="mt-1 text-xs text-purple-800">
+        {isProfessional
+          ? t('referralCard.rewardHintProfessional')
+          : t('referralCard.rewardHintCustomer', { amount })}
+      </p>
+    </div>
+  );
+}
+
 export default function ReferralCard({ referralData: referralDataProp }: ReferralCardProps) {
   const { user } = useAuth();
   const t = useTranslations('dashboardWidgets');
@@ -74,6 +102,14 @@ export default function ReferralCard({ referralData: referralDataProp }: Referra
   const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
   const isProfessional = user?.role === 'professional';
+  const rewardPoints = data?.referrerRewardAmount ?? 0;
+  const rewardPanel = (
+    <ReferralRewardPanel
+      points={rewardPoints}
+      isProfessional={isProfessional}
+      amount={formatMoney(pointsEuroValue(rewardPoints, data?.conversionRate))}
+    />
+  );
 
   const referralStatusLabel = (status: string) => {
     const key = REFERRAL_STATUS_KEYS[status as ReferralStatusValue];
@@ -213,6 +249,7 @@ export default function ReferralCard({ referralData: referralDataProp }: Referra
               ? t('referralCard.introProfessional')
               : t('referralCard.introCustomer')}
           </p>
+          <div className="mb-4">{rewardPanel}</div>
           <Button onClick={generateCode} disabled={generating} className="bg-purple-600 hover:bg-purple-700">
             {generating ? (
               <>
@@ -253,6 +290,7 @@ export default function ReferralCard({ referralData: referralDataProp }: Referra
             ? t('referralCard.descriptionProfessional')
             : t('referralCard.descriptionCustomer')}
         </p>
+        {rewardPanel}
         {/* Referral Code Display */}
         <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-4 border border-purple-200">
           <p className="text-xs text-gray-500 mb-1">{t('referralCard.yourCode')}</p>
@@ -312,7 +350,7 @@ export default function ReferralCard({ referralData: referralDataProp }: Referra
                   })
                 : t.rich('referralCard.availableCredit', {
                     points: data.points ?? 0,
-                    amount: formatMoney(data.points ?? 0),
+                    amount: formatMoney(pointsEuroValue(data.points ?? 0, data.conversionRate)),
                     strong: (chunks) => <span className="text-lg font-bold">{chunks}</span>,
                   })
               }
@@ -335,7 +373,7 @@ export default function ReferralCard({ referralData: referralDataProp }: Referra
               ? t('referralCard.step3Professional', { points: data.referrerRewardAmount ?? 0 })
               : t('referralCard.step3Customer', {
                   points: data.referrerRewardAmount ?? 0,
-                  amount: formatMoney(data.referrerRewardAmount ?? 0),
+                  amount: formatMoney(pointsEuroValue(data.referrerRewardAmount ?? 0, data.conversionRate)),
                 })
             }</li>
           </ul>

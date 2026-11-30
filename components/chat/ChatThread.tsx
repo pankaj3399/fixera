@@ -16,6 +16,7 @@ import { reportChatMessage } from "@/lib/chatApi";
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale";
+import ProfileImage from "@/components/ProfileImage";
 
 interface ChatThreadProps {
   messages: ChatMessage[];
@@ -530,17 +531,19 @@ export default function ChatThread({ messages, currentUserId, currentUserRole, c
                     "h-8 w-8 rounded-full flex items-center justify-center overflow-hidden",
                     isAdminSender ? "bg-gradient-to-br from-indigo-500 to-purple-600" : "bg-indigo-100"
                   )}>
-                    {senderImage ? (
-                      <img src={senderImage} alt="" className="h-full w-full object-cover" />
-                    ) : isAdminSender ? (
-                      <ShieldCheck className="h-4 w-4 text-white" />
-                    ) : isDeletedSender ? (
-                      <UserX className="h-4 w-4 text-slate-500" aria-hidden />
-                    ) : (
-                      <span className="text-[10px] font-semibold text-indigo-600">
-                        {senderName.charAt(0).toUpperCase()}
-                      </span>
-                    )}
+                    <ProfileImage
+                      src={senderImage}
+                      className="h-full w-full object-cover"
+                      fallback={isAdminSender ? (
+                        <ShieldCheck className="h-4 w-4 text-white" />
+                      ) : isDeletedSender ? (
+                        <UserX className="h-4 w-4 text-slate-500" aria-hidden />
+                      ) : (
+                        <span className="text-[10px] font-semibold text-indigo-600">
+                          {senderName.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    />
                   </div>
                 )}
               </div>
@@ -699,13 +702,15 @@ export default function ChatThread({ messages, currentUserId, currentUserRole, c
               <div className="w-8 shrink-0">
                 {showAvatar && (
                   <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden">
-                    {(senderImage || currentUserImage) ? (
-                      <img src={(senderImage || currentUserImage)!} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-[10px] font-semibold text-indigo-600">
-                        {(currentUserName || senderName).charAt(0).toUpperCase()}
-                      </span>
-                    )}
+                    <ProfileImage
+                      src={senderImage || currentUserImage}
+                      className="h-full w-full object-cover"
+                      fallback={
+                        <span className="text-[10px] font-semibold text-indigo-600">
+                          {(currentUserName || senderName).charAt(0).toUpperCase()}
+                        </span>
+                      }
+                    />
                   </div>
                 )}
               </div>

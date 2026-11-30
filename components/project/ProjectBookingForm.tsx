@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl'
 import { useErrorMessage } from '@/lib/i18n/useErrorMessage';
-import { packageDurationMode, scheduledExecutionDuration } from '@/lib/packageDuration';
+import { durationCount, packageDurationMode, scheduledExecutionDuration } from '@/lib/packageDuration';
 import {
   addExecutionHours,
   advanceWorkingDays as advanceWorkingDaysWithin,
@@ -1846,11 +1846,12 @@ export default function ProjectBookingForm({
     // Get execution duration
     const executionSource: AnyExecutionDuration | undefined = bookedExecution;
 
+    const executionCount = durationCount(executionSource?.value);
     const durationLabel =
-      executionSource && typeof executionSource.value === 'number'
+      executionSource && executionCount !== null
         ? executionSource.unit === 'hours'
-          ? t('units.durationHours', { count: executionSource.value })
-          : t('units.durationDays', { count: executionSource.value })
+          ? t('units.durationHours', { count: executionCount })
+          : t('units.durationDays', { count: executionCount })
         : '';
 
     const start = formatClockTime(startTime);

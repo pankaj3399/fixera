@@ -420,7 +420,10 @@ export default function BenefitsPage() {
           </Button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {/* FT4-4.5: the referral reward is NOT a balance the user already has,
+            so it lives in the referral section below (in points, as what they
+            will earn per successful referral), not among these tiles. */}
+        <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardContent className="p-6">
               <p className="text-xs uppercase tracking-wide text-slate-500">{t("benefits.currentLevel")}</p>
@@ -436,17 +439,11 @@ export default function BenefitsPage() {
           </Card>
           <Card>
             <CardContent className="p-6">
-              <p className="text-xs uppercase tracking-wide text-slate-500">{t("benefits.referralReward")}</p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900">{formatMoney(referralData?.referrerRewardAmount ?? 0)}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                {isCustomer ? t("benefits.referralRewardHintCustomer") : t("benefits.referralRewardHintProfessional")}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <p className="text-xs uppercase tracking-wide text-slate-500">
-                {isCustomer ? t("benefits.discounts") : t("benefits.currentPerk")}
+              {/* FT4-4.6: the professional's % is the level's commission
+                  reduction perk (percentage points off the platform
+                  commission) — say so instead of "Current perk". */}
+              <p className="text-xs uppercase tracking-wide text-slate-500" data-testid="benefits-perk-label">
+                {isCustomer ? t("benefits.discounts") : t("benefits.commissionReduction")}
               </p>
               <p className="mt-2 text-2xl font-semibold text-slate-900">
                 {t("common.percent", { value: isCustomer ? customerDiscount : professionalCommissionReduction })}
@@ -456,7 +453,7 @@ export default function BenefitsPage() {
                   ? (customerDiscountCap != null
                       ? t("benefits.cap", { amount: formatMoney(customerDiscountCap) })
                       : t("benefits.capNotSet"))
-                  : t("benefits.searchBoost", { value: professionalSearchBoost })}
+                  : t("benefits.commissionReductionHint", { boost: professionalSearchBoost })}
               </p>
             </CardContent>
           </Card>

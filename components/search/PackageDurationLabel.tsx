@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { packageDurationDisplay } from '@/lib/packageDuration';
+import { durationCount, packageDurationDisplay } from '@/lib/packageDuration';
 import { canonicalUnit } from '@/lib/bookingUnits';
 
 type Subproject = Parameters<typeof packageDurationDisplay>[0];
@@ -25,7 +25,7 @@ export function usePackageDurationText(subproject: Subproject): string | null {
   const duration = packageDurationDisplay(subproject);
   if (!duration) return null;
   if (duration.kind === 'customer_hours') return t('package.hoursDeterminedByCustomer');
-  const amount = t(duration.unit === 'days' ? 'units.durationDays' : 'units.durationHours', { count: duration.value });
+  const amount = t(duration.unit === 'days' ? 'units.durationDays' : 'units.durationHours', { count: durationCount(duration.value) ?? 0 });
   if (duration.kind === 'duration') return amount;
   // The professional's exact configured unit: known units are translated,
   // anything else (m³, "panel", …) is shown verbatim.

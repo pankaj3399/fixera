@@ -45,6 +45,7 @@ import {
 import { cn, getAuthToken } from "@/lib/utils";
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale";
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage";
+import ProfileImage from '@/components/ProfileImage';
 
 const isAllowedRole = (role?: string) => role === "customer" || role === "professional";
 
@@ -767,14 +768,18 @@ function ChatContent() {
                 )}>
                   {!isSupportConversation && recipientUnavailable ? (
                     <UserX className="h-4 w-4 text-slate-500" aria-hidden />
-                  ) : !isSupportConversation && otherParticipant?.profileImage ? (
-                    <img src={otherParticipant.profileImage} alt="" className="h-full w-full object-cover" />
                   ) : isSupportConversation ? (
                     <ShieldCheck className="h-4 w-4 text-white" />
                   ) : (
-                    <span className="text-xs font-semibold text-indigo-600">
-                      {otherName.charAt(0).toUpperCase()}
-                    </span>
+                    <ProfileImage
+                      src={otherParticipant?.profileImage}
+                      className="h-full w-full object-cover"
+                      fallback={
+                        <span className="text-xs font-semibold text-indigo-600">
+                          {otherName.charAt(0).toUpperCase()}
+                        </span>
+                      }
+                    />
                   )}
                 </div>
                 <div className="min-w-0">
