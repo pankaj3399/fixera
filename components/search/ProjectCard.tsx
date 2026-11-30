@@ -123,6 +123,7 @@ interface ProjectCardProps {
       firstAvailableDate?: string | null;
     }>;
     firstAvailableDate?: string | null;
+    scheduleTimeZone?: string | null;
     firstAvailableWindow?: {
       start: string;
       end: string;
@@ -177,6 +178,10 @@ const ProjectCard = ({ customerPrice, originalPrice, project, initialFavorited, 
   }, []);
 
   // Pre-compute timezone labels for first available date and windows
+  // The bookable day is a day in the professional's schedule zone (the zone
+  // the booking wizard plans in); formatting it in the viewer's zone shows the
+  // previous day for viewers west of it.
+  const cardTimeZone = project.scheduleTimeZone || 'Europe/Brussels';
   const firstAvailableDateLabels = formatUtcViewerLabel(project.firstAvailableDate, viewerTimeZone);
   const firstAvailableWindowLabels = formatWindowUtcViewer(project.firstAvailableWindow, viewerTimeZone);
 
@@ -286,6 +291,7 @@ const ProjectCard = ({ customerPrice, originalPrice, project, initialFavorited, 
           <Badge className="absolute top-3 left-3 bg-emerald-600 text-white flex items-center gap-1">
             <Calendar className="w-3 h-3" />
             {new Date(project.firstAvailableDate).toLocaleDateString(intl, {
+              timeZone: cardTimeZone,
               month: 'short',
               day: 'numeric',
             })}
@@ -428,6 +434,7 @@ const ProjectCard = ({ customerPrice, originalPrice, project, initialFavorited, 
                         <Calendar className="w-3 h-3" />
                         {t('projectCard.available', {
                           date: new Date(subproject.firstAvailableDate).toLocaleDateString(intl, {
+                            timeZone: cardTimeZone,
                             month: 'short',
                             day: 'numeric',
                           }),
