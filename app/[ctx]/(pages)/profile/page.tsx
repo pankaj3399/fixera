@@ -102,7 +102,7 @@ function ProfileContent() {
   const requestErrorText = (result: { errorCode?: string; error?: string; msg?: string }, fallback: string) =>
     result.errorCode && result.errorCode !== 'network' ? fallback : getErrorText(result, fallback)
   const { intl } = useFormatLocale()
-  const { user, isAuthenticated, loading, checkAuth } = useAuth()
+  const { user, isAuthenticated, loading, checkAuth, updateUser } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
   const regionNames = useMemo(() => {
@@ -1051,7 +1051,14 @@ function ProfileContent() {
       const result = await response.json()
       if (result.success) {
         toast.success(t('toasts.profileImageUpdated'))
-        await checkAuth()
+        // The response carries the new (signed) picture: show it in profile
+        // settings and the header now, without a reload or another /auth/me.
+        const uploaded = result.data?.profileImage
+        if (typeof uploaded === 'string' && uploaded) {
+          updateUser({ profileImage: uploaded })
+        } else {
+          await checkAuth()
+        }
       } else {
         toast.error(getErrorText(result, t('toasts.profileImageUploadFailed')))
       }
@@ -1072,7 +1079,7 @@ function ProfileContent() {
       const result = await response.json()
       if (result.success) {
         toast.success(t('toasts.profileImageRemoved'))
-        await checkAuth()
+        updateUser({ profileImage: undefined })
       } else {
         toast.error(getErrorText(result, t('toasts.profileImageRemoveFailed')))
       }
