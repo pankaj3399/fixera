@@ -75,6 +75,9 @@ test('FT3 #14a: a manual customer level reads as set by Fixtract, not as the top
   const src = read('app/[ctx]/(pages)/dashboard/benefits/page.tsx')
   assert.match(src, /levelSource === 'manual'/)
   assert.match(src, /manualCustomerLevel\s*\?\s*t\("benefits\.manualLevelTitle"\)/)
+  // FT3 #14A round 3b: an admin-set level still progresses with spending.
+  assert.doesNotMatch(src, /!manualCustomerLevel && <Progress/)
+  assert.match(src, /<Progress value=\{progress\} \/>/)
   for (const locale of ['en', 'nl', 'fr']) {
     const benefits = JSON.parse(read(`messages/${locale}/dashboard.json`)).benefits
     assert.ok(benefits.manualLevelTitle && benefits.manualLevelDescription, `${locale} manual level strings`)

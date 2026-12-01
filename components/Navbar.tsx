@@ -24,6 +24,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import TierBadge from "@/components/dashboard/TierBadge";
 import { useTierColors } from "@/lib/tierColors";
+import ProfileImage from '@/components/ProfileImage';
 
 const otherLinks = [
   { key: "forProfessionals", href: "/professionals" },
@@ -180,11 +181,19 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                       <NotificationBell />
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                          {/* Named in both states: with a picture, ProfileImage renders
+                              alt="" and no initials, so the button had no name. */}
+                          <Button variant="ghost" className="relative h-8 w-8 rounded-full" aria-label={t("accountMenu")}>
                             <Avatar className="h-8 w-8">
-                              <AvatarFallback className="bg-blue-100 text-blue-600">
-                                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                              </AvatarFallback>
+                              <ProfileImage
+                                src={user?.profileImage}
+                                className="h-full w-full object-cover"
+                                fallback={
+                                  <AvatarFallback className="bg-blue-100 text-blue-600">
+                                    {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                                  </AvatarFallback>
+                                }
+                              />
                             </Avatar>
                           </Button>
                         </DropdownMenuTrigger>
@@ -367,9 +376,15 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                 <>
                 <div className="flex items-center space-x-3 p-2">
                     <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                      </AvatarFallback>
+                      <ProfileImage
+                        src={user?.profileImage}
+                        className="h-full w-full object-cover"
+                        fallback={
+                          <AvatarFallback className="bg-blue-100 text-blue-600">
+                            {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                          </AvatarFallback>
+                        }
+                      />
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">

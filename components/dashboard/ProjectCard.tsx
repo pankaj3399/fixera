@@ -18,6 +18,12 @@ export interface ManageProjectCard {
   minResources?: number | null
   minOverlapPercentage?: number | null
   priceModel?: string | null
+  /** Service area as recorded by the project wizard (FT2-15B follow-up). */
+  distance?: {
+    address?: string | null
+    maxKmRange?: number | null
+    noBorders?: boolean | null
+  } | null
   subprojects?: Array<{
     name?: string
     pricing?: { type?: string; amount?: number | null; priceRange?: { min?: number } | null; unit?: string | null } | null
@@ -47,6 +53,9 @@ interface Props {
     team: (value: string) => string
     minMembers: (count: number, overlap: string) => string
     priceModel: (value: string) => string
+    serviceAddress: (value: string) => string
+    maxRange: (km: number | string) => string
+    borders: (noBorders: boolean) => string
     startingFrom: (model: string, unit: string | null, price: string) => string
     noRecordedPrice: string
     repeatDiscount: (percent: number) => string
@@ -87,6 +96,13 @@ export default function ProjectCard({ project, formatMoney, intl, statusBadge, a
   const isOnHold = ["on_hold", "on hold", "hold", "suspended", "paused", "pause"].includes(String(project.status).trim().toLowerCase())
   const holdDays = isOnHold ? recordedHoldDays(project.onHoldAt) : null
   const repeat = project.repeatBuyerDiscount
+  const serviceAddress = typeof project.distance?.address === "string" && project.distance.address.trim()
+    ? project.distance.address.trim()
+    : null
+  const maxKm = typeof project.distance?.maxKmRange === "number" && Number.isFinite(project.distance.maxKmRange)
+    ? project.distance.maxKmRange
+    : null
+  const noBorders = typeof project.distance?.noBorders === "boolean" ? project.distance.noBorders : null
 
   return (
     <Card className="hover:shadow-md transition-shadow flex flex-col h-full w-full overflow-hidden">
@@ -119,6 +135,13 @@ export default function ProjectCard({ project, formatMoney, intl, statusBadge, a
             <div className="truncate text-xs">
               {labels.minMembers(project.minResources, typeof project.minOverlapPercentage === "number" ? `${project.minOverlapPercentage}%` : DASH)}
             </div>
+          )}
+          <div className="truncate text-xs" title={serviceAddress ?? undefined} data-card-field="service-address">
+            {labels.serviceAddress(serviceAddress ?? DASH)}
+          </div>
+          <div className="truncate text-xs" data-card-field="max-range">{labels.maxRange(maxKm ?? DASH)}</div>
+          {noBorders !== null && (
+            <div className="truncate text-xs" data-card-field="borders">{labels.borders(noBorders)}</div>
           )}
           {project.priceModel && <div className="truncate text-xs">{labels.priceModel(project.priceModel)}</div>}
           {prices.length > 0 ? (

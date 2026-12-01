@@ -98,6 +98,7 @@ test('search page wires relevance sort, preserves backend result order, and conn
         '@/contexts/AuthContext': { useAuth: () => ({ user: null, loading: false }) },
         '@/contexts/CurrencyContext': { useCurrency: () => ({ convertToEur: value => value }) },
         '@/lib/utils': { getAuthToken: () => null },
+        '@/lib/search/searchPaging': await import('../lib/search/searchPaging.ts'),
       })
       const Inner = Page().props.children.type
       const render = () => { const tree = state.render(() => Inner()); state.flush(); return tree }

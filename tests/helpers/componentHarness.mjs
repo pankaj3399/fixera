@@ -27,6 +27,9 @@ export function componentHarness(file, imports = {}) {
     useCallback(fn, deps) { return hooks.useMemo(() => fn, deps) },
     useRef(value) { return hooks.useMemo(() => ({ current: value }), []) },
     useId() { return hooks.useMemo(() => `help-${cursor}`, []) },
+    // Providers render as a plain element; tests read its `value` prop.
+    createContext(defaultValue) { return { Provider: 'ContextProvider', defaultValue } },
+    useContext(context) { return context?.defaultValue },
     useEffect(fn, deps) {
       const i = cursor++
       if (!slots[i] || changed(slots[i].deps, deps)) {

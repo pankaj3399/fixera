@@ -19,6 +19,7 @@ import {
 } from "@/lib/professionalLevel";
 import TierBadge from "@/components/dashboard/TierBadge";
 import { useTierColors } from "@/lib/tierColors";
+import ProfileImage from "@/components/ProfileImage";
 
 interface ChatInfoPanelProps {
   conversationId: string;
@@ -163,12 +164,16 @@ export default function ChatInfoPanel({ conversationId, conversation, currentUse
             <AvatarFallback className="bg-slate-100 text-slate-500">
               <UserX className="h-6 w-6" aria-hidden />
             </AvatarFallback>
-          ) : other?.profileImage ? (
-            <img src={other.profileImage} alt="" className="h-full w-full object-cover rounded-full" />
           ) : (
-            <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xl">
-              {name.charAt(0).toUpperCase()}
-            </AvatarFallback>
+            <ProfileImage
+              src={other?.profileImage}
+              className="h-full w-full object-cover rounded-full"
+              fallback={
+                <AvatarFallback className="bg-indigo-100 text-indigo-600 text-xl">
+                  {name.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              }
+            />
           )}
         </Avatar>
         <p className="text-sm font-semibold text-gray-900">{name}</p>

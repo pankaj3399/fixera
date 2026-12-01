@@ -77,7 +77,8 @@ test('search card wiring: package rows use the guarded label and the DTO carries
   assert.match(CARD, /<PackageDurationLabel subproject=\{subproject\} \/>/)
   assert.doesNotMatch(CARD, /count: subproject\.executionDuration\.value/)
   assert.match(CARD, /unit\?: string;\s*durationBasis\?: 'per_booking' \| 'per_unit';/)
-  assert.match(CARD, /project\.executionDuration && Number\.isFinite\(project\.executionDuration\.value\)/)
+  // FT4-4.1: project-level duration goes through the numeric parts helper.
+  assert.match(CARD, /projectDurationParts\(project\.executionDuration, project\.bufferDuration\)/)
 })
 
 test('package duration display mirrors the duration mode', () => {

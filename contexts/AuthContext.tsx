@@ -164,6 +164,12 @@ interface AuthContextType {
   signup: (userData: SignupData) => Promise<boolean>
   logout: () => Promise<void>
   checkAuth: (options?: { strict?: boolean }) => Promise<User | null>
+  /**
+   * Merge fields a successful write just returned (e.g. the new profile
+   * picture) into the session user, so the header and profile settings update
+   * at once instead of waiting for, or depending on, the next /auth/me.
+   */
+  updateUser: (patch: Partial<User>) => void
   isAuthenticated: boolean
 }
 
@@ -312,6 +318,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
   }, [fetchCurrentUser])
+
+  const updateUser = useCallback((patch: Partial<User>) => {
+    if (!userRef.current) return
+    // A /auth/me already in flight was read before this write: let it not
+    // overwrite the fresher value with the stale one.
+    checkAuthGenerationRef.current += 1
+    setLoading(false)
+    setUser(prev => (prev ? { ...prev, ...patch } : prev))
+  }, [])
 
   const login = useCallback(async (email: string, password: string, options?: { skipRedirect?: boolean }): Promise<boolean> => {
     try {
@@ -626,8 +641,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signup,
     logout,
     checkAuth,
+    updateUser,
     isAuthenticated: !!user,
-  }), [user, loading, login, signup, logout, checkAuth])
+  }), [user, loading, login, signup, logout, checkAuth, updateUser])
 
   return (
     <AuthContext.Provider value={value}>

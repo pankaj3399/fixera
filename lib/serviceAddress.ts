@@ -46,3 +46,38 @@ export const locationFieldsFromPlace = (place?: ServicePlaceLike | null) => {
     coordinates: hasCoordinates ? ([lng, lat] as [number, number]) : undefined,
   }
 }
+
+const isUsableCoordinatePair = (value?: readonly number[] | null): value is [number, number] =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  Number.isFinite(value[0]) &&
+  Number.isFinite(value[1]) &&
+  value[0] >= -180 &&
+  value[0] <= 180 &&
+  value[1] >= -90 &&
+  value[1] <= 90 &&
+  // [0, 0] is the legacy "never geocoded" placeholder, not a location.
+  !(value[0] === 0 && value[1] === 0)
+
+/**
+ * [lng, lat] of the address the service happens at: the selected place when
+ * it carries coordinates (a manual address or the validated profile address),
+ * else the profile coordinates, but only while the profile address is the
+ * service address. Undefined when no real point is known.
+ */
+export const resolveServiceCoordinates = ({
+  place,
+  useProfileAddress,
+  profileCoordinates,
+}: {
+  place?: ServicePlaceLike | null
+  useProfileAddress: boolean
+  profileCoordinates?: readonly number[] | null
+}): [number, number] | undefined => {
+  const fromPlace = locationFieldsFromPlace(place).coordinates
+  if (isUsableCoordinatePair(fromPlace)) return fromPlace
+  if (useProfileAddress && isUsableCoordinatePair(profileCoordinates)) {
+    return [profileCoordinates[0], profileCoordinates[1]]
+  }
+  return undefined
+}

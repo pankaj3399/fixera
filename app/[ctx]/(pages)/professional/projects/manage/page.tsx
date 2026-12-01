@@ -54,6 +54,7 @@ interface Project {
   minResources?: number | null
   minOverlapPercentage?: number | null
   priceModel?: string | null
+  distance?: { address?: string | null; maxKmRange?: number | null; noBorders?: boolean | null } | null
   subprojects: Array<{
     name: string
     description: string
@@ -231,6 +232,9 @@ export default function ManageProjectsPage() {
     team: (value: string) => t('manage.card.team', { value }),
     minMembers: (count: number, overlap: string) => t('manage.card.minMembers', { count, overlap }),
     priceModel: (value: string) => t('manage.card.priceModel', { value: localizePriceToken(value) }),
+    serviceAddress: (value: string) => t('manage.card.serviceAddress', { value }),
+    maxRange: (km: number | string) => t('manage.card.maxRange', { km: String(km) }),
+    borders: (noBorders: boolean) => t(noBorders ? 'manage.card.bordersNotCrossed' : 'manage.card.bordersCrossed'),
     startingFrom: (model: string, unit: string | null, price: string) =>
       t('manage.card.startingFrom', { model: localizePriceToken(model), unit: unit ? `/${localizePriceToken(unit)}` : '', price }),
     noRecordedPrice: t('manage.card.noRecordedPrice'),

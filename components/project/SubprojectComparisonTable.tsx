@@ -14,7 +14,7 @@ import { useCurrency } from '@/contexts/CurrencyContext'
 import type { PublicProjectDto, ProjectSubproject } from '@/types/project'
 import { PREDEFINED_ITEM_KEY_BY_ENGLISH_NAME } from '@/components/professional/project-wizard/Step2Subprojects'
 import { usePackageDurationText } from '@/components/search/PackageDurationLabel'
-import { packageDurationMode } from '@/lib/packageDuration'
+import { durationCount, packageDurationMode } from '@/lib/packageDuration'
 
 const SUFFIXLESS_PRICE_MODEL_PREFIXES = ['rfq', 'fixed', 'total', 'unit'] as const
 
@@ -97,8 +97,9 @@ export default function SubprojectComparisonTable({
     value == null ? '…' : formatPrice(value)
 
   const formatDuration = (duration?: { value?: number; unit: 'hours' | 'days' }): string => {
-    if (!duration || duration.value == null) return t('common.na')
-    return t(duration.unit === 'days' ? 'units.days' : 'units.hours', { count: duration.value })
+    const count = durationCount(duration?.value)
+    if (!duration || count === null) return t('common.na')
+    return t(duration.unit === 'days' ? 'units.days' : 'units.hours', { count })
   }
 
   const formatWarranty = (warranty?: { value: number; unit: 'months' | 'years' }): string => {

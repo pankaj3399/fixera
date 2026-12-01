@@ -20,9 +20,9 @@
     "emptyTitle": "Geen resultaten gevonden",
     "emptyDescription": "Pas je zoekopdracht of filters aan om te vinden wat je zoekt.",
     "clearFilters": "Filters wissen",
-    "previous": "Vorige",
-    "next": "Volgende",
-    "pageNumber": "Ga naar pagina {page}"
+    "showingOf": "{shown} van {total, plural, one {# resultaat} other {# resultaten}} getoond",
+    "loadMore": "Meer laden",
+    "loadingMore": "Meer laden..."
   },
   "filters": {
     "title": "Filters",
@@ -124,6 +124,7 @@
     "goToImage": "Ga naar afbeelding {index}",
     "moreCertificates": "+{count} meer",
     "duration": "Duur: {duration}",
+    "durationWithBuffer": "{execution} + {buffer} buffer",
     "availablePackages": "Beschikbare pakketten:",
     "warranty": "{duration} garantie",
     "available": "Beschikbaar: {date}",

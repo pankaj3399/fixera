@@ -151,7 +151,9 @@
       "invalidAmount": "Saisissez un nombre entier de points entre {min} et {max}.",
       "notApplied": "Ces points n'ont pas pu être appliqués à ce paiement.",
       "unableToApply": "Nous n'avons pas pu appliquer vos points. Veuillez réessayer.",
-      "unableToRemove": "Nous n'avons pas pu retirer vos points. Veuillez réessayer."
+      "unableToRemove": "Nous n'avons pas pu retirer vos points. Veuillez réessayer.",
+      "balanceUnavailable": "Nous n'avons pas pu actualiser votre solde de points.",
+      "retryBalance": "Réessayer"
     },
     "backToWizard": "Retour à l'assistant de réservation",
     "slotUnavailableTitle": "Ce créneau n'est plus disponible",

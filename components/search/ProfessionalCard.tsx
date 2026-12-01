@@ -11,6 +11,7 @@ import StartChatButton from '@/components/chat/StartChatButton';
 import FavoriteButton from '@/components/favorites/FavoriteButton';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { CurrencySymbol } from '@/components/currency/CurrencySymbol';
+import ProfileImage from '@/components/ProfileImage';
 
 interface ProfessionalCardProps {
   professional: {
@@ -46,17 +47,16 @@ const ProfessionalCard = ({ professional, initialFavorited, onFavoriteToggled }:
     <Card className="group overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 border-gray-200 flex flex-col h-full">
       {/* Avatar/Image Section */}
       <div className="relative h-48 bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center">
-        {professional.profileImage ? (
-          <img
-            src={professional.profileImage}
-            alt={displayName}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-24 h-24 rounded-full bg-blue-500 flex items-center justify-center text-white text-3xl font-bold">
-            {displayName.charAt(0).toUpperCase()}
-          </div>
-        )}
+        <ProfileImage
+          src={professional.profileImage}
+          alt={displayName}
+          className="w-full h-full object-cover"
+          fallback={
+            <div className="w-24 h-24 rounded-full bg-blue-500 flex items-center justify-center text-white text-3xl font-bold">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
+          }
+        />
         {professional.availability && (
           <Badge className="absolute top-3 left-3 bg-green-500 text-white">
             <Calendar className="w-3 h-3 mr-1" />

@@ -151,7 +151,9 @@
       "invalidAmount": "Enter a whole number of points between {min} and {max}.",
       "notApplied": "These points could not be applied to this payment.",
       "unableToApply": "We couldn't apply your points. Please try again.",
-      "unableToRemove": "We couldn't remove your points. Please try again."
+      "unableToRemove": "We couldn't remove your points. Please try again.",
+      "balanceUnavailable": "We couldn't refresh your points balance.",
+      "retryBalance": "Retry"
     },
     "backToWizard": "Back to booking wizard",
     "slotUnavailableTitle": "This time slot is no longer available",

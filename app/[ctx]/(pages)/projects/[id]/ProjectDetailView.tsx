@@ -71,7 +71,9 @@ import TierBadge from '@/components/dashboard/TierBadge';
 import { useTierColors } from '@/lib/tierColors';
 import { trackBeginRfq, trackEvent, trackProfessionalContact, trackProjectView } from '@/lib/analytics';
 import { translateContentText, translatedLabel } from '@/lib/contentTranslations';
+import { durationCount } from '@/lib/packageDuration';
 import { ContentTranslationsProvider } from '@/components/i18n/ContentTranslationsProvider';
+import ProfileImage from '@/components/ProfileImage';
 
 interface ScheduleProposalsResponse {
   success: boolean;
@@ -204,17 +206,16 @@ const ProvidedByCard = ({ pro, stats, timeZone }: ProvidedByCardProps) => {
       <CardContent>
         <div className='space-y-4'>
           <div className='flex items-center gap-3'>
-            {pro.profileImage ? (
-              <img
-                src={pro.profileImage}
-                alt={proName}
-                className='h-12 w-12 rounded-full object-cover'
-              />
-            ) : (
-              <div className='h-12 w-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold text-lg'>
-                {proName.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <ProfileImage
+              src={pro.profileImage}
+              alt={proName}
+              className='h-12 w-12 rounded-full object-cover'
+              fallback={
+                <div className='h-12 w-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold text-lg'>
+                  {proName.charAt(0).toUpperCase()}
+                </div>
+              }
+            />
             <div className='flex-1 min-w-0'>
               <p className='font-semibold text-gray-900 truncate'>{proName}</p>
               {proLocation && (
@@ -999,7 +1000,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
 
 
                 {/* Project Timeline */}
-                {project.executionDuration && (
+                {project.executionDuration && durationCount(project.executionDuration.value) !== null && (
                   <div className='pt-4 border-t'>
                     <h4 className='font-semibold mb-3'>{t('page.projectTimeline')}</h4>
                     <div className='grid grid-cols-2 gap-4'>
@@ -1013,7 +1014,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
                               </p>
                               <p className='font-medium'>
                                 {t(project.preparationDuration.unit === 'days' ? 'units.days' : 'units.hours', {
-                                  count: project.preparationDuration.value,
+                                  count: durationCount(project.preparationDuration.value) ?? 0,
                                 })}
                               </p>
                             </div>
@@ -1027,7 +1028,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
                           </p>
                           <p className='font-medium'>
                             {t(project.executionDuration.unit === 'days' ? 'units.days' : 'units.hours', {
-                              count: project.executionDuration.value,
+                              count: durationCount(project.executionDuration.value) ?? 0,
                             })}
                           </p>
                         </div>
@@ -1042,7 +1043,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
                               </p>
                               <p className='font-medium'>
                                 {t(project.bufferDuration.unit === 'days' ? 'units.days' : 'units.hours', {
-                                  count: project.bufferDuration.value,
+                                  count: durationCount(project.bufferDuration.value) ?? 0,
                                 })}
                               </p>
                               <p className='text-xs text-gray-500'>

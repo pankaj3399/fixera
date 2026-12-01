@@ -122,6 +122,17 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Google Places suggestion dropdown (every address/location field).
+   It is appended to <body>, so it inherits the `pointer-events: none` that a
+   modal Radix Dialog/Popover puts on <body> and sits behind dialogs (z 9999)
+   with Google's default z-index of 1000 — both made suggestions unclickable.
+   See lib/address/placesDropdown.ts (FT2-6A). Keep in sync with
+   PLACES_DROPDOWN_Z_INDEX. */
+.pac-container {
+  pointer-events: auto !important;
+  z-index: 2147483000 !important;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

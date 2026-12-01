@@ -18,6 +18,7 @@ import NotificationPreferences from "@/components/notifications/NotificationPref
 import AdminAvailability from "@/components/AdminAvailability"
 import { ADMIN_ROLE_LABELS, type AdminRole } from "@/lib/adminRbac"
 import WeeklyAvailabilityCalendar, { CalendarEvent } from "@/components/calendar/WeeklyAvailabilityCalendar"
+import { companyClosureEvents } from "@/lib/calendar/companyClosures"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -44,7 +45,9 @@ import { listSupportAvailability } from "@/lib/support"
 import { supportCalendarDisplayEvents, supportCalendarWarning } from "@/lib/support/calendar"
 import { resolveSupportTimeZone, supportDateWindow } from "@/lib/support/dates"
 import { getScheduleWindow, getVisibleScheduleDays } from "@/lib/scheduleUtils"
-import { bookingCalendarEventType, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
+import { bookingCalendarEventType, isBookingAttendedBy, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
+import { loadAllBookingPages } from "@/lib/calendar/allBookingPages"
+import ProfileImage from '@/components/ProfileImage';
 
 
 function normalizeCountryCode(raw: string): string {
@@ -100,7 +103,7 @@ function ProfileContent() {
   const requestErrorText = (result: { errorCode?: string; error?: string; msg?: string }, fallback: string) =>
     result.errorCode && result.errorCode !== 'network' ? fallback : getErrorText(result, fallback)
   const { intl } = useFormatLocale()
-  const { user, isAuthenticated, loading, checkAuth } = useAuth()
+  const { user, isAuthenticated, loading, checkAuth, updateUser } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
   const regionNames = useMemo(() => {
@@ -255,13 +258,15 @@ function ProfileContent() {
     <div className="flex items-center gap-4 pb-3 border-b">
       <div className="relative group">
         <div className="h-16 w-16 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden">
-          {user?.profileImage ? (
-            <img src={user.profileImage} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <span className="text-lg font-semibold text-indigo-600">
-              {user?.name?.charAt(0).toUpperCase()}
-            </span>
-          )}
+          <ProfileImage
+            src={user?.profileImage}
+            className="h-full w-full object-cover"
+            fallback={
+              <span className="text-lg font-semibold text-indigo-600">
+                {user?.name?.charAt(0).toUpperCase()}
+              </span>
+            }
+          />
         </div>
         <button
           type="button"
@@ -632,16 +637,25 @@ function ProfileContent() {
     const fetchBookingEvents = async () => {
       try {
         const token = getAuthToken()
-        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/my-bookings`, {
-          credentials: 'include',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          signal: abortController.signal
-        })
-        const result = await response.json()
-
-        if (!response.ok || !result.success) {
-          return
-        }
+        // The bookings list is paginated (20 rows by default): load every page
+        // so older bookings do not silently disappear from the calendar. A
+        // failed later page throws (toast below) and keeps the shown events.
+        const PAGE_SIZE = 100
+        const rows = await loadAllBookingPages<unknown>(async (page) => {
+          const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/my-bookings?limit=${PAGE_SIZE}&page=${page}`, {
+            credentials: 'include',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            signal: abortController.signal
+          })
+          const pageResult = await response.json().catch(() => null)
+          return {
+            ok: Boolean(response.ok && pageResult?.success),
+            rows: Array.isArray(pageResult?.bookings) ? pageResult.bookings : [],
+            totalPages: Number(pageResult?.pagination?.totalPages) || 1,
+          }
+        }, { pageSize: PAGE_SIZE })
+        if (rows === null) return
+        const result = { bookings: rows }
 
         interface BookingData {
           _id: string
@@ -652,6 +666,7 @@ function ProfileContent() {
           scheduledBufferStartDate?: string | Date | null
           scheduledBufferEndDate?: string | Date | null
           status?: string
+          assignedTeamMembers?: (string | { _id?: string })[]
           refundPreservesPastPlanning?: boolean
           payment?: { status?: string } | null
           resourcePlan?: { resourceId?: string | { _id?: string }; days?: (string | Date)[] }[]
@@ -672,7 +687,12 @@ function ProfileContent() {
           return Number.isNaN(date.getTime()) ? null : date
         }
 
-        const activeBookings = (result.bookings || []).filter((booking: BookingData) =>
+        // Client remark 24B: the personal calendar shows only the bookings
+        // this person attends. An hour-mode booking the employees attend while
+        // the professional is unavailable must not appear here (it showed as
+        // a double booking next to the professional's own job).
+        const activeBookings = (result.bookings as BookingData[]).filter((booking: BookingData) =>
+          isBookingAttendedBy(booking, currentUserId) &&
           booking?.scheduledStartDate &&
           (booking?.scheduledExecutionEndDate || booking?.scheduledBufferEndDate) &&
           bookingCalendarEventType(booking?.status, { retainedAfterRefund: isRetainedPartialRefundBooking(booking) }) !== null
@@ -1029,7 +1049,14 @@ function ProfileContent() {
       const result = await response.json()
       if (result.success) {
         toast.success(t('toasts.profileImageUpdated'))
-        await checkAuth()
+        // The response carries the new (signed) picture: show it in profile
+        // settings and the header now, without a reload or another /auth/me.
+        const uploaded = result.data?.profileImage
+        if (typeof uploaded === 'string' && uploaded) {
+          updateUser({ profileImage: uploaded })
+        } else {
+          await checkAuth()
+        }
       } else {
         toast.error(getErrorText(result, t('toasts.profileImageUploadFailed')))
       }
@@ -1050,7 +1077,7 @@ function ProfileContent() {
       const result = await response.json()
       if (result.success) {
         toast.success(t('toasts.profileImageRemoved'))
-        await checkAuth()
+        updateUser({ profileImage: undefined })
       } else {
         toast.error(getErrorText(result, t('toasts.profileImageRemoveFailed')))
       }
@@ -1639,15 +1666,11 @@ function ProfileContent() {
       end: toEventDate(range.endDate, true),
       meta: { note: range.reason, rangeIndex: index }
     }))
-    const companyEvents: CalendarEvent[] = companyBlockedRanges.map((range, index) => ({
-      id: `company-${index}`,
-      type: 'company',
-      title: range.isHoliday ? t('companyAvailability.holidayTitle') : t('companyAvailability.closureTitle'),
-      start: toEventDate(range.startDate, false),
-      end: toEventDate(range.endDate, true),
-      meta: { note: range.reason },
-      readOnly: true
-    }))
+    const companyEvents: CalendarEvent[] = companyClosureEvents({
+      ranges: companyBlockedRanges,
+      holidayTitle: t('companyAvailability.holidayTitle'),
+      closureTitle: t('companyAvailability.closureTitle'),
+    })
     return [...companyEvents, ...bookingEvents, ...supportMeetingEvents, ...personalEvents]
   }, [blockedRanges, companyBlockedRanges, bookingEvents, supportMeetingEvents, t])
 

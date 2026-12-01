@@ -13,6 +13,7 @@ import { Calendar, CalendarX, Loader2, RefreshCw, User, X } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/contexts/AuthContext"
 import WeeklyAvailabilityCalendar, { CalendarEvent } from "@/components/calendar/WeeklyAvailabilityCalendar"
+import { companyClosureEvents } from "@/lib/calendar/companyClosures"
 import { toLocalInputValue, getDateValue, toIsoDateTime, type DateInput } from "@/lib/dateUtils"
 import { getScheduleWindow, getVisibleScheduleDays } from "@/lib/scheduleUtils"
 import { bookingCalendarEventType } from "@/lib/calendar/bookingEvents"
@@ -385,37 +386,14 @@ export default function EmployeeAvailability({ className }: EmployeeAvailability
       })
     })
 
-    availabilityData?.companyBlockedRanges?.forEach((range, index) => {
-      const start = toEventDate(range.startDate, false)
-      const end = toEventDate(range.endDate, true)
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return
-      events.push({
-        id: `company-${index}`,
-        type: 'company',
-        title: range.isHoliday ? tCalendar('eventTitles.holiday') : tCalendar('eventTitles.companyClosure'),
-        start,
-        end,
-        meta: { note: range.reason },
-        readOnly: true
-      })
-    })
-
-    availabilityData?.companyBlockedDates?.forEach((item, index) => {
-      const dateStr = item.date?.toString()
-      if (!dateStr) return
-      const start = toEventDate(dateStr, false)
-      const end = toEventDate(dateStr, true)
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return
-      events.push({
-        id: `company-date-${index}`,
-        type: 'company',
-        title: item.isHoliday ? tCalendar('eventTitles.holiday') : tCalendar('eventTitles.companyClosure'),
-        start,
-        end,
-        meta: { note: item.reason },
-        readOnly: true
-      })
-    })
+    // FT3.2 #21: same closure mapping as the professional's own calendar
+    // (whole-day closures stored as ISO midnight are kept, not dropped).
+    events.push(...companyClosureEvents({
+      ranges: availabilityData?.companyBlockedRanges,
+      dates: availabilityData?.companyBlockedDates,
+      holidayTitle: tCalendar('eventTitles.holiday'),
+      closureTitle: tCalendar('eventTitles.companyClosure'),
+    }))
 
     availabilityData?.bookingBlockedRanges?.forEach((range, index) => {
       const start = new Date(range.startDate)

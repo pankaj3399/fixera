@@ -32,7 +32,7 @@ import {
   type ProjectMediaUploader,
 } from '@/lib/projectMediaUploads'
 import { useAuth } from '@/contexts/AuthContext'
-import { packageDurationMode, withoutRetainedDurations } from '@/lib/packageDuration'
+import { durationCount, packageDurationMode, withoutRetainedDurations } from '@/lib/packageDuration'
 import {
   PROJECT_MANAGE_PATH,
   createLatestLoadGuard,
@@ -899,8 +899,9 @@ function ProjectCreateContent() {
   }
 
   const formatDurationValue = (value?: number, unit?: 'hours' | 'days') => {
-    if (value == null) return t('common.notSet')
-    return t(unit === 'days' ? 'units.days' : 'units.hours', { count: value })
+    const count = durationCount(value)
+    if (count === null) return t('common.notSet')
+    return t(unit === 'days' ? 'units.days' : 'units.hours', { count })
   }
 
   const formatDurationRange = (

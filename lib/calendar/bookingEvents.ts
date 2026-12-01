@@ -50,3 +50,35 @@ export const bookingCalendarEventType = (
   if (ACTIVE_STATUSES.has(status)) return 'booking-active';
   return 'booking';
 };
+
+type AttendeeRef = string | { _id?: string | null } | null | undefined;
+
+const attendeeId = (value: AttendeeRef): string =>
+  String((value && typeof value === 'object' ? value._id : value) || '');
+
+/**
+ * Client remark 24B: a person's own calendar shows a booking only when that
+ * person attends it, the same rule the backend uses to reserve calendars
+ * (bookingCalendarOccupancies / buildBookingBlockedRanges):
+ * - with a resource plan, only the people planned on at least one day;
+ * - without a plan, only the recorded attendees (`assignedTeamMembers`), so an
+ *   hour-mode booking that two employees attend never lands in the
+ *   professional's personal calendar;
+ * - legacy bookings without any recorded attendee stay on the professional's
+ *   calendar.
+ */
+export const isBookingAttendedBy = (
+  booking: {
+    assignedTeamMembers?: AttendeeRef[] | null;
+    resourcePlan?: Array<{ resourceId?: AttendeeRef; days?: unknown[] | null } | null> | null;
+  } | null | undefined,
+  userId: string,
+): boolean => {
+  if (!booking || !userId) return false;
+  const plan = Array.isArray(booking.resourcePlan) ? booking.resourcePlan : [];
+  const planned = plan.filter((entry) => Array.isArray(entry?.days) && entry!.days!.length > 0);
+  if (planned.length > 0) return planned.some((entry) => attendeeId(entry?.resourceId) === userId);
+  const attendees = Array.isArray(booking.assignedTeamMembers) ? booking.assignedTeamMembers.map(attendeeId).filter(Boolean) : [];
+  if (attendees.length === 0) return true;
+  return attendees.includes(userId);
+};

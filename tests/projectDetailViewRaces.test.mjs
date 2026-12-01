@@ -9,6 +9,8 @@ process.env.NEXT_PUBLIC_BACKEND_URL = 'https://api.example.test'
 const file = new URL('../app/[ctx]/(pages)/projects/[id]/ProjectDetailView.tsx', import.meta.url)
 const originalFetch = globalThis.fetch
 const contentTranslations = await import('../lib/contentTranslations.ts')
+const packageDurationModule = await import('../lib/packageDuration.ts')
+const profileImageModule = await import('../components/ProfileImage.tsx')
 const t = (key) => key
 const toasts = []
 const errorText = (_body, fallback) => fallback
@@ -74,6 +76,8 @@ function view(respond, options = {}) {
     '@/components/dashboard/TierBadge': { __esModule: true, default: () => null },
     '@/lib/tierColors': { useTierColors: () => ({ levelColor: () => '' }) },
     '@/lib/analytics': { trackBeginRfq() {}, trackEvent() {}, trackProfessionalContact() {}, trackProjectView() {} },
+    '@/lib/packageDuration': packageDurationModule,
+    '@/components/ProfileImage': { __esModule: true, default: profileImageModule.default },
   })
 }
 

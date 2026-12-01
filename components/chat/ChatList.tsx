@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Star, Archive, Tag, MoreVertical, X, UserX } from "lucide-react";
 import { isAnonymizedIdentity, isRedactedPlaceholderText } from "@/lib/anonymizedUsers";
 import type { ChatConversation, ChatFilter } from "@/types/chat";
+import ProfileImage from "@/components/ProfileImage";
 
 interface ChatListProps {
   conversations: ChatConversation[];
@@ -269,19 +270,19 @@ export default function ChatList({
                       )}>
                         {participant.isDeleted ? (
                           <UserX className="h-4 w-4 text-slate-500" aria-hidden />
-                        ) : participant.profileImage ? (
-                          <img
-                            src={participant.profileImage}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
                         ) : (
-                          <span className={cn(
-                            "text-xs font-semibold",
-                            participant.isSupport ? "text-white" : "text-indigo-600"
-                          )}>
-                            {participant.isSupport ? "F" : participantName.charAt(0).toUpperCase()}
-                          </span>
+                          <ProfileImage
+                            src={participant.profileImage}
+                            className="h-full w-full object-cover"
+                            fallback={
+                              <span className={cn(
+                                "text-xs font-semibold",
+                                participant.isSupport ? "text-white" : "text-indigo-600"
+                              )}>
+                                {participant.isSupport ? "F" : participantName.charAt(0).toUpperCase()}
+                              </span>
+                            }
+                          />
                         )}
                       </div>
                       <div className="min-w-0">

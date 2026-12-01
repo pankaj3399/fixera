@@ -345,9 +345,7 @@ export default function BenefitsPage() {
   const points = isCustomer
     ? (customerData?.points as { points?: number; balance?: number } | undefined)?.points ?? customerData?.points?.balance ?? user?.points ?? 0
     : professionalData?.points?.points ?? professionalData?.points?.balance ?? user?.points ?? 0
-  const rewardValue = isCustomer
-    ? customerData?.points?.euroValue ?? 0
-    : professionalData?.points?.euroValue ?? 0
+  const rewardValue = customerData?.points?.euroValue ?? 0
   const benefitHighlights = useMemo(() => {
     if (isCustomer) {
       return customerData?.benefits || []
@@ -420,7 +418,10 @@ export default function BenefitsPage() {
           </Button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {/* FT4-4.5: the referral reward is NOT a balance the user already has,
+            so it lives in the referral section below (in points, as what they
+            will earn per successful referral), not among these tiles. */}
+        <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardContent className="p-6">
               <p className="text-xs uppercase tracking-wide text-slate-500">{t("benefits.currentLevel")}</p>
@@ -431,22 +432,22 @@ export default function BenefitsPage() {
             <CardContent className="p-6">
               <p className="text-xs uppercase tracking-wide text-slate-500">{t("benefits.points")}</p>
               <p id="wallet-balance" className="mt-2 scroll-mt-24 text-2xl font-semibold text-slate-900">{new Intl.NumberFormat(intl).format(points)}</p>
-              <p className="mt-1 text-xs text-slate-500">{t("benefits.rewardValue", { amount: formatMoney(rewardValue) })}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <p className="text-xs uppercase tracking-wide text-slate-500">{t("benefits.referralReward")}</p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900">{formatMoney(referralData?.referrerRewardAmount ?? 0)}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                {isCustomer ? t("benefits.referralRewardHintCustomer") : t("benefits.referralRewardHintProfessional")}
+              {/* O1 / FT4-4.5: a professional's points are booking credits
+                  toward the next level, not money; only customers see a € value. */}
+              <p className="mt-1 text-xs text-slate-500" data-testid="benefits-points-hint">
+                {isCustomer
+                  ? t("benefits.rewardValue", { amount: formatMoney(rewardValue) })
+                  : t("benefits.pointsHintProfessional")}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-6">
-              <p className="text-xs uppercase tracking-wide text-slate-500">
-                {isCustomer ? t("benefits.discounts") : t("benefits.currentPerk")}
+              {/* FT4-4.6: the professional's % is the level's commission
+                  reduction perk (percentage points off the platform
+                  commission) — say so instead of "Current perk". */}
+              <p className="text-xs uppercase tracking-wide text-slate-500" data-testid="benefits-perk-label">
+                {isCustomer ? t("benefits.discounts") : t("benefits.commissionReduction")}
               </p>
               <p className="mt-2 text-2xl font-semibold text-slate-900">
                 {t("common.percent", { value: isCustomer ? customerDiscount : professionalCommissionReduction })}
@@ -456,7 +457,7 @@ export default function BenefitsPage() {
                   ? (customerDiscountCap != null
                       ? t("benefits.cap", { amount: formatMoney(customerDiscountCap) })
                       : t("benefits.capNotSet"))
-                  : t("benefits.searchBoost", { value: professionalSearchBoost })}
+                  : t("benefits.commissionReductionHint", { boost: professionalSearchBoost })}
               </p>
             </CardContent>
           </Card>
@@ -612,15 +613,18 @@ export default function BenefitsPage() {
                 : t("benefits.progressTitle", { level: nextLevel || t("benefits.topLevel") })}
             </CardTitle>
             <CardDescription>
-              {manualCustomerLevel
-                ? t("benefits.manualLevelDescription")
-                : nextLevel
+              {nextLevel
                 ? t("benefits.progressDescription", { progress, level: nextLevel })
                 : t("benefits.topLevelReached")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {!manualCustomerLevel && <Progress value={progress} />}
+            {/* FT3 #14A round 3b: an admin-set level keeps progressing with
+                spending, so its progression is shown like any other level. */}
+            {manualCustomerLevel ? (
+              <p className="text-xs text-slate-500">{t("benefits.manualLevelDescription")}</p>
+            ) : null}
+            <Progress value={progress} />
             {isCustomer && customerData?.loyaltyStatus?.amountToNextTier != null && nextLevel && (
               <p className="text-sm text-slate-600">
                 {t("benefits.spendMore", { amount: formatMoney(customerData.loyaltyStatus.amountToNextTier), level: nextLevel })}

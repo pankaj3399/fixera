@@ -11,6 +11,7 @@ const intl = await import('next-intl')
 const { loadComponent } = await import('./reviewComponentHarness.mjs')
 const catalogNames = await import('../lib/catalog/catalogNames.ts')
 const { componentHarness } = await import('./helpers/componentHarness.mjs')
+const profileImageModule = await import('../components/ProfileImage.tsx')
 const popularLib = await import('../lib/popularProject.ts')
 const publicCache = await import('../lib/publicCache.ts')
 const enHome = (await import('../messages/en/home.json')).default
@@ -129,6 +130,7 @@ test('a failed backend call returns no projects and is not cached', async () => 
 
 function loadCarousel(hook) {
   return loadComponent('../components/PopularProjectsCarousel.tsx', {
+    '@/components/ProfileImage': { __esModule: true, default: profileImageModule.default },
     react: React,
     'next-intl': intl,
     'next/image': { __esModule: true, default: (props) => h('img', { src: props.src, alt: props.alt }) },

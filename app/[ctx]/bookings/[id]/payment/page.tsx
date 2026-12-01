@@ -27,6 +27,7 @@ import {
   calculateQuoteVersionVatTotals,
 } from '@/lib/vatPricing';
 import { resolveAuthoritativeQuoteVersion } from '@/lib/booking/usePinnedQuoteVersion';
+import { redeemableWalletBalance, showCheckoutWalletPanel } from '@/lib/booking/checkoutWalletPanel';
 import { milestoneDisplayAmount } from '@/lib/booking/milestoneDisplay';
 import { recordedQuotationPricing } from '@/lib/booking/quotationPricing';
 import type { QuotationPricingLine } from '@/types/quotation';
@@ -248,6 +249,15 @@ export default function BookingPaymentPage() {
   // the backend recreates the intent when either one changes.
   const requestedPointsRef = useRef(0);
   const [pointsBalance, setPointsBalance] = useState<{ points: number; isEnabled: boolean; minRedemptionPoints: number; conversionRate: number } | null>(null);
+  // Re-read the wallet after points are applied or removed: the checkout
+  // reserves its points on the server (FT3 #12 round 3b).
+  const [pointsReloadKey, setPointsReloadKey] = useState(0);
+  // A failed wallet read keeps the last balance, which can be a stale zero
+  // right after points were released; the points box then offers a retry
+  // instead of disappearing.
+  const [pointsBalanceFailed, setPointsBalanceFailed] = useState(false);
+  // The balance the redemption controls work with: loaded, enabled and current.
+  const walletBalance = redeemableWalletBalance(pointsBalanceFailed, pointsBalance);
   const [pointsInput, setPointsInput] = useState('');
   const [applyingPoints, setApplyingPoints] = useState(false);
   const [pointsError, setPointsError] = useState<string | null>(null);
@@ -693,6 +703,8 @@ export default function BookingPaymentPage() {
         setSelectedExtraOptions(storedExtrasToIndexes(updatedBooking?.selectedExtraOptions, updatedBooking?.project?.extraOptions));
         setScheduleStep(false);
         await ensurePaymentIntent(bookingId, updatedBooking);
+        // Points from ?points=N are reserved with this intent: re-read the wallet.
+        if (requestedPointsRef.current > 0) setPointsReloadKey((key) => key + 1);
       } else {
         setError(getErrorText(data, t('paymentPage.validation.saveScheduleFailed')));
       }
@@ -844,6 +856,8 @@ export default function BookingPaymentPage() {
     } else {
       setPointsInput('');
     }
+    // FT3 #12 round 3b: points are reserved (or returned) with the intent.
+    setPointsReloadKey((key) => key + 1);
     setApplyingPoints(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, booking, pointsBalance, pointsInput, ensurePaymentIntent, getErrorText, t]);
@@ -857,6 +871,7 @@ export default function BookingPaymentPage() {
     if (!result.ok) {
       setPointsError(getErrorText(result.errorMessage, t('paymentPage.points.unableToRemove')));
     }
+    setPointsReloadKey((key) => key + 1);
     setApplyingPoints(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, booking, ensurePaymentIntent, getErrorText, t]);
@@ -876,8 +891,13 @@ export default function BookingPaymentPage() {
       try {
         const response = await fetch(`${API_URL}/api/user/points/balance`, { credentials: 'include' });
         const payload = await response.json().catch(() => null);
-        if (cancelled || !response.ok || !payload?.success || !payload.data) return;
+        if (cancelled) return;
+        if (!response.ok || !payload?.success || !payload.data) {
+          setPointsBalanceFailed(true);
+          return;
+        }
         const data = payload.data;
+        setPointsBalanceFailed(false);
         setPointsBalance({
           points: Math.max(0, Math.floor(Number(data.points) || 0)),
           isEnabled: data.isEnabled !== false,
@@ -886,11 +906,12 @@ export default function BookingPaymentPage() {
         });
       } catch {
         // Non-blocking: checkout works without the wallet.
+        if (!cancelled) setPointsBalanceFailed(true);
       }
     };
     void loadPoints();
     return () => { cancelled = true; };
-  }, [API_URL]);
+  }, [API_URL, pointsReloadKey]);
 
   const loadBookingPaymentDetails = useCallback(async (currentBookingId: string, attempt = 1) => {
     if (retryTimeoutRef.current) {
@@ -959,6 +980,9 @@ export default function BookingPaymentPage() {
 
       // Try to initialize payment intent on demand
       const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo);
+      // Points from ?points=N are reserved with this intent: re-read the wallet,
+      // as after applying or removing points (it may have loaded before).
+      if (requestedPointsRef.current > 0) setPointsReloadKey((key) => key + 1);
       if (intentResult.ok) {
         return;
       }
@@ -1904,17 +1928,33 @@ export default function BookingPaymentPage() {
               </div>
             )}
 
+            {/* A failed wallet read (even the first one, with no balance yet)
+                still shows the message and Retry; only the redemption
+                controls need a loaded, enabled balance. */}
             {booking?.payment?.status !== 'authorized' && booking?.payment?.status !== 'completed'
-              && pointsBalance?.isEnabled
-              && ((discountInfo?.pointsRedeemed ?? 0) > 0 || pointsBalance.points >= pointsBalance.minRedemptionPoints) && (
+              && showCheckoutWalletPanel(pointsBalanceFailed, pointsBalance, discountInfo?.pointsRedeemed ?? 0) && (
               <div className="mb-4 rounded-md border border-purple-200 bg-purple-50 px-3 py-3" data-testid="checkout-points">
                 <p className="text-sm font-medium text-purple-900">{t('paymentPage.points.title')}</p>
-                <p className="text-xs text-purple-700 mt-0.5">
-                  {t('paymentPage.points.available', {
-                    points: pointsBalance.points,
-                    value: formatDisplayMoney(pointsBalance.points * pointsBalance.conversionRate, paymentCurrency),
-                  })}
-                </p>
+                {!walletBalance ? (
+                  <div className="mt-0.5 flex items-center justify-between gap-2" data-testid="checkout-points-balance-failed">
+                    <p className="text-xs text-purple-700" role="status">{t('paymentPage.points.balanceUnavailable')}</p>
+                    <button
+                      type="button"
+                      onClick={() => setPointsReloadKey((key) => key + 1)}
+                      disabled={applyingPoints || initializingPayment}
+                      className="text-sm font-medium text-purple-700 hover:text-purple-800 disabled:opacity-50"
+                    >
+                      {t('paymentPage.points.retryBalance')}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-purple-700 mt-0.5">
+                    {t('paymentPage.points.available', {
+                      points: walletBalance.points,
+                      value: formatDisplayMoney(walletBalance.points * walletBalance.conversionRate, paymentCurrency),
+                    })}
+                  </p>
+                )}
                 {(discountInfo?.pointsRedeemed ?? 0) > 0 ? (
                   <div className="mt-2 flex items-center justify-between">
                     <p className="text-sm text-gray-900">
@@ -1932,22 +1972,22 @@ export default function BookingPaymentPage() {
                       {t('paymentPage.remove')}
                     </button>
                   </div>
-                ) : (
+                ) : !walletBalance ? null : (
                   <div className="mt-2 flex gap-2">
                     <label htmlFor="checkout-points-input" className="sr-only">{t('paymentPage.points.inputLabel')}</label>
                     <input
                       id="checkout-points-input"
                       type="number"
                       inputMode="numeric"
-                      min={pointsBalance.minRedemptionPoints}
-                      max={pointsBalance.points}
+                      min={walletBalance.minRedemptionPoints}
+                      max={walletBalance.points}
                       step={1}
                       value={pointsInput}
                       onChange={(e) => {
                         setPointsInput(e.target.value);
                         if (pointsError) setPointsError(null);
                       }}
-                      placeholder={t('paymentPage.points.placeholder', { max: pointsBalance.points })}
+                      placeholder={t('paymentPage.points.placeholder', { max: walletBalance.points })}
                       disabled={applyingPoints || initializingPayment}
                       className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 disabled:bg-gray-100"
                     />

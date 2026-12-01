@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
 import WeeklyAvailabilityCalendar, { CalendarEvent } from "@/components/calendar/WeeklyAvailabilityCalendar"
+import { companyClosureEvents } from "@/lib/calendar/companyClosures"
 import {
   User,
   Mail,
@@ -512,35 +513,12 @@ export default function EmployeeManagement() {
   const calendarEvents = useMemo<CalendarEvent[]>(() => {
     const events: CalendarEvent[] = []
 
-    const closureDate = (value: string, isEnd = false) => {
-      const calendarDate = /^(\d{4}-\d{2}-\d{2})(?:T00:00(?::00(?:\.0+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(value)
-      if (calendarDate) {
-        return new Date(`${calendarDate[1]}T${isEnd ? '23:59:59' : '00:00:00'}`)
-      }
-      return new Date(value)
-    }
-    companyClosures.companyBlockedRanges.forEach((range, index) => {
-      const start = closureDate(range.startDate)
-      const end = closureDate(range.endDate, true)
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return
-      events.push({
-        id: `company-${index}`, type: 'company',
-        title: range.isHoliday ? tCalendar('eventTitles.holiday') : tCalendar('eventTitles.companyClosure'),
-        start, end, meta: { note: range.reason }, readOnly: true,
-      })
-    })
-    companyClosures.companyBlockedDates.forEach((item, index) => {
-      const start = closureDate(item.date)
-      // A date is a whole calendar day, including API ISO-midnight dates.
-      const end = new Date(start)
-      end.setHours(23, 59, 59, 999)
-      if (Number.isNaN(start.getTime()) || end <= start) return
-      events.push({
-        id: `company-date-${index}`, type: 'company',
-        title: item.isHoliday ? tCalendar('eventTitles.holiday') : tCalendar('eventTitles.companyClosure'),
-        start, end, meta: { note: item.reason }, readOnly: true,
-      })
-    })
+    events.push(...companyClosureEvents({
+      ranges: companyClosures.companyBlockedRanges,
+      dates: companyClosures.companyBlockedDates,
+      holidayTitle: tCalendar('eventTitles.holiday'),
+      closureTitle: tCalendar('eventTitles.companyClosure'),
+    }))
 
     blockedRanges.forEach((range, index) => {
       const start = new Date(range.startDate)

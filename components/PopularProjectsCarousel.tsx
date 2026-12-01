@@ -10,6 +10,7 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import type { PopularProject, PopularProjectsQuery } from '@/lib/popularProject';
 import { useDeferredPopularImages } from '@/components/home/useDeferredPopularImages';
 import { useCatalogNames } from '@/lib/catalog/catalogNames';
+import ProfileImage from '@/components/ProfileImage';
 
 export type { PopularProject };
 
@@ -163,19 +164,16 @@ const PopularProjectsCarousel = ({
 
                   {project.professional && (
                     <div className="mt-auto pt-2.5 border-t border-gray-100 flex items-center gap-2">
-                      {project.professional.profileImage ? (
-                        <Image
-                          src={project.professional.profileImage}
-                          alt={project.professional.name || t('popularProjects.professionalAlt')}
-                          width={24}
-                          height={24}
-                          className="w-6 h-6 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-[10px] font-bold">
-                          {(project.professional.name || '?').charAt(0).toUpperCase()}
-                        </div>
-                      )}
+                      <ProfileImage
+                        src={project.professional.profileImage}
+                        alt={project.professional.name || t('popularProjects.professionalAlt')}
+                        className="w-6 h-6 rounded-full object-cover"
+                        fallback={
+                          <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-white text-[10px] font-bold">
+                            {(project.professional.name || '?').charAt(0).toUpperCase()}
+                          </div>
+                        }
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-medium text-gray-800 truncate">
                           {project.professional.name || t('popularProjects.unknownProfessional')}

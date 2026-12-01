@@ -20,9 +20,9 @@
     "emptyTitle": "Aucun résultat trouvé",
     "emptyDescription": "Modifiez votre recherche ou vos filtres pour trouver ce que vous cherchez.",
     "clearFilters": "Effacer les filtres",
-    "previous": "Précédent",
-    "next": "Suivant",
-    "pageNumber": "Aller à la page {page}"
+    "showingOf": "{shown} affiché(s) sur {total, plural, one {# résultat} other {# résultats}}",
+    "loadMore": "Charger plus",
+    "loadingMore": "Chargement..."
   },
   "filters": {
     "title": "Filtres",
@@ -124,6 +124,7 @@
     "goToImage": "Aller à l'image {index}",
     "moreCertificates": "+{count} de plus",
     "duration": "Durée : {duration}",
+    "durationWithBuffer": "{execution} + {buffer} de marge",
     "availablePackages": "Forfaits disponibles :",
     "warranty": "{duration} de garantie",
     "available": "Disponible : {date}",

@@ -1840,6 +1840,8 @@ export function formatScheduleTimeRange(
 }
 
 interface PanelHourModeBooking {
+  scheduledStartTime?: string | null;
+  scheduledEndTime?: string | null;
   scheduleSnapshot?: { executionDuration?: { unit?: string | null } | null } | null;
   project?: {
     timeMode?: string | null;
@@ -1884,6 +1886,13 @@ export function resolvePanelHourMode(
     bookingUnit = sub?.executionDuration?.unit ?? null;
   }
   if (!bookingUnit) bookingUnit = booking?.project?.executionDuration?.unit ?? null;
+  const snapshotUnit =
+    booking?.scheduleSnapshot?.executionDuration?.unit
+    ?? details?.bookingSnapshot?.selectedSubproject?.executionDuration?.unit ?? null;
+  // FT3.2 #23a: the engine records an end time only for hour-mode windows, so
+  // a recorded start+end pair is positive hour-mode evidence unless the
+  // recorded snapshot says days (live project data can drift after booking).
+  if (!snapshotUnit && booking?.scheduledStartTime && booking?.scheduledEndTime) return true;
   return resolveBookingHourMode({
     snapshotExecutionUnit:
       booking?.scheduleSnapshot?.executionDuration?.unit

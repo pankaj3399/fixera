@@ -20,9 +20,9 @@
     "emptyTitle": "No Results Found",
     "emptyDescription": "Try adjusting your search or filters to find what you're looking for.",
     "clearFilters": "Clear Filters",
-    "previous": "Previous",
-    "next": "Next",
-    "pageNumber": "Go to page {page}"
+    "showingOf": "Showing {shown} of {total, plural, one {# result} other {# results}}",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more..."
   },
   "filters": {
     "title": "Filters",
@@ -124,6 +124,7 @@
     "goToImage": "Go to image {index}",
     "moreCertificates": "+{count} more",
     "duration": "Duration: {duration}",
+    "durationWithBuffer": "{execution} + {buffer} buffer",
     "availablePackages": "Available Packages:",
     "warranty": "{duration} warranty",
     "available": "Available: {date}",

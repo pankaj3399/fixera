@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl'
 import { useErrorMessage } from '@/lib/i18n/useErrorMessage';
-import { packageDurationMode, scheduledExecutionDuration } from '@/lib/packageDuration';
+import { durationCount, packageDurationMode, scheduledExecutionDuration } from '@/lib/packageDuration';
 import {
   addExecutionHours,
   advanceWorkingDays as advanceWorkingDaysWithin,
@@ -22,7 +22,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import AddressAutocomplete, { type PlaceData } from '@/components/professional/project-wizard/AddressAutocomplete';
-import { countryFromPlace, locationFieldsFromPlace } from '@/lib/serviceAddress';
+import { countryFromPlace, locationFieldsFromPlace, resolveServiceCoordinates } from '@/lib/serviceAddress';
 import StartChatButton from '@/components/chat/StartChatButton';
 import {
   ArrowLeft,
@@ -1846,11 +1846,12 @@ export default function ProjectBookingForm({
     // Get execution duration
     const executionSource: AnyExecutionDuration | undefined = bookedExecution;
 
+    const executionCount = durationCount(executionSource?.value);
     const durationLabel =
-      executionSource && typeof executionSource.value === 'number'
+      executionSource && executionCount !== null
         ? executionSource.unit === 'hours'
-          ? t('units.durationHours', { count: executionSource.value })
-          : t('units.durationDays', { count: executionSource.value })
+          ? t('units.durationHours', { count: executionCount })
+          : t('units.durationDays', { count: executionCount })
         : '';
 
     const start = formatClockTime(startTime);
@@ -2446,7 +2447,9 @@ export default function ProjectBookingForm({
       toast.error(t('toasts.waitForUploads'));
       return;
     }
-    if (!guardOutsideServiceArea()) return;
+    // The service address is edited on step 4: an out-of-radius address must
+    // not lock the customer out of the step where they can correct it. The
+    // radius guard stays on submission (handleSubmit) and its button.
     if (!validateStep()) return;
 
     if (currentStep < 4) {
@@ -2536,16 +2539,6 @@ export default function ProjectBookingForm({
         serviceLocationFields.country ||
         countryFromPlace(servicePlace) ||
         (useProfileAddress ? user?.location?.country : undefined);
-      const profileCoordinates = useProfileAddress &&
-        user?.location?.coordinates?.length === 2 &&
-        Number.isFinite(user.location.coordinates[0]) &&
-        Number.isFinite(user.location.coordinates[1]) &&
-        user.location.coordinates[0] >= -180 &&
-        user.location.coordinates[0] <= 180 &&
-        user.location.coordinates[1] >= -90 &&
-        user.location.coordinates[1] <= 90
-        ? user.location.coordinates
-        : undefined;
 
       const bookingData = {
         bookingType: 'project',
@@ -2560,7 +2553,7 @@ export default function ProjectBookingForm({
             serviceLocationFields.postalCode ||
             (useProfileAddress ? user?.location?.postalCode : undefined),
           country: resolvedServiceCountry || undefined,
-          coordinates: serviceLocationFields.coordinates || profileCoordinates,
+          coordinates: customerServiceCoordinates,
         },
         proceedAtStandardVat:
           proceedAtStandardVat &&
@@ -3138,11 +3131,16 @@ export default function ProjectBookingForm({
     shouldCollectUsage(selectedPackage.pricing.type)
   );
 
-  const userCoordinates = user?.location?.coordinates;
-  const customerLat =
-    typeof userCoordinates?.[1] === 'number' ? userCoordinates[1] : null;
-  const customerLon =
-    typeof userCoordinates?.[0] === 'number' ? userCoordinates[0] : null;
+  // The radius check uses the selected service address: its place
+  // coordinates when known, else the profile point while the profile address
+  // is used ([0, 0] placeholders excluded).
+  const customerServiceCoordinates = resolveServiceCoordinates({
+    place: servicePlace,
+    useProfileAddress,
+    profileCoordinates: user?.location?.coordinates,
+  });
+  const customerLat = customerServiceCoordinates?.[1] ?? null;
+  const customerLon = customerServiceCoordinates?.[0] ?? null;
   // A Google-formatted profile address already contains city, postcode and
   // country; join each part once.
   const profileAddress = useMemo(() => joinServiceAddress(user?.location) ?? '', [user]);
@@ -5014,7 +5012,7 @@ export default function ProjectBookingForm({
           </Button>
 
           {currentStep < 4 ? (
-            <Button onClick={handleNext} disabled={isOutsideServiceArea || uploadingQuestionIndexes.size > 0 || uploadingRfqAttachment}>
+            <Button onClick={handleNext} disabled={uploadingQuestionIndexes.size > 0 || uploadingRfqAttachment}>
               {t('common.nextStep')}
             </Button>
           ) : (
