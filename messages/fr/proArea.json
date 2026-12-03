@@ -397,5 +397,16 @@
       "footnote": "Votre progression est enregistrée. Le nouveau lien vous ramènera là où vous vous êtes arrêté.",
       "createFailed": "Impossible de créer un nouveau lien d'intégration"
     }
+  },
+  "tutorialVideo": {
+    "show": "Afficher la vidéo tutoriel",
+    "hide": "Masquer",
+    "unsupported": "Votre navigateur ne peut pas lire cette vidéo.",
+    "titles": {
+      "onboardingIntro": "Bienvenue sur Fixtract",
+      "projectStep1": "Tutoriel : informations de base du projet",
+      "projectStep2": "Tutoriel : sous-projets et tarifs",
+      "projectStep3": "Tutoriel : options supplémentaires"
+    }
   }
 }

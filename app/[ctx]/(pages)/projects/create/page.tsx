@@ -19,6 +19,8 @@ import Step4FAQ from '@/components/professional/project-wizard/Step4FAQ'
 import Step5RFQQuestions from '@/components/professional/project-wizard/Step5RFQQuestions'
 import Step6PostBookingQuestions from '@/components/professional/project-wizard/Step6PostBookingQuestions'
 import Step7CustomMessage from '@/components/professional/project-wizard/Step7CustomMessage'
+import TutorialVideoCard from '@/components/tutorial/TutorialVideoCard'
+import type { TutorialVideoId } from '@/lib/tutorialVideos'
 import { toast } from 'sonner'
 import { authFetch, getAuthToken } from '@/lib/utils'
 import { uploadProjectMedia, type ProjectMediaKind } from '@/lib/projectMediaUpload'
@@ -54,6 +56,13 @@ import {
   type Step1ValidationContext,
   type WizardStepError,
 } from '@/lib/projectWizardValidation'
+
+/** Tutorial video shown at the top of a wizard step (create and edit). */
+const STEP_TUTORIAL_VIDEOS: Partial<Record<number, TutorialVideoId>> = {
+  1: 'projectStep1',
+  2: 'projectStep2',
+  3: 'projectStep3',
+}
 
 const PRICE_MODEL_KEYS = {
   fixed: 'priceModels.fixed',
@@ -1280,6 +1289,13 @@ function ProjectCreateContent() {
       stepValidation={completedSteps}
       visitedSteps={visitedSteps}
     >
+      {STEP_TUTORIAL_VIDEOS[currentStep] && (
+        <TutorialVideoCard
+          key={STEP_TUTORIAL_VIDEOS[currentStep]}
+          videoId={STEP_TUTORIAL_VIDEOS[currentStep]}
+          className="mb-6"
+        />
+      )}
       {renderCurrentStep()}
     </WizardLayout>
   )
