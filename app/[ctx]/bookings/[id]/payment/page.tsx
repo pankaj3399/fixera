@@ -34,6 +34,12 @@ import type { QuotationPricingLine } from '@/types/quotation';
 import { formatCalendarDate } from '@/lib/bookingDetails';
 import { vatLineLabel } from '@/lib/booking/vatLineLabel';
 import { wizardResumeHref } from '@/lib/booking/checkoutDraft';
+import {
+  isCheckoutAlreadyPaid,
+  isNoMilestoneDue,
+  PAID_CHECKOUT_REDIRECT_DELAY_MS,
+  paidCheckoutRedirect,
+} from '@/lib/booking/paidCheckoutRedirect';
 
 interface BookingPayment {
   milestoneIndex?: number;
@@ -720,6 +726,17 @@ export default function BookingPaymentPage() {
     }
   };
 
+  // QA1 N1: the "already completed, redirecting…" panel used to stay on
+  // screen forever; it now really redirects once no checkout is loading.
+  const showsAlreadyPaid = isCheckoutAlreadyPaid(booking) && !paymentCaptured;
+  useEffect(() => {
+    if (!showsAlreadyPaid || loading || initializingPayment || clientSecret) return;
+    const timer = setTimeout(() => {
+      router.replace(paidCheckoutRedirect(bookingId, booking));
+    }, PAID_CHECKOUT_REDIRECT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [showsAlreadyPaid, loading, initializingPayment, clientSecret, router, bookingId, booking]);
+
   const ensurePaymentIntent = useCallback(async (currentBookingId: string, currentBooking: Booking | null, discountCode?: string, pointsToRedeem: number = requestedPointsRef.current): Promise<{ ok: boolean; errorMessage?: string; booking?: Booking | null }> => {
     setInitializingPayment(true);
     let previousClientSecret = '';
@@ -771,6 +788,12 @@ export default function BookingPaymentPage() {
         return { ok: false, errorMessage: t('paymentPage.errors.noClientSecret'), booking: nextBooking };
       }
 
+      // QA1 N1: nothing is due (the milestone is already paid): leave the
+      // payment page instead of showing an error under "already completed".
+      if (isNoMilestoneDue(data)) {
+        router.replace(paidCheckoutRedirect(currentBookingId, currentBooking));
+        return { ok: true, booking: currentBooking };
+      }
       const message = getErrorText(
         data ?? { status: response.status },
         response.status === 404
@@ -1324,7 +1347,7 @@ export default function BookingPaymentPage() {
                 <div className="flex justify-between">
                   <span className="text-gray-600">{t('paymentPage.professionalLabel')}</span>
                   <span className="font-medium text-gray-900">
-                    {booking?.professional?.username || t('paymentPage.notAvailable')}
+                    {booking?.professional?.username || booking?.professional?.businessInfo?.companyName || booking?.professional?.name || t('paymentPage.notAvailable')}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -1854,7 +1877,7 @@ export default function BookingPaymentPage() {
               <div className="flex justify-between">
                 <span className="text-gray-600">{t('paymentPage.professionalLabel')}</span>
                 <span className="font-medium text-gray-900">
-                  {booking?.professional?.username || t('paymentPage.notAvailable')}
+                  {booking?.professional?.username || booking?.professional?.businessInfo?.companyName || booking?.professional?.name || t('paymentPage.notAvailable')}
                 </span>
               </div>
               {booking?.scheduledStartDate && (

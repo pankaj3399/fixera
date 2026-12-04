@@ -649,7 +649,7 @@
   "cancellation": {
     "title": "Détails de l'annulation",
     "date": "Date d'annulation",
-    "refundAmount": "Montant remboursé",
+    "refundAmount": "Montant remboursé (TVA incluse)",
     "reason": "Motif"
   },
   "reschedule": {
@@ -820,6 +820,7 @@
       "charge": "Facturé (TVA incluse)",
       "platformCommission": "Commission de la plateforme",
       "professionalPayout": "Versement au professionnel",
+      "professionalPayoutAfterRefund": "Versement au professionnel après remboursement",
       "stripeFee": "Frais du prestataire de paiement (estimation enregistrée)",
       "originalAmount": "Montant d'origine",
       "loyaltyDiscount": "Remise fidélité",
@@ -1058,9 +1059,9 @@
       "cancellationDescription": "Chaque demande d'annulation enregistrée et ses champs de résolution.",
       "requestedAt": "Demandé",
       "resolvedAt": "Résolu",
-      "refundAmount": "Montant du remboursement",
+      "refundAmount": "Montant du remboursement (TVA incluse)",
       "denyReason": "Motif de refus",
-      "counterOffer": "Contre-offre",
+      "counterOffer": "Contre-offre (TVA incluse)",
       "evidence": "Preuves",
       "invoicesTitle": "Factures et notes de crédit",
       "invoicesDescription": "Seul le volet facture correspondant à votre rôle est affiché.",
@@ -1388,9 +1389,9 @@
     "category": "Catégorie",
     "reason": "Motif",
     "professionalNote": "Note du professionnel : {note}",
-    "counterOffer": "Contre-offre",
+    "counterOffer": "Contre-offre (TVA incluse)",
     "responseDeadline": "Veuillez répondre avant le {date}",
-    "refundAmount": "Montant du remboursement",
+    "refundAmount": "Montant du remboursement (TVA incluse)",
     "denyReason": "Motif du refus",
     "status": {
       "pending": "En attente",

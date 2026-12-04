@@ -649,7 +649,7 @@
   "cancellation": {
     "title": "Annuleringsdetails",
     "date": "Annuleringsdatum",
-    "refundAmount": "Terugbetalingsbedrag",
+    "refundAmount": "Terugbetalingsbedrag (incl. btw)",
     "reason": "Reden"
   },
   "reschedule": {
@@ -820,6 +820,7 @@
       "charge": "In rekening gebracht (incl. BTW)",
       "platformCommission": "Platformcommissie",
       "professionalPayout": "Uitbetaling professional",
+      "professionalPayoutAfterRefund": "Uitbetaling professional na terugbetaling",
       "stripeFee": "Betaalproviderkosten (vastgelegde schatting)",
       "originalAmount": "Oorspronkelijk bedrag",
       "loyaltyDiscount": "Loyaliteitskorting",
@@ -1058,9 +1059,9 @@
       "cancellationDescription": "Elk vastgelegd annuleringsverzoek en de bijbehorende afhandelingsvelden.",
       "requestedAt": "Aangevraagd",
       "resolvedAt": "Afgehandeld",
-      "refundAmount": "Terugbetalingsbedrag",
+      "refundAmount": "Terugbetalingsbedrag (incl. btw)",
       "denyReason": "Afwijzingsreden",
-      "counterOffer": "Tegenbod",
+      "counterOffer": "Tegenbod (incl. btw)",
       "evidence": "Bewijs",
       "invoicesTitle": "Facturen & creditnota's",
       "invoicesDescription": "Alleen de factuurzijde van jouw rol wordt getoond.",
@@ -1388,9 +1389,9 @@
     "category": "Categorie",
     "reason": "Reden",
     "professionalNote": "Opmerking professional: {note}",
-    "counterOffer": "Tegenbod",
+    "counterOffer": "Tegenbod (incl. btw)",
     "responseDeadline": "Reageer vóór {date}",
-    "refundAmount": "Terugbetalingsbedrag",
+    "refundAmount": "Terugbetalingsbedrag (incl. btw)",
     "denyReason": "Reden voor afwijzing",
     "status": {
       "pending": "In afwachting",

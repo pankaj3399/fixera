@@ -649,7 +649,7 @@
   "cancellation": {
     "title": "Cancellation details",
     "date": "Cancellation date",
-    "refundAmount": "Refund amount",
+    "refundAmount": "Refund amount (incl. VAT)",
     "reason": "Reason"
   },
   "reschedule": {
@@ -820,6 +820,7 @@
       "charge": "Charged (incl. VAT)",
       "platformCommission": "Platform commission",
       "professionalPayout": "Professional payout",
+      "professionalPayoutAfterRefund": "Professional payout after refund",
       "stripeFee": "Payment provider fee (stored estimate)",
       "originalAmount": "Original amount",
       "loyaltyDiscount": "Loyalty discount",
@@ -1058,9 +1059,9 @@
       "cancellationDescription": "Every recorded cancellation request and its resolution fields.",
       "requestedAt": "Requested",
       "resolvedAt": "Resolved",
-      "refundAmount": "Refund amount",
+      "refundAmount": "Refund amount (incl. VAT)",
       "denyReason": "Denial reason",
-      "counterOffer": "Counter offer",
+      "counterOffer": "Counter offer (incl. VAT)",
       "evidence": "Evidence",
       "invoicesTitle": "Invoices & credit notes",
       "invoicesDescription": "Only your role's invoice side is shown.",
@@ -1388,9 +1389,9 @@
     "category": "Category",
     "reason": "Reason",
     "professionalNote": "Professional note: {note}",
-    "counterOffer": "Counter offer",
+    "counterOffer": "Counter offer (incl. VAT)",
     "responseDeadline": "Please respond before {date}",
-    "refundAmount": "Refund amount",
+    "refundAmount": "Refund amount (incl. VAT)",
     "denyReason": "Denial reason",
     "status": {
       "pending": "Pending",

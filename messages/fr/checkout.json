@@ -275,7 +275,7 @@
     "escalatedTitle": "Remboursement transmis à Fixtract",
     "escalatedBody": "Fixtract examine votre demande de remboursement et vous contactera.",
     "counterOfferTitle": "Contre-offre de remboursement",
-    "counterOfferBody": "Le professionnel propose un remboursement de <strong>{amount}</strong>.",
+    "counterOfferBody": "Le professionnel propose un remboursement de <strong>{amount}</strong> (TVA incluse).",
     "accept": "Accepter",
     "refuseEscalate": "Refuser et escalader"
   },

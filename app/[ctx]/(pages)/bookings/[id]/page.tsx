@@ -2947,7 +2947,7 @@ function BookingDetailContent() {
                       <>{t("refund.partialIssued")}</>
                     )}
                     {booking.payment.refundedAt && (
-                      <>{t("refund.onDate", { date: formatDate(booking.payment.refundedAt) })}</>
+                      <>{' '}{t("refund.onDate", { date: formatDate(booking.payment.refundedAt) })}</>
                     )}
                     .
                   </p>

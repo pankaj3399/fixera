@@ -275,7 +275,7 @@
     "escalatedTitle": "Terugbetaling doorgestuurd naar Fixtract",
     "escalatedBody": "Fixtract bekijkt je terugbetalingsverzoek en neemt contact met je op.",
     "counterOfferTitle": "Tegenvoorstel voor terugbetaling",
-    "counterOfferBody": "De vakman biedt een terugbetaling van <strong>{amount}</strong> aan.",
+    "counterOfferBody": "De vakman biedt een terugbetaling van <strong>{amount}</strong> (incl. btw) aan.",
     "accept": "Accepteren",
     "refuseEscalate": "Weigeren en escaleren"
   },

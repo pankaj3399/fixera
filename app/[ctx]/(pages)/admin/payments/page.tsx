@@ -56,6 +56,7 @@ interface PaymentRecord {
   reverseCharge?: boolean
   platformCommission?: number
   professionalPayout?: number
+  professionalPayoutAfterRefund?: number
   extraCostAmount?: number
   extraCostNetAmount?: number
   extraCostVatAmount?: number
@@ -462,8 +463,13 @@ export default function AdminPaymentsPage() {
   const getTransferStatus = (p: PaymentRecord) =>
     p.transferStatus ||
     (p.stripeTransferId ? "succeeded" : p.metadata?.transferFailed ? "failed" : "pending")
+  // QA1 F2: a partially refunded payment whose remainder payout failed (or
+  // was never made) can be retried too.
   const canCapture = (p: PaymentRecord) =>
-    p.status === "authorized" || (p.status === "completed" && getTransferStatus(p) === "failed")
+    p.status === "authorized" ||
+    (p.status === "completed" && getTransferStatus(p) === "failed") ||
+    (p.status === "partially_refunded" && !p.stripeTransferId && getTransferStatus(p) !== "succeeded")
+  const isTransferRetry = (p: PaymentRecord | null) => Boolean(p) && p!.status !== "authorized"
   const canRefund = (p: PaymentRecord) => p.status === "authorized" || p.status === "completed"
   const canGenerateInvoice = (p: PaymentRecord) =>
     !hasInvoiceArtifact(p) && (p.status === "authorized" || p.status === "completed")
@@ -656,6 +662,12 @@ export default function AdminPaymentsPage() {
                             Platform fee: {payment.platformCommission?.toFixed(2) || "0.00"}
                             <br />
                             Payout: {payment.professionalPayout?.toFixed(2) || "0.00"}
+                            {payment.professionalPayoutAfterRefund != null && (
+                              <>
+                                <br />
+                                Payout after refund: {payment.professionalPayoutAfterRefund.toFixed(2)}
+                              </>
+                            )}
                           </p>
                           {(payment.extraCostAmount ?? 0) > 0 && (
                             <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-amber-700">
@@ -682,7 +694,7 @@ export default function AdminPaymentsPage() {
                               <ShieldCheck className="h-3 w-3" /> Captured & transferred
                             </p>
                           )}
-                          {payment.status === "completed" && getTransferStatus(payment) === "failed" && (
+                          {(payment.status === "completed" || payment.status === "partially_refunded") && getTransferStatus(payment) === "failed" && (
                             <p className="text-xs text-rose-600 mt-2 flex items-center gap-1">
                               <ShieldCheck className="h-3 w-3" /> Captured; transfer failed — retry available
                             </p>
@@ -722,7 +734,7 @@ export default function AdminPaymentsPage() {
                                 onClick={() => setCaptureDialogPayment(payment)}
                               >
                                 <ArrowRightLeft className="h-3 w-3 mr-1" />
-                                {payment.status === "completed" ? "Retry Payout Transfer" : "Transfer Payout"}
+                                {isTransferRetry(payment) ? "Retry Payout Transfer" : "Transfer Payout"}
                               </Button>
                             )}
                             <Button
@@ -914,9 +926,9 @@ export default function AdminPaymentsPage() {
       <Dialog open={!!captureDialogPayment} onOpenChange={(open) => { if (!open) setCaptureDialogPayment(null) }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{captureDialogPayment?.status === "completed" ? "Retry Professional Payout" : "Transfer Professional Payout"}</DialogTitle>
+            <DialogTitle>{isTransferRetry(captureDialogPayment) ? "Retry Professional Payout" : "Transfer Professional Payout"}</DialogTitle>
             <DialogDescription>
-              {captureDialogPayment?.status === "completed"
+              {isTransferRetry(captureDialogPayment)
                 ? "The customer payment is already captured. This retries only the failed professional transfer."
                 : "The customer card payment is captured automatically. This transfers the approved payout to the professional and cannot be undone."}
             </DialogDescription>
@@ -937,6 +949,11 @@ export default function AdminPaymentsPage() {
                 <span className="text-gray-500">Professional payout</span>
                 <span className="font-medium">{captureDialogPayment.professionalPayout?.toFixed(2) || "0.00"}</span>
               </div>
+              {captureDialogPayment.status === "partially_refunded" && (
+                <p className="text-xs text-gray-500">
+                  Partially refunded: the transfer pays the professional price minus the refund (net), plus their VAT.
+                </p>
+              )}
             </div>
           )}
           <DialogFooter>
@@ -946,7 +963,7 @@ export default function AdminPaymentsPage() {
             <Button onClick={handleCapture} disabled={isCapturing} className="bg-emerald-600 hover:bg-emerald-700">
               {isCapturing
                 ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Processing...</>
-                : captureDialogPayment?.status === "completed" ? "Retry Transfer" : "Transfer Payout"}
+                : isTransferRetry(captureDialogPayment) ? "Retry Transfer" : "Transfer Payout"}
             </Button>
           </DialogFooter>
         </DialogContent>

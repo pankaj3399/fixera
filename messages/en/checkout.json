@@ -275,7 +275,7 @@
     "escalatedTitle": "Refund escalated to Fixtract",
     "escalatedBody": "Fixtract is reviewing your refund request and will be in touch.",
     "counterOfferTitle": "Refund counter-offer",
-    "counterOfferBody": "The professional has offered a refund of <strong>{amount}</strong>.",
+    "counterOfferBody": "The professional has offered a refund of <strong>{amount}</strong> (incl. VAT).",
     "accept": "Accept",
     "refuseEscalate": "Refuse & escalate"
   },
