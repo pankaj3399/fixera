@@ -53,3 +53,10 @@ test('the admin calendar shows only configured working days and hours', () => {
   assert.match(source, /<select id="admin-time-zone"/)
   assert.match(source, /initialAdminTimeZone\(json\.data\?\.timeZone, viewerTimeZone\)/)
 })
+
+test('the weekly calendar keeps the displayed week when the time zone changes', () => {
+  const source = readFileSync(new URL('../components/calendar/WeeklyAvailabilityCalendar.tsx', import.meta.url), 'utf8')
+  assert.match(source, /const weekZoneRef = useRef\(calendarTimeZone\)/)
+  assert.match(source, /formatInTimeZone\(prev, previousZone, 'yyyy-MM-dd'\)/)
+  assert.match(source, /fromZonedTime\(`\$\{mondayDate\}T00:00:00`, calendarTimeZone\)/)
+})

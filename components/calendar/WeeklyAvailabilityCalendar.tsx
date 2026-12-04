@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { differenceInMinutes } from 'date-fns'
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
@@ -179,6 +179,19 @@ export default function WeeklyAvailabilityCalendar({
   const [weekStart, setWeekStart] = useState<Date>(
     () => startOfWeekInTimeZone(new Date(), calendarTimeZone)
   )
+  // The week start is an instant at midnight in the calendar zone. When the
+  // zone changes (admin picks another timezone before saving), keep the same
+  // displayed Monday and re-anchor it to midnight in the new zone.
+  const weekZoneRef = useRef(calendarTimeZone)
+  useEffect(() => {
+    const previousZone = weekZoneRef.current
+    if (previousZone === calendarTimeZone) return
+    weekZoneRef.current = calendarTimeZone
+    setWeekStart((prev) => {
+      const mondayDate = formatInTimeZone(prev, previousZone, 'yyyy-MM-dd')
+      return fromZonedTime(`${mondayDate}T00:00:00`, calendarTimeZone)
+    })
+  }, [calendarTimeZone])
 
   const shiftWeek = (deltaWeeks: number) => {
     setWeekStart((prev) => {

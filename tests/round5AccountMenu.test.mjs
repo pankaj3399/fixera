@@ -40,3 +40,12 @@ test('the Bookings label exists in en, nl and fr', () => {
     assert.ok(nav.bookings.length > 0)
   }
 })
+
+test('the mobile menu entries carry the same icons as the desktop menu', () => {
+  const source = readFileSync(new URL('../components/Navbar.tsx', import.meta.url), 'utf8')
+  const start = source.indexOf('<Link href="/dashboard"><LayoutDashboard')
+  assert.ok(start > 0, 'mobile dashboard button has an icon')
+  const mobile = source.slice(start, source.indexOf('{t("logOut")}', start))
+  const icons = [...mobile.matchAll(/<([A-Z][A-Za-z]+) className="mr-2 h-4 w-4"/g)].map((m) => m[1])
+  assert.deepEqual(icons, ['LayoutDashboard', 'CalendarCheck', 'UserCog', 'Gift', 'LifeBuoy', 'LogOut'])
+})

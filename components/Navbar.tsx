@@ -407,24 +407,24 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                     </div>
                 </div>
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/dashboard">{t("dashboard")}</Link>
+                    <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />{t("dashboard")}</Link>
                   </Button>
                   {bookingsHref && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href={bookingsHref}>{t("bookings")}</Link>
+                      <Link href={bookingsHref}><CalendarCheck className="mr-2 h-4 w-4" />{t("bookings")}</Link>
                     </Button>
                   )}
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/profile">{t("profile")}</Link>
+                    <Link href="/profile"><UserCog className="mr-2 h-4 w-4" />{t("profile")}</Link>
                   </Button>
                   {(user?.role === "customer" || user?.role === "professional") && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href="/dashboard/benefits">{t("benefitsProgram")}</Link>
+                      <Link href="/dashboard/benefits"><Gift className="mr-2 h-4 w-4" />{t("benefitsProgram")}</Link>
                     </Button>
                   )}
                   {(user?.role === "customer" || user?.role === "professional") && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href="/support">{t("support")}</Link>
+                      <Link href="/support"><LifeBuoy className="mr-2 h-4 w-4" />{t("support")}</Link>
                     </Button>
                   )}
                   <Button onClick={logout} variant="outline" className="w-full">
