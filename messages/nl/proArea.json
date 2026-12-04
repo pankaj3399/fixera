@@ -397,5 +397,16 @@
       "footnote": "Je voortgang is opgeslagen. De nieuwe link brengt je terug naar waar je gebleven was.",
       "createFailed": "Kan nieuwe onboardinglink niet aanmaken"
     }
+  },
+  "tutorialVideo": {
+    "show": "Toon tutorialvideo",
+    "hide": "Verbergen",
+    "unsupported": "Je browser kan deze video niet afspelen.",
+    "titles": {
+      "onboardingIntro": "Welkom bij Fixtract",
+      "projectStep1": "Tutorial: basisgegevens van je project",
+      "projectStep2": "Tutorial: subprojecten en prijzen",
+      "projectStep3": "Tutorial: extra opties"
+    }
   }
 }

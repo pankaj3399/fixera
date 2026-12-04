@@ -2296,6 +2296,7 @@ test('onboarding completion preserves its stored workflow through repeated effec
       '@/components/ui/select': ui, '@/components/ui/checkbox': ui, '@/components/ui/skeleton': ui,
       '@/components/professional/project-wizard/AddressAutocomplete': ui,
       '@/components/TeamManagement': ui, '@/components/DualVerificationComponent': ui,
+      '@/components/tutorial/TutorialVideoCard': ui,
       '@/lib/countries': await import('../lib/countries.ts'),
       '@/lib/utils': { getAuthToken: () => null, buildUsernameSuggestionParams() {} },
       '@/lib/vatValidation': await import('../lib/vatValidation.ts'),

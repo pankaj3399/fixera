@@ -397,5 +397,16 @@
       "footnote": "Your progress is saved. The new link will take you back to where you left off.",
       "createFailed": "Failed to create new onboarding link"
     }
+  },
+  "tutorialVideo": {
+    "show": "Show tutorial video",
+    "hide": "Hide",
+    "unsupported": "Your browser cannot play this video.",
+    "titles": {
+      "onboardingIntro": "Welcome to Fixtract",
+      "projectStep1": "Tutorial: basic project info",
+      "projectStep2": "Tutorial: subprojects and pricing",
+      "projectStep3": "Tutorial: extra options"
+    }
   }
 }

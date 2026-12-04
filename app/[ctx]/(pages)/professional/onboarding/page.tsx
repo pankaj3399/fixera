@@ -29,6 +29,7 @@ import { normalizeOnboardingStep } from '@/lib/onboarding/resumeStep'
 import { useOnboardingStepSync } from '@/lib/onboarding/useOnboardingStepSync'
 import Link from 'next/link'
 import { publicListPolicyLinks, PolicyLink } from '@/lib/cms'
+import TutorialVideoCard from '@/components/tutorial/TutorialVideoCard'
 
 const STEPS = [
   { id: ONBOARDING_STEPS.ID_UPLOAD, titleKey: 'onboarding.steps.idUpload', icon: Shield, required: true, gradient: 'from-violet-200 via-purple-200 to-fuchsia-200' },
@@ -2026,6 +2027,10 @@ function ProfessionalOnboardingContent() {
             gradient={activeStep.gradient}
             setCurrentStep={setCurrentStep}
           />
+        )}
+
+        {currentStep === 7 && (
+          <TutorialVideoCard videoId="onboardingIntro" />
         )}
 
         {currentStep === 7 && (
