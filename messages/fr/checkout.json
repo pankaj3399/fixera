@@ -128,7 +128,8 @@
       "paymentConfirmFailed": "La confirmation du paiement a échoué",
       "confirmPaymentFailed": "Impossible de confirmer le paiement",
       "slotUnavailable": "Le créneau choisi a été réservé avant la fin de votre paiement. Votre paiement a été intégralement remboursé.",
-      "backToWizardFailed": "Impossible de revenir à l'assistant de réservation. Veuillez réessayer."
+      "backToWizardFailed": "Impossible de revenir à l'assistant de réservation. Veuillez réessayer.",
+      "paymentProcessing": "Votre paiement précédent est encore en cours de traitement. Patientez un instant et actualisez cette page."
     },
     "preparationValue": "Préparation : {duration}",
     "executionValue": "Exécution : {duration}",
@@ -158,7 +159,9 @@
     "backToWizard": "Retour à l'assistant de réservation",
     "slotUnavailableTitle": "Ce créneau n'est plus disponible",
     "chooseAnotherDate": "Choisir une autre date",
-    "chargeAmountNote": "Les montants sont convertis à titre indicatif. Vous serez débité de {amount} en {currency}."
+    "chargeAmountNote": "Les montants sont convertis à titre indicatif. Vous serez débité de {amount} en {currency}.",
+    "paymentReceivedTitle": "Paiement reçu",
+    "paymentReceivedBody": "Votre paiement a abouti. Nous l'enregistrons ; vous allez être redirigé vers la confirmation."
   },
   "paymentSuccess": {
     "paymentSuccessful": "Paiement réussi",
@@ -177,7 +180,8 @@
     "nextStep4": "Le professionnel recevra alors son paiement",
     "viewBooking": "Voir les détails de la réservation",
     "backToAllBookings": "Retour à toutes les réservations",
-    "footnote": "Votre paiement est protégé par Stripe. Vous ne serez débité qu'une fois le service terminé et confirmé."
+    "footnote": "Votre paiement est protégé par Stripe. Vous ne serez débité qu'une fois le service terminé et confirmé.",
+    "recordingNotice": "Votre paiement a été reçu. Il peut falloir une minute avant qu'il n'apparaisse dans votre réservation."
   },
   "paymentFailed": {
     "paymentFailed": "Paiement échoué",

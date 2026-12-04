@@ -208,6 +208,8 @@ interface ScheduleWindowPreview {
 }
 
 const MAX_PAYMENT_RETRY_ATTEMPTS = 3;
+const CONFIRM_ATTEMPTS = 3;
+const CONFIRM_RETRY_DELAY_MS = 1500;
 const PAYMENT_RETRY_DELAY_MS = 2000;
 const getScheduleSelectionKey = (
   startDate: string,
@@ -238,6 +240,9 @@ export default function BookingPaymentPage() {
   // where the page-level error is not rendered.
   const [leaveCheckoutError, setLeaveCheckoutError] = useState('');
   const [clientSecret, setClientSecret] = useState<string>('');
+  // Set once Stripe reported this checkout's payment as succeeded: from then
+  // on the payment form is never shown again on this page.
+  const [paymentCaptured, setPaymentCaptured] = useState(false);
   const [initializingPayment, setInitializingPayment] = useState(false);
   const [discountCodeInput, setDiscountCodeInput] = useState('');
   const [appliedDiscountCode, setAppliedDiscountCode] = useState<string | null>(null);
@@ -968,18 +973,20 @@ export default function BookingPaymentPage() {
         return;
       }
 
-      if (bookingInfo?.payment?.stripeClientSecret) {
-        const paymentStatus = bookingInfo.payment.status || 'pending';
-        if (paymentStatus === 'pending') {
-          setClientSecret(bookingInfo.payment.stripeClientSecret);
-          setInitializingPayment(false);
-          trackBeginCheckout(currentBookingId, bookingInfo);
-          return;
-        }
-      }
-
-      // Try to initialize payment intent on demand
-      const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo);
+      // 19E round 5: always ask the backend for the checkout, also when the
+      // booking holds an open one. The backend first checks the open intent
+      // with Stripe: one the customer already paid is applied and the page
+      // redirects to the confirmation instead of showing the form again.
+      // The stored code and points are re-sent so an open checkout is reused.
+      const storedCode = bookingInfo?.payment?.status === 'pending'
+        ? bookingInfo.payment.discount?.codeLabel || undefined
+        : undefined;
+      const storedPoints = bookingInfo?.payment?.status === 'pending'
+        ? Math.floor(Number(bookingInfo.payment.discount?.pointsRedeemed) || 0)
+        : 0;
+      if (storedPoints > 0 && requestedPointsRef.current === 0) requestedPointsRef.current = storedPoints;
+      const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo, storedCode);
+      if (!intentResult.ok && storedCode && intentResult.errorMessage) setError(intentResult.errorMessage);
       // Points from ?points=N are reserved with this intent: re-read the wallet,
       // as after applying or removing points (it may have loaded before).
       if (requestedPointsRef.current > 0) setPointsReloadKey((key) => key + 1);
@@ -1024,56 +1031,62 @@ export default function BookingPaymentPage() {
       return;
     }
 
+    // 19E round 5: Stripe reported the payment as succeeded, so the money is
+    // taken. Whatever the confirm call answers, the customer never sees the
+    // payment form again (it used to reappear, empty, whenever the confirm
+    // call failed, and a second payment was possible). A failed confirm is
+    // retried; the webhook and the booking's payment reconciliation record
+    // the payment in any case.
+    setConfirming(true);
+    setPaymentCaptured(true);
+    setClientSecret('');
+    setLoading(true);
+    let confirmed = false;
     try {
-      setConfirming(true);
-      setLoading(true);
-
-      // Confirm payment on backend
-      const response = await fetch(`${API_URL}/api/stripe/payment/confirm`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          bookingId,
-          paymentIntentId,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        if (booking) {
-          trackEvent('payment_authorized', {
-            booking_id: bookingId,
-            transaction_id: booking.bookingNumber || bookingId,
-            value: booking.payment?.totalWithVat ?? booking.payment?.netAmount ?? booking.quote?.amount ?? 0,
-            currency: (booking.payment?.currency || booking.quote?.currency || 'EUR').toUpperCase(),
+      for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS && !confirmed; attempt += 1) {
+        try {
+          const response = await fetch(`${API_URL}/api/stripe/payment/confirm`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+              bookingId,
+              paymentIntentId,
+            }),
           });
+          const data = await response.json().catch(() => null);
+          if (data?.success) {
+            confirmed = true;
+            break;
+          }
+          if (data?.error?.code === 'SLOT_UNAVAILABLE') {
+            // FT2-4B: the slot was taken while paying; the payment was
+            // refunded and no booking exists. Back to the wizard to rebook.
+            setPaymentCaptured(false);
+            setSlotUnavailable(true);
+            setError(getErrorText(data, t('paymentPage.errors.slotUnavailable')));
+            setLoading(false);
+            return;
+          }
+          if (data?.error?.code === 'payment_intent_unexpected_state') break;
+        } catch (err) {
+          console.error('Error confirming payment:', err);
         }
-        // Redirect to success page
-        router.push(`/bookings/${bookingId}/payment/success`);
-      } else {
-        if (data.error?.code === 'SLOT_UNAVAILABLE') {
-          // FT2-4B: the slot was taken while paying; the payment was
-          // refunded and no booking exists. Back to the wizard to rebook.
-          setSlotUnavailable(true);
-          setClientSecret('');
-          setError(getErrorText(data, t('paymentPage.errors.slotUnavailable')));
-          setLoading(false);
-        } else if (data.error?.code === 'payment_intent_unexpected_state') {
-          router.push(`/bookings/${bookingId}/payment/success`);
-        } else {
-          setError(getErrorText(data, t('paymentPage.errors.paymentConfirmFailed')));
-          setLoading(false);
+        if (attempt < CONFIRM_ATTEMPTS) {
+          await new Promise((resolve) => setTimeout(resolve, CONFIRM_RETRY_DELAY_MS * attempt));
         }
       }
-
-    } catch (err) {
-      console.error('Error confirming payment:', err);
-      setError(getErrorText(err, t('paymentPage.errors.confirmPaymentFailed')));
-      setLoading(false);
+      if (booking) {
+        trackEvent('payment_authorized', {
+          booking_id: bookingId,
+          transaction_id: booking.bookingNumber || bookingId,
+          value: booking.payment?.totalWithVat ?? booking.payment?.netAmount ?? booking.quote?.amount ?? 0,
+          currency: (booking.payment?.currency || booking.quote?.currency || 'EUR').toUpperCase(),
+        });
+      }
+      router.push(`/bookings/${bookingId}/payment/success${confirmed ? '' : '?recording=1'}`);
     } finally {
       setConfirming(false);
     }
@@ -2147,6 +2160,14 @@ export default function BookingPaymentPage() {
           <div className="px-6 py-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('paymentPage.enterPaymentDetails')}</h2>
 
+            {/* Page-level errors are shown next to the form too (they used to
+                be hidden while the form was displayed). */}
+            {error && clientSecret && !paymentCaptured && (
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg p-3">
+                <p className="text-sm text-red-600">{error}</p>
+              </div>
+            )}
+
             {/* Check if payment is already completed - don't show form */}
             {booking?.payment?.status === 'authorized' || booking?.payment?.status === 'completed' ? (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4">
@@ -2157,6 +2178,11 @@ export default function BookingPaymentPage() {
                   <p className="text-green-700 text-sm font-medium">{t('paymentPage.paymentAlreadyCompleted')}</p>
                 </div>
                 <p className="text-xs text-green-600 mt-2">{t('paymentPage.redirectingToConfirmation')}</p>
+              </div>
+            ) : paymentCaptured ? (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4" data-testid="payment-received">
+                <p className="text-green-700 text-sm font-medium">{t('paymentPage.paymentReceivedTitle')}</p>
+                <p className="text-xs text-green-600 mt-2">{t('paymentPage.paymentReceivedBody')}</p>
               </div>
             ) : clientSecret ? (
               <StripeProvider>

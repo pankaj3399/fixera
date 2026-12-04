@@ -392,11 +392,19 @@
       "createPaymentFailed": "Failed to create payment",
       "initiatePaymentFailed": "Failed to initiate payment. Please try again.",
       "updateFailed": "Failed to update milestone.",
-      "updateFailedRetry": "Failed to update milestone. Please try again."
+      "updateFailedRetry": "Failed to update milestone. Please try again.",
+      "recheckRecorded": "Payment found and recorded.",
+      "recheckReopened": "No payment was found for this milestone. You can pay it now.",
+      "recheckUnresolved": "The payment could not be verified yet. Our team has been notified.",
+      "recheckFailed": "Could not recheck the payment. Please try again.",
+      "recheckNothing": "All milestone payments are recorded."
     },
     "currentPreviewNote": "Current checkout preview. Recorded ledger amounts are in the Payments tab.",
     "optionsIncluded": "Includes selected options",
-    "optionsFirstNote": "Selected options are charged in full with the first milestone, not split across milestones."
+    "optionsFirstNote": "Selected options are charged in full with the first milestone, not split across milestones.",
+    "verifying": "Verifying payment",
+    "verifyingHint": "The payment of this milestone is being verified.",
+    "recheck": "Recheck payment"
   },
   "work": {
     "readyToStartTitle": "Ready to Start Work",

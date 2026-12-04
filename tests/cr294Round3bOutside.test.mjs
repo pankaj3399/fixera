@@ -22,8 +22,8 @@ test('Progress passes its value to the root so assistive technology reads it', (
 test('checkout re-reads the wallet after the initial intent reserves ?points=N', () => {
   const page = readFileSync(new URL('../app/[ctx]/bookings/[id]/payment/page.tsx', import.meta.url), 'utf8')
   const refresh = /if \(requestedPointsRef\.current > 0\) setPointsReloadKey\(\(key\) => key \+ 1\);/
-  const initial = page.slice(page.indexOf('const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo);'))
-  assert.match(initial.slice(0, 400), refresh)
+  const initial = page.slice(page.indexOf('const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo, storedCode);'))
+  assert.match(initial.slice(0, 520), refresh)
   const scheduleSave = page.slice(page.indexOf('await ensurePaymentIntent(bookingId, updatedBooking);'))
   assert.match(scheduleSave.slice(0, 300), refresh)
 })

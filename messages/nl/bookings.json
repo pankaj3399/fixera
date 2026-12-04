@@ -392,11 +392,19 @@
       "createPaymentFailed": "Betaling aanmaken is mislukt",
       "initiatePaymentFailed": "Betaling starten is mislukt. Probeer het opnieuw.",
       "updateFailed": "Mijlpaal bijwerken is mislukt.",
-      "updateFailedRetry": "Mijlpaal bijwerken is mislukt. Probeer het opnieuw."
+      "updateFailedRetry": "Mijlpaal bijwerken is mislukt. Probeer het opnieuw.",
+      "recheckRecorded": "Betaling gevonden en geregistreerd.",
+      "recheckReopened": "Er is geen betaling gevonden voor deze mijlpaal. Je kunt ze nu betalen.",
+      "recheckUnresolved": "De betaling kon nog niet worden geverifieerd. Ons team is op de hoogte gebracht.",
+      "recheckFailed": "De betaling kon niet opnieuw worden gecontroleerd. Probeer het opnieuw.",
+      "recheckNothing": "Alle mijlpaalbetalingen zijn geregistreerd."
     },
     "currentPreviewNote": "Huidig afrekenoverzicht. Vastgelegde grootboekbedragen staan in het tabblad Betalingen.",
     "optionsIncluded": "Inclusief geselecteerde opties",
-    "optionsFirstNote": "Geselecteerde opties worden volledig bij de eerste mijlpaal in rekening gebracht, niet verdeeld over mijlpalen."
+    "optionsFirstNote": "Geselecteerde opties worden volledig bij de eerste mijlpaal in rekening gebracht, niet verdeeld over mijlpalen.",
+    "verifying": "Betaling wordt geverifieerd",
+    "verifyingHint": "De betaling van deze mijlpaal wordt geverifieerd.",
+    "recheck": "Betaling opnieuw controleren"
   },
   "work": {
     "readyToStartTitle": "Klaar om te starten",

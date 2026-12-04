@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ProjectDto } from '@/types/project';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -60,6 +60,9 @@ export default function PaymentSuccessPage() {
   const router = useRouter();
   const params = useParams();
   const bookingId = params.id as string;
+  // 19E round 5: the payment succeeded on Stripe but its confirmation could
+  // not be recorded from the page; the booking's payments are re-checked.
+  const recording = useSearchParams()?.get('recording') === '1';
   const t = useTranslations('checkout');
   const { formatMoney } = useCurrency();
 
@@ -70,6 +73,14 @@ export default function PaymentSuccessPage() {
   const loadBookingDetails = useCallback(async () => {
     setError(null);
     try {
+      if (recording) {
+        // Best effort: records the payment from Stripe when neither the
+        // confirm call nor the webhook did yet.
+        await fetch(`${API_URL || ''}/api/bookings/${encodeURIComponent(bookingId)}/payments/reconcile`, {
+          method: 'POST',
+          credentials: 'include',
+        }).catch(() => null);
+      }
       const response = await fetch(`${API_URL || ''}/api/bookings/${encodeURIComponent(bookingId)}`, {
         credentials: 'include',
       });
@@ -101,7 +112,7 @@ export default function PaymentSuccessPage() {
     } finally {
       setLoading(false);
     }
-  }, [bookingId, router, t]);
+  }, [bookingId, recording, router, t]);
 
   useEffect(() => {
     void loadBookingDetails();
@@ -138,6 +149,12 @@ export default function PaymentSuccessPage() {
           <p className="text-gray-600 mb-6">
             {t('paymentSuccess.body')}
           </p>
+
+          {recording && (
+            <p className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800" data-testid="payment-recording-notice">
+              {t('paymentSuccess.recordingNotice')}
+            </p>
+          )}
 
           {error && (
             <p role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

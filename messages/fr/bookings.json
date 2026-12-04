@@ -392,11 +392,19 @@
       "createPaymentFailed": "La création du paiement a échoué",
       "initiatePaymentFailed": "Le lancement du paiement a échoué. Veuillez réessayer.",
       "updateFailed": "La mise à jour de l'étape a échoué.",
-      "updateFailedRetry": "La mise à jour de l'étape a échoué. Veuillez réessayer."
+      "updateFailedRetry": "La mise à jour de l'étape a échoué. Veuillez réessayer.",
+      "recheckRecorded": "Paiement trouvé et enregistré.",
+      "recheckReopened": "Aucun paiement n'a été trouvé pour cette étape. Vous pouvez la payer maintenant.",
+      "recheckUnresolved": "Le paiement n'a pas encore pu être vérifié. Notre équipe a été prévenue.",
+      "recheckFailed": "Impossible de revérifier le paiement. Veuillez réessayer.",
+      "recheckNothing": "Tous les paiements d'étape sont enregistrés."
     },
     "currentPreviewNote": "Aperçu actuel du paiement. Les montants comptables enregistrés se trouvent dans l'onglet Paiements.",
     "optionsIncluded": "Inclut les options sélectionnées",
-    "optionsFirstNote": "Les options sélectionnées sont facturées en totalité avec le premier jalon, et non réparties sur les jalons."
+    "optionsFirstNote": "Les options sélectionnées sont facturées en totalité avec le premier jalon, et non réparties sur les jalons.",
+    "verifying": "Paiement en cours de vérification",
+    "verifyingHint": "Le paiement de cette étape est en cours de vérification.",
+    "recheck": "Revérifier le paiement"
   },
   "work": {
     "readyToStartTitle": "Prêt à démarrer les travaux",

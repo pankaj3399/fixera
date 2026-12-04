@@ -128,7 +128,8 @@
       "paymentConfirmFailed": "Payment confirmation failed",
       "confirmPaymentFailed": "Failed to confirm payment",
       "slotUnavailable": "The selected time slot was booked before your payment completed. Your payment has been refunded in full.",
-      "backToWizardFailed": "We couldn't return to the booking wizard. Please try again."
+      "backToWizardFailed": "We couldn't return to the booking wizard. Please try again.",
+      "paymentProcessing": "Your previous payment is still being processed. Wait a moment and refresh this page."
     },
     "preparationValue": "Preparation: {duration}",
     "executionValue": "Execution: {duration}",
@@ -158,7 +159,9 @@
     "backToWizard": "Back to booking wizard",
     "slotUnavailableTitle": "This time slot is no longer available",
     "chooseAnotherDate": "Choose another date",
-    "chargeAmountNote": "Amounts are converted for display. You'll be charged {amount} in {currency}."
+    "chargeAmountNote": "Amounts are converted for display. You'll be charged {amount} in {currency}.",
+    "paymentReceivedTitle": "Payment received",
+    "paymentReceivedBody": "Your payment went through. We are recording it now; you will be taken to the confirmation."
   },
   "paymentSuccess": {
     "paymentSuccessful": "Payment successful",
@@ -177,7 +180,8 @@
     "nextStep4": "The professional will then receive their payment",
     "viewBooking": "View Booking Details",
     "backToAllBookings": "Back to All Bookings",
-    "footnote": "Your payment is protected by Stripe. You will only be charged once the service is completed and confirmed."
+    "footnote": "Your payment is protected by Stripe. You will only be charged once the service is completed and confirmed.",
+    "recordingNotice": "Your payment was received. It can take a minute before it shows on your booking."
   },
   "paymentFailed": {
     "paymentFailed": "Payment failed",
