@@ -102,9 +102,10 @@ export default function SupportCenter({
         return channels.chat;
       }),
     [channels],
-  );  const reasonOptions = useMemo(
-    () => buildSupportReasonOptions(capabilities?.reasons),
-    [capabilities],
+  );
+  const reasonOptions = useMemo(
+    () => buildSupportReasonOptions(capabilities?.reasons, user?.role ?? null),
+    [capabilities, user?.role],
   );
 
   useEffect(() => {
