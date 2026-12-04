@@ -29,6 +29,7 @@ import {
 import { resolveAuthoritativeQuoteVersion } from '@/lib/booking/usePinnedQuoteVersion';
 import { redeemableWalletBalance, showCheckoutWalletPanel } from '@/lib/booking/checkoutWalletPanel';
 import { milestoneDisplayAmount } from '@/lib/booking/milestoneDisplay';
+import { mergePaymentPageBooking, paymentSummaryQuoteTotals, professionalDisplayName } from '@/lib/booking/paymentSummary';
 import { recordedQuotationPricing } from '@/lib/booking/quotationPricing';
 import type { QuotationPricingLine } from '@/types/quotation';
 import { formatCalendarDate } from '@/lib/bookingDetails';
@@ -324,10 +325,12 @@ export default function BookingPaymentPage() {
     const total = Number(currentQuoteVersion?.totalAmount);
     return Number.isFinite(total) && total > 0;
   }, [currentQuoteVersion?.totalAmount]);
-  const currentQuoteTotals = useMemo(() => {
-    if (!hasUsableQuoteTotal || !currentQuoteVersion) return null;
-    return calculateQuoteVersionVatTotals(currentQuoteVersion, customerPricingReady ? customerPrice : undefined);
-  }, [currentQuoteVersion, customerPricingReady, customerPrice, hasUsableQuoteTotal]);
+  // QA4 (N3): the quote total incl. VAT recorded for the customer on the
+  // quotation version; the professional-side totalAmount is withheld.
+  const currentQuoteTotals = useMemo(
+    () => paymentSummaryQuoteTotals(currentQuoteVersion, customerPricingReady ? customerPrice : undefined),
+    [currentQuoteVersion, customerPricingReady, customerPrice],
+  );
   const milestoneGrossAmounts = useMemo(() => {
     if (!currentQuoteVersion || !booking?.milestonePayments?.length || !hasUsableQuoteTotal) return [];
     return calculateMilestoneGrossAmounts(
@@ -709,7 +712,7 @@ export default function BookingPaymentPage() {
       });
       const data = await response.json();
       if (response.ok && data?.success) {
-        const updatedBooking = data.data?.booking || booking;
+        const updatedBooking = mergePaymentPageBooking(booking, data.data?.booking) || booking;
         setBooking(updatedBooking);
         setSelectedExtraOptions(storedExtrasToIndexes(updatedBooking?.selectedExtraOptions, updatedBooking?.project?.extraOptions));
         setScheduleStep(false);
@@ -765,7 +768,7 @@ export default function BookingPaymentPage() {
       console.log('[PAYMENT PAGE] ensurePaymentIntent status:', response.status);
 
       if (response.ok && data?.success) {
-        const nextBooking = data.data?.booking || currentBooking;
+        const nextBooking = mergePaymentPageBooking(currentBooking, data.data?.booking) || currentBooking;
         if (nextBooking) {
           setBooking(nextBooking);
         }
@@ -1290,6 +1293,35 @@ export default function BookingPaymentPage() {
     );
   }
 
+  // QA4 (N3): the quote lines of the Booking Summary, shared by the schedule
+  // step and the payment form so every milestone shows the same summary. A
+  // quotation shows its recorded total incl. VAT; a booking without a known
+  // amount shows no amount line rather than "€0.00".
+  const summaryPackageTotal = Number(booking?.checkoutSnapshot?.customerPackageTotal);
+  const summaryAmount = currentQuoteTotals?.total
+    ?? (Number.isFinite(summaryPackageTotal) && summaryPackageTotal > 0 ? customerPrice(summaryPackageTotal) : null);
+  const summaryCurrency = booking?.quote?.currency?.toUpperCase() || 'EUR';
+  const renderQuoteSummaryRows = () => (
+    <>
+      {summaryAmount != null && (
+        <div className="flex justify-between">
+          <span className="text-gray-600">
+            {currentQuoteTotals ? t('paymentPage.quoteTotalInclVat') : t('paymentPage.quoteAmount')}
+          </span>
+          <span className="font-medium text-gray-900">
+            {customerPricingReady ? formatDisplayMoney(summaryAmount, summaryCurrency) : '...'}
+          </span>
+        </div>
+      )}
+      {currentQuoteTotals && customerPricingReady && currentQuoteTotals.vatAmount > 0 && (
+        <div className="flex justify-between text-sm">
+          <span className="text-gray-500">{t('paymentPage.vatIncluded')}</span>
+          <span className="text-gray-700">{formatDisplayMoney(currentQuoteTotals.vatAmount, summaryCurrency)}</span>
+        </div>
+      )}
+    </>
+  );
+
   if (scheduleStep) {
     const requiresProjectSchedule = Boolean(booking?.project?._id);
     const tomorrow = new Date();
@@ -1347,30 +1379,10 @@ export default function BookingPaymentPage() {
                 <div className="flex justify-between">
                   <span className="text-gray-600">{t('paymentPage.professionalLabel')}</span>
                   <span className="font-medium text-gray-900">
-                    {booking?.professional?.username || booking?.professional?.businessInfo?.companyName || booking?.professional?.name || t('paymentPage.notAvailable')}
+                    {professionalDisplayName(booking?.professional) || t('paymentPage.notAvailable')}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">
-                    {currentQuoteTotals ? t('paymentPage.quoteTotalInclVat') : t('paymentPage.quoteAmount')}
-                  </span>
-                  <span className="font-medium text-gray-900">
-                    {customerPricingReady
-                      ? formatDisplayMoney(
-                          currentQuoteTotals?.total ?? customerPrice(booking?.checkoutSnapshot?.customerPackageTotal ?? Number.NaN),
-                          booking?.quote?.currency?.toUpperCase() || 'EUR'
-                        )
-                      : '...'}
-                  </span>
-                </div>
-                {currentQuoteTotals && customerPricingReady && currentQuoteTotals.vatAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">{t('paymentPage.vatIncluded')}</span>
-                    <span className="text-gray-700">
-                      {formatDisplayMoney(currentQuoteTotals.vatAmount, booking?.quote?.currency?.toUpperCase() || 'EUR')}
-                    </span>
-                  </div>
-                )}
+                {renderQuoteSummaryRows()}
                 {booking?.milestonePayments && booking.milestonePayments.length > 0 && (
                   <div className="mt-3 pt-3 border-t">
                     <p className="text-sm font-medium text-gray-700 mb-2">
@@ -1877,9 +1889,10 @@ export default function BookingPaymentPage() {
               <div className="flex justify-between">
                 <span className="text-gray-600">{t('paymentPage.professionalLabel')}</span>
                 <span className="font-medium text-gray-900">
-                  {booking?.professional?.username || booking?.professional?.businessInfo?.companyName || booking?.professional?.name || t('paymentPage.notAvailable')}
+                  {professionalDisplayName(booking?.professional) || t('paymentPage.notAvailable')}
                 </span>
               </div>
+              {isQuotationBooking && renderQuoteSummaryRows()}
               {booking?.scheduledStartDate && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">{t('paymentPage.startDateLabel')}</span>
