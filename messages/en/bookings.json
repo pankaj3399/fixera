@@ -371,6 +371,7 @@
     "paymentProgress": "Payment progress",
     "completedAmount": "{amount} completed ({basis})",
     "paidAmount": "{amount} paid ({basis})",
+    "verifyingAmount": "{amount} being verified ({basis})",
     "basisInclVat": "incl. VAT",
     "basisNet": "net",
     "due": {

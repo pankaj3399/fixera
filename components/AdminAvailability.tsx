@@ -58,6 +58,16 @@ export default function AdminAvailability() {
   const { checkAuth, user } = useAuth()
   const { supportAccess } = useAdminAccess()
   const [availability, setAvailability] = useState(defaultAvailability)
+  // Whether a weekly schedule is saved (read from the loaded response, before
+  // the form defaults are merged in) or being set up in the form. The form
+  // shows 09:00-17:00 defaults for an unsaved schedule; they must not turn the
+  // 24/7 calendar into a weekday calendar.
+  const [scheduleConfigured, setScheduleConfigured] = useState(false)
+  // Editing a day opts into a weekly schedule (what Save then stores).
+  const editAvailability: typeof setAvailability = (update) => {
+    setScheduleConfigured(true)
+    setAvailability(update)
+  }
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([])
   const [blockedRanges, setBlockedRanges] = useState<BlockedRange[]>([])
   const [supportMeetingEvents, setSupportMeetingEvents] = useState<CalendarEvent[]>([])
@@ -71,7 +81,7 @@ export default function AdminAvailability() {
   const [saving, setSaving] = useState(false)
   const viewerTimeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', [])
   const resolvedTimeZone = resolveAdminAvailabilityTimeZone(timeZone, viewerTimeZone)
-  const isTwentyFourSeven = !hasStoredScheduleTimes(availability)
+  const isTwentyFourSeven = !scheduleConfigured
   const timeZoneOptions = useMemo(
     () => buildTimeZoneOptions([viewerTimeZone, timeZone]),
     [viewerTimeZone, timeZone],
@@ -155,7 +165,10 @@ export default function AdminAvailability() {
         // No saved zone (null) starts on the browser zone, never on "UTC".
         const loadedTimeZone = initialAdminTimeZone(json.data?.timeZone, viewerTimeZone)
         const normalizedTimeZone = resolveAdminAvailabilityTimeZone(loadedTimeZone, viewerTimeZone)
-        setAvailability(mergeLoadedAvailability(json.data?.availability))
+        const loadedAvailability = json.data?.availability
+        setScheduleConfigured(Boolean(loadedAvailability && typeof loadedAvailability === 'object'
+          && hasStoredScheduleTimes(loadedAvailability as Record<string, DaySchedule>)))
+        setAvailability(mergeLoadedAvailability(loadedAvailability))
         setBlockedDates((json.data?.blockedDates || []).map((item: BlockedDate) => ({ date: item.date ? safeFormatInTimeZone(new Date(item.date), normalizedTimeZone, 'yyyy-MM-dd', viewerTimeZone) : '', reason: item.reason || '' })).filter((item: BlockedDate) => item.date))
         setBlockedRanges((json.data?.blockedRanges || []).map((range: BlockedRange) => ({ startDate: range.startDate ? safeFormatInTimeZone(new Date(range.startDate), normalizedTimeZone, "yyyy-MM-dd'T'HH:mm", viewerTimeZone) : '', endDate: range.endDate ? safeFormatInTimeZone(new Date(range.endDate), normalizedTimeZone, "yyyy-MM-dd'T'HH:mm", viewerTimeZone) : '', reason: range.reason || '' })).filter((range: BlockedRange) => range.startDate && range.endDate))
         setTimeZone(normalizedTimeZone)
@@ -208,6 +221,7 @@ export default function AdminAvailability() {
       })
       const json = await res.json()
       if (!res.ok || !json.success) throw new Error(json.msg || 'Failed to save availability')
+      setScheduleConfigured(hasStoredScheduleTimes(payload))
       await checkAuth()
       toast.success('Availability saved')
     } catch (error: unknown) {
@@ -264,7 +278,7 @@ export default function AdminAvailability() {
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={day.available}
-                    onCheckedChange={(checked) => setAvailability((current) => ({
+                    onCheckedChange={(checked) => editAvailability((current) => ({
                       ...current,
                       [key]: mergeAdminDaySchedule(key, { ...current[key], available: checked === true }),
                     }))}
@@ -279,7 +293,7 @@ export default function AdminAvailability() {
                     step={60}
                     value={parseClockTime(day.startTime) || '09:00'}
                     disabled={!day.available}
-                    onChange={(event) => setAvailability((current) => ({
+                    onChange={(event) => editAvailability((current) => ({
                       ...current,
                       [key]: { ...current[key], startTime: parseClockTime(event.target.value) || event.target.value },
                     }))}
@@ -293,7 +307,7 @@ export default function AdminAvailability() {
                     step={60}
                     value={parseClockTime(day.endTime) || '17:00'}
                     disabled={!day.available}
-                    onChange={(event) => setAvailability((current) => ({
+                    onChange={(event) => editAvailability((current) => ({
                       ...current,
                       [key]: { ...current[key], endTime: parseClockTime(event.target.value) || event.target.value },
                     }))}

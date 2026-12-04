@@ -60,3 +60,17 @@ test('the weekly calendar keeps the displayed week when the time zone changes', 
   assert.match(source, /formatInTimeZone\(prev, previousZone, 'yyyy-MM-dd'\)/)
   assert.match(source, /fromZonedTime\(`\$\{mondayDate\}T00:00:00`, calendarTimeZone\)/)
 })
+
+test('CodeRabbit round 5: an admin without a saved schedule keeps the 24/7 calendar; editing a day opts into the schedule', () => {
+  const source = readFileSync(new URL('../components/AdminAvailability.tsx', import.meta.url), 'utf8')
+  // Derived from the loaded response before the 09:00-17:00 form defaults are merged in.
+  assert.match(source, /const isTwentyFourSeven = !scheduleConfigured/)
+  assert.doesNotMatch(source, /const isTwentyFourSeven = !hasStoredScheduleTimes\(availability\)/)
+  const load = source.indexOf('const loadedAvailability = json.data?.availability')
+  const merge = source.indexOf('setAvailability(mergeLoadedAvailability(loadedAvailability))')
+  assert.ok(load > 0 && merge > load)
+  assert.match(source.slice(load, merge), /hasStoredScheduleTimes\(loadedAvailability/)
+  // Every day control edits through editAvailability (which opts in).
+  assert.equal((source.match(/=> setAvailability\(\(current\)/g) || []).length, 0)
+  assert.equal((source.match(/editAvailability\(\(current\)/g) || []).length, 3)
+})

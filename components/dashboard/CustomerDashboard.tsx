@@ -164,8 +164,9 @@ export default function CustomerDashboard() {
   const searchParams = useSearchParams()
   const requestedTab = searchParams?.get("tab") ?? null
   const [activeTab, setActiveTab] = useState<CustomerDashboardTab>(() => customerDashboardTab(requestedTab))
+  // Also when the URL drops ?tab= (or empties it): the URL's default tab.
   useEffect(() => {
-    if (requestedTab) setActiveTab(customerDashboardTab(requestedTab))
+    setActiveTab(customerDashboardTab(requestedTab))
   }, [requestedTab])
   // Keep ?tab= in step with the open tab so the menu link always changes the URL.
   const selectDashboardTab = useCallback((value: string) => {
@@ -174,7 +175,11 @@ export default function CustomerDashboard() {
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href)
       url.searchParams.set("tab", next)
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+      // null, not window.history.state: Next's patched replaceState skips the
+      // router sync for a state carrying its internal __NA marker, so
+      // useSearchParams would keep the old tab. With null it copies its
+      // internal fields itself and syncs the query.
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
     }
   }, [])
   const t = useTranslations("dashboardWidgets")

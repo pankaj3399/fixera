@@ -1063,10 +1063,12 @@ export default function BookingPaymentPage() {
     // call failed, and a second payment was possible). A failed confirm is
     // retried; the webhook and the booking's payment reconciliation record
     // the payment in any case.
+    // Not the initial-loading screen: it would hide the "payment received"
+    // panel for the whole confirmation. confirming + paymentCaptured keep the
+    // form hidden and block a second submission until navigation.
     setConfirming(true);
     setPaymentCaptured(true);
     setClientSecret('');
-    setLoading(true);
     let confirmed = false;
     try {
       for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS && !confirmed; attempt += 1) {

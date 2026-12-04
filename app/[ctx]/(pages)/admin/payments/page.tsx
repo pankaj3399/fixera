@@ -257,6 +257,14 @@ export default function AdminPaymentsPage() {
       if (!response.ok || !payload.success) {
         throw new Error(messageFromApiBody(payload, "Failed to capture payment"))
       }
+      // Nothing was left to pay (a refund took the whole share): settled
+      // without a transfer, which is not a failure.
+      if (payload.data?.noTransferDue === true) {
+        toast.success(messageFromApiBody(payload, "Nothing left to transfer: the payout is recorded as settled."))
+        setCaptureDialogPayment(null)
+        fetchPayments()
+        return
+      }
       const transferSucceeded = payload.data?.transferSucceeded === true
       if (!transferSucceeded) {
         toast.error(messageFromApiBody(payload, "Payment captured, but the professional transfer failed. Retry is available."))
@@ -947,7 +955,12 @@ export default function AdminPaymentsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Professional payout</span>
-                <span className="font-medium">{captureDialogPayment.professionalPayout?.toFixed(2) || "0.00"}</span>
+                <span className="font-medium">
+                  {/* A partial refund comes out of the professional's share: show the adjusted payout when recorded (0 stays 0). */}
+                  {(captureDialogPayment.status === "partially_refunded"
+                    ? captureDialogPayment.professionalPayoutAfterRefund ?? captureDialogPayment.professionalPayout
+                    : captureDialogPayment.professionalPayout)?.toFixed(2) || "0.00"}
+                </span>
               </div>
               {captureDialogPayment.status === "partially_refunded" && (
                 <p className="text-xs text-gray-500">

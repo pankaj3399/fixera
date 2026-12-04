@@ -430,7 +430,8 @@ export default function WeeklyAvailabilityCalendar({
               const minutes = startMinutes + index * 60
               if (minutes > endMinutes) return null
               const hour = Math.floor(minutes / 60)
-              const label = `${String(hour).padStart(2, '0')}:00`
+              // The window can start at a half hour (08:30): keep its minutes.
+              const label = `${String(hour).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
               return (
                 <div
                   key={`hour-${minutes}`}

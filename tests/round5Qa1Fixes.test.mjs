@@ -82,3 +82,18 @@ test('F2 / N4: admin can retry a partially refunded payout and sees the adjusted
     assert.ok(messages(locale, 'bookings').details.fields.professionalPayoutAfterRefund, `${locale} details.fields.professionalPayoutAfterRefund`)
   }
 })
+
+test('CodeRabbit round 5: the release dialog shows the adjusted payout of a partially refunded payment', () => {
+  assert.match(adminPayments, /captureDialogPayment\.status === "partially_refunded"\n\s+\? captureDialogPayment\.professionalPayoutAfterRefund \?\? captureDialogPayment\.professionalPayout\n\s+: captureDialogPayment\.professionalPayout/)
+  // A release with nothing left to pay is settled, not a failed transfer.
+  const noTransfer = adminPayments.indexOf('payload.data?.noTransferDue === true')
+  const failed = adminPayments.indexOf('const transferSucceeded = payload.data?.transferSucceeded === true')
+  assert.ok(noTransfer > 0 && failed > noTransfer)
+})
+
+test('CodeRabbit round 5: half-hour calendar windows keep their minutes in the time labels', () => {
+  const calendar = read('../components/calendar/WeeklyAvailabilityCalendar.tsx')
+  assert.match(calendar, /const label = `\$\{String\(hour\)\.padStart\(2, '0'\)\}:\$\{String\(minutes % 60\)\.padStart\(2, '0'\)\}`/)
+  const label = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  assert.deepEqual([510, 570, 600].map(label), ['08:30', '09:30', '10:00'])
+})

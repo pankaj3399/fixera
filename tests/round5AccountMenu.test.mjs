@@ -43,9 +43,24 @@ test('the Bookings label exists in en, nl and fr', () => {
 
 test('the mobile menu entries carry the same icons as the desktop menu', () => {
   const source = readFileSync(new URL('../components/Navbar.tsx', import.meta.url), 'utf8')
-  const start = source.indexOf('<Link href="/dashboard"><LayoutDashboard')
+  const start = source.indexOf('<Link href="/dashboard" onClick={() => setIsMenuOpen(false)}><LayoutDashboard')
   assert.ok(start > 0, 'mobile dashboard button has an icon')
   const mobile = source.slice(start, source.indexOf('{t("logOut")}', start))
   const icons = [...mobile.matchAll(/<([A-Z][A-Za-z]+) className="mr-2 h-4 w-4"/g)].map((m) => m[1])
   assert.deepEqual(icons, ['LayoutDashboard', 'CalendarCheck', 'UserCog', 'Gift', 'LifeBuoy', 'LogOut'])
+})
+
+test('CodeRabbit round 5: every mobile drawer link closes the drawer', () => {
+  const source = readFileSync(new URL('../components/Navbar.tsx', import.meta.url), 'utf8')
+  for (const href of ['"/dashboard"', '{bookingsHref}', '"/profile"', '"/dashboard/benefits"', '"/support"']) {
+    assert.ok(source.includes(`<Link href=${href} onClick={() => setIsMenuOpen(false)}>`), `${href} keeps the drawer open`)
+  }
+})
+
+test('CodeRabbit round 5: the customer dashboard follows ?tab= also when it is removed, and syncs the router', () => {
+  const source = readFileSync(new URL('../components/dashboard/CustomerDashboard.tsx', import.meta.url), 'utf8')
+  assert.match(source, /useEffect\(\(\) => \{\n    setActiveTab\(customerDashboardTab\(requestedTab\)\)\n  \}, \[requestedTab\]\)/)
+  // Next ignores (does not sync) a replaceState whose state carries its __NA marker.
+  assert.match(source, /window\.history\.replaceState\(null, "",/)
+  assert.doesNotMatch(source, /replaceState\(window\.history\.state/)
 })

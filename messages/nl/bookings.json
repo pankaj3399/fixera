@@ -371,6 +371,7 @@
     "paymentProgress": "Voortgang betaling",
     "completedAmount": "{amount} afgerond ({basis})",
     "paidAmount": "{amount} betaald ({basis})",
+    "verifyingAmount": "{amount} wordt geverifieerd ({basis})",
     "basisInclVat": "incl. btw",
     "basisNet": "netto",
     "due": {

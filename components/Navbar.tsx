@@ -407,24 +407,24 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                     </div>
                 </div>
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />{t("dashboard")}</Link>
+                    <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}><LayoutDashboard className="mr-2 h-4 w-4" />{t("dashboard")}</Link>
                   </Button>
                   {bookingsHref && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href={bookingsHref}><CalendarCheck className="mr-2 h-4 w-4" />{t("bookings")}</Link>
+                      <Link href={bookingsHref} onClick={() => setIsMenuOpen(false)}><CalendarCheck className="mr-2 h-4 w-4" />{t("bookings")}</Link>
                     </Button>
                   )}
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/profile"><UserCog className="mr-2 h-4 w-4" />{t("profile")}</Link>
+                    <Link href="/profile" onClick={() => setIsMenuOpen(false)}><UserCog className="mr-2 h-4 w-4" />{t("profile")}</Link>
                   </Button>
                   {(user?.role === "customer" || user?.role === "professional") && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href="/dashboard/benefits"><Gift className="mr-2 h-4 w-4" />{t("benefitsProgram")}</Link>
+                      <Link href="/dashboard/benefits" onClick={() => setIsMenuOpen(false)}><Gift className="mr-2 h-4 w-4" />{t("benefitsProgram")}</Link>
                     </Button>
                   )}
                   {(user?.role === "customer" || user?.role === "professional") && (
                     <Button asChild variant="outline" className="w-full">
-                      <Link href="/support"><LifeBuoy className="mr-2 h-4 w-4" />{t("support")}</Link>
+                      <Link href="/support" onClick={() => setIsMenuOpen(false)}><LifeBuoy className="mr-2 h-4 w-4" />{t("support")}</Link>
                     </Button>
                   )}
                   <Button onClick={logout} variant="outline" className="w-full">
@@ -435,10 +435,10 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
               ) : (
                 <>
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/login">{t("signIn")}</Link>
+                    <Link href="/login" onClick={() => setIsMenuOpen(false)}>{t("signIn")}</Link>
                   </Button>
                   <Button asChild className="w-full">
-                    <Link href="/join">{t("join")}</Link>
+                    <Link href="/join" onClick={() => setIsMenuOpen(false)}>{t("join")}</Link>
                   </Button>
                 </>
               )}

@@ -3769,8 +3769,14 @@ function BookingDetailContent() {
                       // Preserve progress while unknown customer charges still load.
                       const progressAmounts = showAmounts ? displayAmounts : booking.milestonePayments!.map(milestone => milestone.amount)
                       const displayTotal = progressAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
+                      // A milestone marked paid without a recorded charge is
+                      // "verifying" (see its badge): not confirmed paid, shown
+                      // apart from the paid total and the payment progress.
                       const displayPaid = booking.milestonePayments!.reduce((sum, milestone, index) =>
-                        milestone.status === 'paid' ? sum + (progressAmounts[index] || 0) : sum
+                        milestone.status === 'paid' && !unrecordedPaidMilestones.includes(index) ? sum + (progressAmounts[index] || 0) : sum
+                      , 0)
+                      const displayVerifying = booking.milestonePayments!.reduce((sum, milestone, index) =>
+                        milestone.status === 'paid' && unrecordedPaidMilestones.includes(index) ? sum + (progressAmounts[index] || 0) : sum
                       , 0)
                       const displayCompleted = booking.milestonePayments!.reduce((sum, milestone, index) =>
                         (milestone.workStatus || 'pending') === 'completed' ? sum + (progressAmounts[index] || 0) : sum
@@ -3808,6 +3814,14 @@ function BookingDetailContent() {
                               basis: amountLabel,
                             })}</span>
                           </div>
+                          {displayVerifying > 0 && (
+                            <p className="text-right text-xs text-amber-700" data-testid="milestones-verifying-amount">
+                              {t("milestones.verifyingAmount", {
+                                amount: showAmounts ? formatQuoteMoney(displayVerifying, booking.quote?.currency || 'EUR') : '...',
+                                basis: amountLabel,
+                              })}
+                            </p>
+                          )}
                         </div>
                       )
                     })()}
