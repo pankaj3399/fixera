@@ -18,6 +18,7 @@ const { isSafeRedirectPath, resolvePostAuthRedirect } = await import('../lib/aut
 const signupOtpCooldown = await import('../lib/auth/signupOtpCooldown.ts')
 const dashboardOverview = await import('../lib/dashboardOverview.ts')
 const dashboardBookingHelpers = await import('../lib/dashboardBookingHelpers.ts')
+const accountMenu = await import('../lib/navigation/accountMenu.ts')
 const apiErrors = await import('../lib/apiErrors.ts')
 
 const messages = (locale, namespace) => JSON.parse(readFileSync(new URL(`../messages/${locale}/${namespace}.json`, import.meta.url), 'utf8'))
@@ -335,7 +336,8 @@ test('customer dashboard: a failed list keeps its filters, offers a retry, and t
     const locale = { intl: 'en-GB' }
     const Component = loadComponent('../components/dashboard/CustomerDashboard.tsx', {
       react: state.api,
-      'next/navigation': { useRouter: () => router },
+      'next/navigation': { useRouter: () => router, useSearchParams: () => new URLSearchParams() },
+      '@/lib/navigation/accountMenu': accountMenu,
       'next-intl': { useTranslations: () => t },
       '@/lib/i18n/useErrorMessage': { useErrorMessage: () => getErrorText },
       '@/components/ui/card': ui, '@/components/ui/button': { Button }, '@/components/ui/badge': ui,
@@ -676,7 +678,8 @@ test('customer dashboard: Retry repeats the page that failed, not the last page 
     const locale = { intl: 'en-GB' }
     const Component = loadComponent('../components/dashboard/CustomerDashboard.tsx', {
       react: state.api,
-      'next/navigation': { useRouter: () => router },
+      'next/navigation': { useRouter: () => router, useSearchParams: () => new URLSearchParams() },
+      '@/lib/navigation/accountMenu': accountMenu,
       'next-intl': { useTranslations: () => t },
       '@/lib/i18n/useErrorMessage': { useErrorMessage: () => getErrorText },
       '@/components/ui/card': ui, '@/components/ui/button': { Button }, '@/components/ui/badge': ui,
@@ -1660,7 +1663,8 @@ function mountCustomerDashboard(state, listRequests, overrides = {}) {
     Select, SelectItem, Button, TabsTrigger,
     load: async () => loadComponent('../components/dashboard/CustomerDashboard.tsx', {
       react: state.api,
-      'next/navigation': { useRouter: () => ({ push() {}, replace() {} }) },
+      'next/navigation': { useRouter: () => ({ push() {}, replace() {} }), useSearchParams: () => new URLSearchParams() },
+      '@/lib/navigation/accountMenu': accountMenu,
       'next-intl': { useTranslations: () => t },
       '@/lib/i18n/useErrorMessage': { useErrorMessage: () => getErrorText },
       '@/components/ui/card': ui, '@/components/ui/button': { Button }, '@/components/ui/badge': ui,

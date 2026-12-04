@@ -24,6 +24,7 @@ import {
   parseQuotationVatOptionsResponse,
   type QuotationVatDetermination,
   applyCountryDefaultVat,
+  defaultQuotationVatOption,
   quotationCountryKey,
 } from '@/lib/quotationVat'
 
@@ -59,11 +60,13 @@ const createEmptyPricingLine = (vatRate = 0, vatCountry = '', vatLabel = CUSTOM_
   vatRateMode: isCustom ? 'custom' : 'preset',
   vatRateExplicitlyEntered: !isCustom,
 })
+// Milestones 2+ default to "due when the milestone starts" (round 5, Final
+// Touches Part 4 item 6); the first one is always due on start.
 const EMPTY_MILESTONE: QuotationMilestone = {
   title: '',
   amount: 0,
   description: '',
-  dueCondition: 'on_milestone_completion',
+  dueCondition: 'on_milestone_start',
   order: 0,
   status: 'pending',
 }
@@ -277,7 +280,7 @@ export default function QuotationWizard({ bookingId, existingVersion, isEditing,
     [vatRateOptions, vatDataReady],
   )
 
-  const defaultVatOption = effectiveVatRateOptions[0] || FALLBACK_VAT_RATE_OPTIONS[0]
+  const defaultVatOption = defaultQuotationVatOption(effectiveVatRateOptions) || FALLBACK_VAT_RATE_OPTIONS[0]
 
   // Reverse charge determined by the flowchart: single 0% option, no
   // professional rate choice. Forcing requires a real reverse-charge option
@@ -361,7 +364,7 @@ export default function QuotationWizard({ bookingId, existingVersion, isEditing,
           setVatLoadedCountry(serviceCountry)
           setVatRateOptions(parsed.options)
           setVatDetermination(parsed.vatDetermination)
-          const firstOption = parsed.options[0] as VatRateOption | undefined
+          const firstOption = defaultQuotationVatOption(parsed.options) as VatRateOption | undefined
           const reverseCharge = isReverseChargeDetermination(parsed.vatDetermination, parsed.options)
           // Forcing requires the real reverse-charge option from the
           // response, never the fallback: without it the form stays as-is
@@ -411,7 +414,8 @@ export default function QuotationWizard({ bookingId, existingVersion, isEditing,
   useEffect(() => {
     if (!vatDataReady || vatRateOptions.length === 0) return
     if (isReverseChargeDetermination(vatDetermination, vatRateOptions)) return
-    const firstOption = vatRateOptions[0]
+    const firstOption = defaultQuotationVatOption(vatRateOptions)
+    if (!firstOption) return
     setForm(prev => {
       if (quotationCountryKey(prev.serviceLocation?.country) !== vatLoadedCountry) return prev
       const pricingLines = applyCountryDefaultVat(prev.pricingLines, firstOption, vatRateOptions)

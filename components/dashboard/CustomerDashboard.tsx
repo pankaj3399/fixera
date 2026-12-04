@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState, useCallback, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import { customerDashboardTab, type CustomerDashboardTab } from "@/lib/navigation/accountMenu"
 import { useTranslations } from "next-intl"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -158,6 +159,24 @@ const initialListState: ListState = {
 export default function CustomerDashboard() {
   const { user } = useAuth()
   const router = useRouter()
+  // The avatar menu's "Bookings" entry links here with ?tab=my_bookings; it
+  // must also bring the customer back from another tab (round 5 item 5).
+  const searchParams = useSearchParams()
+  const requestedTab = searchParams?.get("tab") ?? null
+  const [activeTab, setActiveTab] = useState<CustomerDashboardTab>(() => customerDashboardTab(requestedTab))
+  useEffect(() => {
+    if (requestedTab) setActiveTab(customerDashboardTab(requestedTab))
+  }, [requestedTab])
+  // Keep ?tab= in step with the open tab so the menu link always changes the URL.
+  const selectDashboardTab = useCallback((value: string) => {
+    const next = customerDashboardTab(value)
+    setActiveTab(next)
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href)
+      url.searchParams.set("tab", next)
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+    }
+  }, [])
   const t = useTranslations("dashboardWidgets")
   const getErrorText = useErrorMessage()
   const { formatMoney } = useCurrency()
@@ -639,7 +658,7 @@ export default function CustomerDashboard() {
           </div>
         </div>
 
-        <Tabs defaultValue="my_bookings" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={selectDashboardTab} className="space-y-6">
           <div className="w-full overflow-x-auto">
             <TabsList className="inline-flex h-auto min-w-full w-max p-1 bg-muted rounded-md">
               <TabsTrigger value="my_bookings" className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3 py-1.5">

@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { Menu, X, User, LogOut, MessageSquare, LifeBuoy, Heart } from "lucide-react";
+import { Menu, X, LogOut, MessageSquare, LifeBuoy, Heart, LayoutDashboard, CalendarCheck, UserCog, Gift } from "lucide-react";
+import { bookingDashboardHref } from "@/lib/navigation/accountMenu";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { useAdminUnreadCount } from "@/hooks/useAdminUnreadCount";
@@ -39,6 +40,7 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
   // Portals need a client-only mount to keep SSR and hydration identical.
   const [portalReady, setPortalReady] = useState(false);
   const { user, isAuthenticated, logout, loading } = useAuth();
+  const bookingsHref = bookingDashboardHref(user?.role);
   const { unreadCount, enabled: showChatIcon } = useUnreadCount();
   const { unreadCount: adminUnreadCount, enabled: showAdminChatIcon } = useAdminUnreadCount();
   const { tierColor, levelColor } = useTierColors();
@@ -214,20 +216,28 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                           <DropdownMenuSeparator />
                           <DropdownMenuItem asChild>
                             <Link href="/dashboard">
-                              <User className="mr-2 h-4 w-4" />
+                              <LayoutDashboard className="mr-2 h-4 w-4" />
                               <span>{t("dashboard")}</span>
                             </Link>
                           </DropdownMenuItem>
+                          {bookingsHref && (
+                            <DropdownMenuItem asChild>
+                              <Link href={bookingsHref}>
+                                <CalendarCheck className="mr-2 h-4 w-4" />
+                                <span>{t("bookings")}</span>
+                              </Link>
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem asChild>
                             <Link href="/profile">
-                              <User className="mr-2 h-4 w-4" />
+                              <UserCog className="mr-2 h-4 w-4" />
                               <span>{t("profile")}</span>
                             </Link>
                           </DropdownMenuItem>
                           {(user?.role === "customer" || user?.role === "professional") && (
                             <DropdownMenuItem asChild>
                               <Link href="/dashboard/benefits">
-                                <User className="mr-2 h-4 w-4" />
+                                <Gift className="mr-2 h-4 w-4" />
                                 <span>{t("benefitsProgram")}</span>
                               </Link>
                             </DropdownMenuItem>
@@ -399,6 +409,11 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                   <Button asChild variant="outline" className="w-full">
                     <Link href="/dashboard">{t("dashboard")}</Link>
                   </Button>
+                  {bookingsHref && (
+                    <Button asChild variant="outline" className="w-full">
+                      <Link href={bookingsHref}>{t("bookings")}</Link>
+                    </Button>
+                  )}
                   <Button asChild variant="outline" className="w-full">
                     <Link href="/profile">{t("profile")}</Link>
                   </Button>
