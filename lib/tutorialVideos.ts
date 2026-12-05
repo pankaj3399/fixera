@@ -41,4 +41,21 @@ export function loadTutorialVideos(): Promise<TutorialVideoMap> {
   }, CACHE_TTL_MS)
 }
 
+/**
+ * Subtitle languages shipped for every tutorial video (the app's locales), with
+ * the label each player menu shows in that language's own name. The videos are
+ * narrated in English and have no subtitle stream; the WebVTT files live in
+ * public/ so the <track> requests are same-origin (no S3 CORS needed).
+ */
+export const TUTORIAL_CAPTION_LOCALES = [
+  { locale: 'en', label: 'English' },
+  { locale: 'nl', label: 'Nederlands' },
+  { locale: 'fr', label: 'Français' },
+] as const
+
+export type TutorialCaptionLocale = (typeof TUTORIAL_CAPTION_LOCALES)[number]['locale']
+
+export const tutorialCaptionPath = (id: TutorialVideoId, locale: TutorialCaptionLocale) =>
+  `/tutorial-videos/captions/${id}.${locale}.vtt`
+
 export const tutorialVideoHiddenKey = (id: TutorialVideoId) => `fixera-tutorial-video-hidden:${id}`

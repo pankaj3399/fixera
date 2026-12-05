@@ -1,0 +1,376 @@
+WEBVTT
+
+1
+00:00:00.210 --> 00:00:02.140
+Welcome to step 2: Subprojects.
+
+2
+00:00:02.190 --> 00:00:04.760
+This is one of the most important
+steps in creating a project.
+
+3
+00:00:04.810 --> 00:00:08.100
+So take a moment to understand the
+principle before entering your packages.
+
+4
+00:00:08.330 --> 00:00:10.440
+A subproject is not a subtask.
+
+5
+00:00:10.550 --> 00:00:13.600
+Never use subprojects to divide a
+project into individual components,
+
+6
+00:00:13.770 --> 00:00:15.100
+phases or work steps.
+
+7
+00:00:15.570 --> 00:00:17.260
+Every subproject must
+represent a complete,
+
+8
+00:00:17.310 --> 00:00:19.600
+deliverable version of
+the same overall project.
+
+9
+00:00:20.190 --> 00:00:22.020
+You can create up to five subprojects,
+
+10
+00:00:22.070 --> 00:00:26.300
+but you can also proceed with one
+subproject, which is the minimum requirement.
+
+11
+00:00:26.950 --> 00:00:30.400
+Here's a bad example. Imagine your
+project is bathroom installation.
+
+12
+00:00:30.630 --> 00:00:33.620
+Do not create subproject 1, Bathtub.
+
+13
+00:00:33.670 --> 00:00:37.660
+Subproject 2, Shower.
+Subproject 3, Toilet.
+
+14
+00:00:37.710 --> 00:00:40.220
+These are separate components
+of one bathroom installation.
+
+15
+00:00:40.270 --> 00:00:42.800
+They do not represent
+complete customer choices.
+
+16
+00:00:43.090 --> 00:00:46.460
+Instead, structure the same
+project into complete tiers.
+
+17
+00:00:47.070 --> 00:00:50.140
+For example, Basic: toilet and sink.
+
+18
+00:00:50.310 --> 00:00:53.800
+Medium: toilet, sink and shower.
+
+19
+00:00:53.930 --> 00:00:58.500
+Large: toilet, sink, shower and bathtub.
+
+20
+00:00:58.770 --> 00:01:02.200
+Every tier now represents a
+complete version of the project
+
+21
+00:01:02.230 --> 00:01:04.100
+that a customer can
+understand and compare.
+
+22
+00:01:04.490 --> 00:01:07.000
+This principle applies to
+every Fixtract service.
+
+23
+00:01:07.130 --> 00:01:10.500
+For example, a boiler replacement
+project could offer tiers
+
+24
+00:01:10.550 --> 00:01:13.380
+for different property sizes
+and required boiler capacity,
+
+25
+00:01:13.430 --> 00:01:18.000
+with corresponding differences in hot water
+performance and included installation work.
+
+26
+00:01:18.350 --> 00:01:20.680
+The project is still
+always boiler replacement.
+
+27
+00:01:20.730 --> 00:01:24.620
+The subprojects simply represent different
+complete versions of that same service.
+
+28
+00:01:25.370 --> 00:01:28.100
+Your subprojects should follow a
+clear and consistent progression.
+
+29
+00:01:28.150 --> 00:01:30.420
+There are five useful ways
+to create that progression.
+
+30
+00:01:30.470 --> 00:01:32.700
+First, scope and size.
+
+31
+00:01:32.790 --> 00:01:36.460
+This may mean more rooms,
+more square metres, more units,
+
+32
+00:01:36.510 --> 00:01:40.000
+a wider scope of work,
+or a more complex installation.
+
+33
+00:01:40.090 --> 00:01:42.540
+Second, features and inclusions.
+
+34
+00:01:42.590 --> 00:01:45.400
+A higher tier may contain
+more included elements,
+
+35
+00:01:45.450 --> 00:01:47.960
+a more complete service,
+or additional deliverables.
+
+36
+00:01:48.010 --> 00:01:50.900
+Third, quality and materials.
+
+37
+00:01:51.170 --> 00:01:54.140
+You may differentiate between
+standard and premium materials,
+
+38
+00:01:54.190 --> 00:01:57.660
+different product levels,
+or higher durability and performance.
+
+39
+00:01:57.890 --> 00:01:59.700
+Fourth, service level.
+
+40
+00:01:59.750 --> 00:02:04.400
+A higher tier could include more
+preparation, cleanup, finishing, coordination
+
+41
+00:02:04.450 --> 00:02:06.780
+or project management,
+or provide a different lead time.
+
+42
+00:02:06.830 --> 00:02:09.400
+Fifth, guarantees and risk coverage.
+
+43
+00:02:09.570 --> 00:02:11.560
+Tiers can differ in warranty duration,
+
+44
+00:02:11.610 --> 00:02:14.500
+post-service support,
+or included maintenance.
+
+45
+00:02:15.110 --> 00:02:16.800
+You do not need to use every dimension.
+
+46
+00:02:16.850 --> 00:02:19.660
+Choose the differences that genuinely
+make sense for that project,
+
+47
+00:02:19.710 --> 00:02:21.900
+and keep the progression consistent.
+
+48
+00:02:22.370 --> 00:02:24.520
+Customers will compare your
+subprojects side by side.
+
+49
+00:02:24.570 --> 00:02:27.320
+They should immediately understand
+what becomes better, larger,
+
+50
+00:02:27.370 --> 00:02:29.700
+or more complete when they
+move to the next tier.
+
+51
+00:02:30.250 --> 00:02:32.440
+Now complete the details
+for every subproject.
+
+52
+00:02:32.490 --> 00:02:35.460
+Give it a short and clear title.
+Describe the scope.
+
+53
+00:02:35.510 --> 00:02:38.000
+Enter the price or price
+per configured unit.
+
+54
+00:02:38.230 --> 00:02:42.980
+If the pricing model uses units, enter
+the minimum order quantity where required.
+
+55
+00:02:43.570 --> 00:02:46.260
+Clearly define what is included
+and whether materials are included.
+
+56
+00:02:46.310 --> 00:02:48.300
+Add the applicable
+quantities or specifications
+
+57
+00:02:48.330 --> 00:02:51.000
+so the customer can compare
+packages accurately.
+
+58
+00:02:51.830 --> 00:02:53.680
+Then define the timing.
+
+59
+00:02:53.730 --> 00:02:57.120
+Preparation time is the lead time
+you need before execution can begin.
+
+60
+00:02:57.170 --> 00:03:02.100
+This could be transport time, time needed
+for legal approval, time needed to order,
+
+61
+00:03:02.150 --> 00:03:06.400
+receive and prepare the materials, or
+other preparations needed before execution.
+
+62
+00:03:06.690 --> 00:03:09.540
+Execution duration is the actual
+time needed to perform the work.
+
+63
+00:03:09.770 --> 00:03:13.500
+Buffer time is the additional blocked
+calendar time used to protect your planning.
+
+64
+00:03:13.610 --> 00:03:15.400
+It affects your availability,
+
+65
+00:03:15.430 --> 00:03:18.400
+but it is not presented as extra
+execution time to the customer.
+
+66
+00:03:19.050 --> 00:03:21.500
+Finally,
+choose the applicable warranty period.
+
+67
+00:03:21.950 --> 00:03:24.100
+We also recommend
+creating an RFQ subproject
+
+68
+00:03:24.150 --> 00:03:27.400
+for special or custom cases that
+do not fit your standard tiers.
+
+69
+00:03:27.750 --> 00:03:31.000
+With an RFQ tier,
+predefine as much as you reasonably can.
+
+70
+00:03:31.110 --> 00:03:34.600
+Include the broadest realistic scope and
+as many known inclusions as possible.
+
+71
+00:03:34.730 --> 00:03:37.200
+The customer can then
+provide the remaining details
+
+72
+00:03:37.230 --> 00:03:40.200
+and you can determine the final
+solution and price through a quotation.
+
+73
+00:03:40.250 --> 00:03:44.240
+The goal is simple. Every subproject
+must represent a real customer choice,
+
+74
+00:03:44.290 --> 00:03:46.220
+be complete enough to deliver on its own,
+
+75
+00:03:46.270 --> 00:03:49.200
+and make the difference in
+value immediately clear.
+
+76
+00:03:49.490 --> 00:03:52.360
+If your customer can compare
+the tiers in one table
+
+77
+00:03:52.410 --> 00:03:54.960
+and understand exactly why one
+option costs more than another,
+
+78
+00:03:55.010 --> 00:03:57.500
+your subprojects are structured correctly.
+
+79
+00:03:57.930 --> 00:04:02.200
+Once your packages are ready,
+continue to step 3: Extra Options.
