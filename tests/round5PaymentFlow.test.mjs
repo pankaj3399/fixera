@@ -129,7 +129,7 @@ test('CodeRabbit round 5: while the payment is still being recorded, the success
   const successPage = readFileSync(new URL('../app/[ctx]/bookings/[id]/payment/success/page.tsx', import.meta.url), 'utf8')
   assert.match(successPage, /if \(hasQuestions && \(!recording \|\| isRecordedPaymentStatus\(data\.booking\.payment\?\.status\)\)\) \{/)
   assert.match(successPage, /setQuestionsPending\(hasQuestions\)/)
-  assert.match(successPage, /questionsPending \|\| error \? '\?postBookingQuestions=true' : ''/)
+  assert.match(successPage, /questionsPending \|\| error \|\| recording \? '\?postBookingQuestions=true' : ''/)
 })
 
 test('CodeRabbit round 5 (review 2): "View booking" waits for the question state', () => {

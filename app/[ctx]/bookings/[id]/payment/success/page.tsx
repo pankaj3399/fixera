@@ -228,9 +228,10 @@ export default function PaymentSuccessPage() {
           <button
             type="button"
             disabled={loading}
-            // When the booking could not be loaded, whether it has questions is
-            // unknown: the booking page opens them only if there are any.
-            onClick={() => router.push(`/bookings/${bookingId}${questionsPending || error ? '?postBookingQuestions=true' : ''}`)}
+            // While the payment is being recorded or the booking could not be
+            // loaded, this page cannot tell whether questions are due: the
+            // booking page opens them only if there are any.
+            onClick={() => router.push(`/bookings/${bookingId}${questionsPending || error || recording ? '?postBookingQuestions=true' : ''}`)}
             className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed mb-3"
           >
             {t('paymentSuccess.viewBooking')}
