@@ -227,8 +227,11 @@ export default function PaymentSuccessPage() {
 
           <button
             type="button"
-            onClick={() => router.push(`/bookings/${bookingId}${questionsPending ? '?postBookingQuestions=true' : ''}`)}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 mb-3"
+            disabled={loading}
+            // When the booking could not be loaded, whether it has questions is
+            // unknown: the booking page opens them only if there are any.
+            onClick={() => router.push(`/bookings/${bookingId}${questionsPending || error ? '?postBookingQuestions=true' : ''}`)}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed mb-3"
           >
             {t('paymentSuccess.viewBooking')}
           </button>

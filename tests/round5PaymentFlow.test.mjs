@@ -129,7 +129,27 @@ test('CodeRabbit round 5: while the payment is still being recorded, the success
   const successPage = readFileSync(new URL('../app/[ctx]/bookings/[id]/payment/success/page.tsx', import.meta.url), 'utf8')
   assert.match(successPage, /if \(hasQuestions && \(!recording \|\| isRecordedPaymentStatus\(data\.booking\.payment\?\.status\)\)\) \{/)
   assert.match(successPage, /setQuestionsPending\(hasQuestions\)/)
-  assert.match(successPage, /questionsPending \? '\?postBookingQuestions=true' : ''/)
+  assert.match(successPage, /questionsPending \|\| error \? '\?postBookingQuestions=true' : ''/)
+})
+
+test('CodeRabbit round 5 (review 2): "View booking" waits for the question state', () => {
+  const successPage = readFileSync(new URL('../app/[ctx]/bookings/[id]/payment/success/page.tsx', import.meta.url), 'utf8')
+  assert.match(successPage, /disabled=\{loading\}/)
+})
+
+test('CodeRabbit round 5 (review 2): every successful recheck reloads the booking', () => {
+  const page = readFileSync(new URL('../app/[ctx]/(pages)/bookings/[id]/page.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(page, /if \(changed\) await refreshBooking\(\)/)
+})
+
+test('CodeRabbit round 5 (review 2): no schedule step once the payment is captured', () => {
+  const paymentPage = readFileSync(new URL('../app/[ctx]/bookings/[id]/payment/page.tsx', import.meta.url), 'utf8')
+  assert.match(paymentPage, /\{!checkoutInfo && !paymentCaptured && !confirming && \['quote_accepted', 'payment_pending'\]/)
+})
+
+test('CodeRabbit round 5 (review 2): an unconfigured admin schedule shows as 24/7', () => {
+  const admin = readFileSync(new URL('../components/AdminAvailability.tsx', import.meta.url), 'utf8')
+  assert.match(admin, /weeklySchedule=\{isTwentyFourSeven \? \{\} : availability\}/)
 })
 
 test('Point 5: the counter-offer maximum is the backend value', () => {

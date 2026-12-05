@@ -242,7 +242,7 @@ export default function AdminAvailability() {
           title="Weekly availability calendar"
           description={isTwentyFourSeven ? 'No weekly schedule is configured, so this admin is available 24/7.' : `Displayed in ${resolvedTimeZone}. Use the arrows to check any week — the schedule repeats weekly.`}
           events={calendarEvents}
-          weeklySchedule={availability}
+          weeklySchedule={isTwentyFourSeven ? {} : availability}
           weeklyScheduleTimeZone={resolvedTimeZone}
           dayStart={calendarWindow.dayStart}
           dayEnd={calendarWindow.dayEnd}

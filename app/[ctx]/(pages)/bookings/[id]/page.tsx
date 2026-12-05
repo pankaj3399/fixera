@@ -1554,14 +1554,15 @@ function BookingDetailContent() {
         return
       }
       const outcome = data.data || {}
-      const changed = Boolean(outcome.recorded?.length || outcome.reopened?.length || outcome.currentIntentSettled)
       if (outcome.reopened?.length) toast.info(t("milestones.toasts.recheckReopened"))
       else if (outcome.recorded?.length || outcome.currentIntentSettled) toast.success(t("milestones.toasts.recheckRecorded"))
       else if (!silent) {
         if (outcome.unresolved?.length) toast.warning(t("milestones.toasts.recheckUnresolved"))
         else toast.success(t("milestones.toasts.recheckNothing"))
       }
-      if (changed) await refreshBooking()
+      // The response lists only this request's changes; a webhook may have
+      // recorded the payment before it, so always reload the booking.
+      await refreshBooking()
     } catch (err) {
       console.error("Error rechecking milestone payments:", err)
       if (!silent) toast.error(t("milestones.toasts.recheckFailed"))

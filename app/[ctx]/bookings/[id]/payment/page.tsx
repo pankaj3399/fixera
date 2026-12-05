@@ -1844,7 +1844,7 @@ export default function BookingPaymentPage() {
               {leaveCheckoutError}
             </p>
           )}
-          {!checkoutInfo && ['quote_accepted', 'payment_pending'].includes(booking?.status || '') &&
+          {!checkoutInfo && !paymentCaptured && !confirming && ['quote_accepted', 'payment_pending'].includes(booking?.status || '') &&
             !booking?.milestonePayments?.some(milestone => milestone.status === 'paid') && (
             <button
               type="button"
