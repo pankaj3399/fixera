@@ -129,7 +129,9 @@ test('booking card and dashboard panel share the refund request actions (FT3 #3A
     assert.equal(typeof dashboardWidgetsEn.refundRequests[key], 'string')
   }
   const page = readSource('../app/[ctx]/(pages)/bookings/[id]/page.tsx')
-  assert.match(page, /maxCounterAmount=\{booking\.payment\?\.amount\}/)
+  // Round 5 (Point 5): the maximum comes from the backend (professional share;
+  // for milestones the sum of the milestones that are not completed).
+  assert.match(page, /maxCounterAmount=\{maxCounterOffer\}/)
 })
 
 // Review item 3: the admin-authored resolution note renders for admins only.

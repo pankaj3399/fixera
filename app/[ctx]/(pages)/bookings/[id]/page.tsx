@@ -675,6 +675,9 @@ function BookingDetailContent() {
   const [quoteRejectionReason, setQuoteRejectionReason] = useState("")
   const [versionHistoryOpen, setVersionHistoryOpen] = useState(false)
   const [payingMilestone, setPayingMilestone] = useState<number | null>(null)
+  const [recheckingPayments, setRecheckingPayments] = useState(false)
+  const autoRecheckedRef = useRef<string | null>(null)
+  const [maxCounterOffer, setMaxCounterOffer] = useState<number | null>(null)
   const [uploadingPostBookingQuestionIndexes, setUploadingPostBookingQuestionIndexes] = useState<Set<number>>(new Set())
   const [updatingMilestoneIndexes, setUpdatingMilestoneIndexes] = useState<Set<number>>(new Set())
   const [warrantyClaim, setWarrantyClaim] = useState<WarrantyClaimDetail | null | undefined>(undefined)
@@ -1531,6 +1534,43 @@ function BookingDetailContent() {
     }
   }
 
+  const recheckMilestonePayments = async (silent = false) => {
+    if (!bookingId) return
+    setRecheckingPayments(true)
+    try {
+      const token = getAuthToken()
+      const headers: Record<string, string> = {}
+      if (token) headers.Authorization = `Bearer ${token}`
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/${bookingId}/payments/reconcile`,
+        { method: "POST", headers, credentials: "include" }
+      )
+      const { data } = await parseResponseBody<{
+        success?: boolean
+        data?: { recorded?: number[]; reopened?: number[]; unresolved?: number[]; currentIntentSettled?: boolean }
+      }>(response)
+      if (!response.ok || !data?.success) {
+        if (!silent) toast.error(getErrorText(data, t("milestones.toasts.recheckFailed")))
+        return
+      }
+      const outcome = data.data || {}
+      if (outcome.reopened?.length) toast.info(t("milestones.toasts.recheckReopened"))
+      else if (outcome.recorded?.length || outcome.currentIntentSettled) toast.success(t("milestones.toasts.recheckRecorded"))
+      else if (!silent) {
+        if (outcome.unresolved?.length) toast.warning(t("milestones.toasts.recheckUnresolved"))
+        else toast.success(t("milestones.toasts.recheckNothing"))
+      }
+      // The response lists only this request's changes; a webhook may have
+      // recorded the payment before it, so always reload the booking.
+      await refreshBooking()
+    } catch (err) {
+      console.error("Error rechecking milestone payments:", err)
+      if (!silent) toast.error(t("milestones.toasts.recheckFailed"))
+    } finally {
+      setRecheckingPayments(false)
+    }
+  }
+
   async function refreshBooking(): Promise<boolean> {
     if (!bookingId) return false
     const reportRefreshFailure = () => {
@@ -1717,10 +1757,15 @@ function BookingDetailContent() {
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quotations/${bookingId}/milestones/${index}/payment-intent`,
         { method: "POST", headers, credentials: "include" }
       )
-      const { data } = await parseResponseBody<{ success?: boolean; error?: { message?: string }; data?: { clientSecret?: string } }>(response)
+      const { data } = await parseResponseBody<{ success?: boolean; error?: { code?: string; message?: string }; data?: { clientSecret?: string } }>(response)
 
       if (response.ok && data?.success) {
         router.push(`/bookings/${bookingId}/payment`)
+      } else if (data?.error?.code === 'PAYMENT_ALREADY_RECEIVED') {
+        // 19E round 5: the open checkout of this milestone was already paid;
+        // it is now recorded. Show it instead of a second payment form.
+        toast.success(t("milestones.toasts.recheckRecorded"))
+        await refreshBooking()
       } else {
         toast.error(getErrorText(data, t("milestones.toasts.createPaymentFailed")))
       }
@@ -2656,6 +2701,50 @@ function BookingDetailContent() {
     if (booking?.milestonePayments && plan.length !== booking.milestonePayments.length) return []
     return plan.map((entry) => entry.includesSelectedOptions === true)
   }, [details, booking?.milestonePayments])
+  // 19E round 5: a milestone marked paid whose customer charge is not
+  // recorded is shown as "verifying" (never plainly "Paid") and can be
+  // re-checked against Stripe by the customer or the professional.
+  const unrecordedPaidMilestones = useMemo<number[]>(() => {
+    const plan = details?.payments?.milestones
+    if (!plan || plan.length === 0) return []
+    if (booking?.milestonePayments && plan.length !== booking.milestonePayments.length) return []
+    return plan
+      .map((entry, index) => (entry.status === 'paid' && entry.customerChargeTotalWithVat == null ? index : -1))
+      .filter((index) => index >= 0)
+  }, [details, booking?.milestonePayments])
+  // Re-check once per booking load, silently: a charge Stripe holds but the
+  // booking missed is recorded without anyone clicking anything.
+  useEffect(() => {
+    if (!bookingId || unrecordedPaidMilestones.length === 0) return
+    if (user?.role !== 'customer' && user?.role !== 'professional') return
+    if (autoRecheckedRef.current === bookingId) return
+    autoRecheckedRef.current = bookingId
+    void recheckMilestonePayments(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingId, unrecordedPaidMilestones.length, user?.role])
+  // Point 5 round 5: the professional's counter-offer maximum comes from the
+  // backend (their share excl. the Fixtract fee; for milestones the sum of
+  // the milestones that are not completed).
+  const openCancellationRequestId = selectCancellationRequest(details?.cancellations)?.id ?? null
+  useEffect(() => {
+    if (!bookingId || user?.role !== 'professional' || !openCancellationRequestId) {
+      setMaxCounterOffer(null)
+      return
+    }
+    let cancelled = false
+    const token = getAuthToken()
+    const headers: Record<string, string> = {}
+    if (token) headers.Authorization = `Bearer ${token}`
+    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/${bookingId}/cancellation`, { headers, credentials: "include" })
+      .then((response) => parseResponseBody<{ success?: boolean; data?: { maxCounterOffer?: number } }>(response))
+      .then(({ data }) => {
+        if (cancelled) return
+        const max = Number(data?.data?.maxCounterOffer)
+        setMaxCounterOffer(Number.isFinite(max) && max > 0 ? max : null)
+      })
+      .catch(() => { if (!cancelled) setMaxCounterOffer(null) })
+    return () => { cancelled = true }
+  }, [bookingId, user?.role, openCancellationRequestId, details?.cancellations])
 
   if (loading || isLoading) {
     return (
@@ -2806,9 +2895,10 @@ function BookingDetailContent() {
               (user?.role === 'customer' || user?.role === 'professional' || user?.role === 'admin' ? user.role : null)
             }
             currency={booking.payment?.currency || booking.quote?.currency || 'EUR'}
-            // The backend caps a counter-offer at payment.amount (the booking
-            // price, also for quotation and milestone bookings); no fallback.
-            maxCounterAmount={booking.payment?.amount}
+            // Point 5 round 5: the backend states the maximum (the
+            // professional's share; for milestones the sum of the milestones
+            // that are not completed). No client-side fallback.
+            maxCounterAmount={maxCounterOffer}
             onResolved={refreshBooking}
           />
         )}
@@ -2858,7 +2948,7 @@ function BookingDetailContent() {
                       <>{t("refund.partialIssued")}</>
                     )}
                     {booking.payment.refundedAt && (
-                      <>{t("refund.onDate", { date: formatDate(booking.payment.refundedAt) })}</>
+                      <>{' '}{t("refund.onDate", { date: formatDate(booking.payment.refundedAt) })}</>
                     )}
                     .
                   </p>
@@ -3680,8 +3770,14 @@ function BookingDetailContent() {
                       // Preserve progress while unknown customer charges still load.
                       const progressAmounts = showAmounts ? displayAmounts : booking.milestonePayments!.map(milestone => milestone.amount)
                       const displayTotal = progressAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
+                      // A milestone marked paid without a recorded charge is
+                      // "verifying" (see its badge): not confirmed paid, shown
+                      // apart from the paid total and the payment progress.
                       const displayPaid = booking.milestonePayments!.reduce((sum, milestone, index) =>
-                        milestone.status === 'paid' ? sum + (progressAmounts[index] || 0) : sum
+                        milestone.status === 'paid' && !unrecordedPaidMilestones.includes(index) ? sum + (progressAmounts[index] || 0) : sum
+                      , 0)
+                      const displayVerifying = booking.milestonePayments!.reduce((sum, milestone, index) =>
+                        milestone.status === 'paid' && unrecordedPaidMilestones.includes(index) ? sum + (progressAmounts[index] || 0) : sum
                       , 0)
                       const displayCompleted = booking.milestonePayments!.reduce((sum, milestone, index) =>
                         (milestone.workStatus || 'pending') === 'completed' ? sum + (progressAmounts[index] || 0) : sum
@@ -3719,12 +3815,21 @@ function BookingDetailContent() {
                               basis: amountLabel,
                             })}</span>
                           </div>
+                          {displayVerifying > 0 && (
+                            <p className="text-right text-xs text-amber-700" data-testid="milestones-verifying-amount">
+                              {t("milestones.verifyingAmount", {
+                                amount: showAmounts ? formatQuoteMoney(displayVerifying, booking.quote?.currency || 'EUR') : '...',
+                                basis: amountLabel,
+                              })}
+                            </p>
+                          )}
                         </div>
                       )
                     })()}
                     <div className="space-y-2">
                       {booking.milestonePayments.map((ms, i) => {
                         const displayAmount = user?.role === 'customer' ? getBookingMilestoneDisplayAmount(i, ms.amount) : ms.amount
+                        const isVerifying = ms.status === 'paid' && unrecordedPaidMilestones.includes(i)
                         const isPaid = ms.status === 'paid'
                         const workStatus = ms.workStatus || 'pending'
                         const prevPaid = booking.milestonePayments!.slice(0, i).every(m => m.status === 'paid')
@@ -3799,8 +3904,11 @@ function BookingDetailContent() {
                                 }>
                                   {enumLabel("workStatus", workStatus)}
                                 </Badge>
-                                <Badge className={isPaid ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}>
-                                  {isPaid ? t("milestones.paid") : t("milestones.unpaid")}
+                                <Badge
+                                  className={isVerifying ? 'bg-amber-100 text-amber-700' : isPaid ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-700'}
+                                  title={isVerifying ? t("milestones.verifyingHint") : undefined}
+                                >
+                                  {isVerifying ? t("milestones.verifying") : isPaid ? t("milestones.paid") : t("milestones.unpaid")}
                                 </Badge>
                               </div>
                             </div>
@@ -3825,6 +3933,18 @@ function BookingDetailContent() {
                                 >
                                   {updatingMilestoneIndexes.has(i) ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CheckCheck className="h-4 w-4 mr-1" />}
                                   {t("milestones.markComplete")}
+                                </Button>
+                              )}
+                              {isVerifying && (user?.role === 'customer' || user?.role === 'professional') && (
+                                <Button
+                                  onClick={() => void recheckMilestonePayments()}
+                                  disabled={recheckingPayments}
+                                  size="sm"
+                                  variant="outline"
+                                  data-testid={`milestone-recheck-${i}`}
+                                >
+                                  {recheckingPayments ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <CreditCard className="h-4 w-4 mr-1" />}
+                                  {t("milestones.recheck")}
                                 </Button>
                               )}
                               {canPay && (

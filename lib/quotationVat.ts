@@ -197,6 +197,20 @@ export function recordedQuotationVatDetermination(
 }
 
 /**
+ * Default rate for new and unrated quotation lines: the standard rate
+ * (round 5, Final Touches Part 4 item 6). The API lists the options by
+ * ascending rate, so the first option is the reduced rate when the country
+ * has one; that made "6% reduced VAT" the default. Reverse charge and the
+ * no-country fallback have a single option, which stays the default.
+ */
+export function defaultQuotationVatOption<T extends { source?: string; reverseCharge?: boolean; isCustom?: boolean }>(
+  options: readonly T[],
+): T | undefined {
+  return options.find((option) => option.source === 'standard' && !option.reverseCharge && !option.isCustom)
+    ?? options[0]
+}
+
+/**
  * FT2-14: once the VAT options of the (new) service country are loaded, put
  * the country's default rate on every line that has no valid rate for it:
  * lines still on the "enter a rate" placeholder and preset rates of another

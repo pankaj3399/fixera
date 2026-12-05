@@ -128,7 +128,8 @@
       "paymentConfirmFailed": "Betaling bevestigen mislukt",
       "confirmPaymentFailed": "Betaling bevestigen mislukt",
       "slotUnavailable": "Het gekozen tijdslot werd geboekt voordat je betaling rond was. Je betaling is volledig terugbetaald.",
-      "backToWizardFailed": "We konden niet terug naar de boekingswizard. Probeer het opnieuw."
+      "backToWizardFailed": "We konden niet terug naar de boekingswizard. Probeer het opnieuw.",
+      "paymentProcessing": "Je vorige betaling wordt nog verwerkt. Wacht even en vernieuw deze pagina."
     },
     "preparationValue": "Voorbereiding: {duration}",
     "executionValue": "Uitvoering: {duration}",
@@ -158,7 +159,9 @@
     "backToWizard": "Terug naar de boekingswizard",
     "slotUnavailableTitle": "Dit tijdslot is niet meer beschikbaar",
     "chooseAnotherDate": "Kies een andere datum",
-    "chargeAmountNote": "Bedragen zijn omgerekend ter informatie. Je betaalt {amount} in {currency}."
+    "chargeAmountNote": "Bedragen zijn omgerekend ter informatie. Je betaalt {amount} in {currency}.",
+    "paymentReceivedTitle": "Betaling ontvangen",
+    "paymentReceivedBody": "Je betaling is gelukt. We registreren ze nu; je wordt doorgestuurd naar de bevestiging."
   },
   "paymentSuccess": {
     "paymentSuccessful": "Betaling geslaagd",
@@ -177,7 +180,8 @@
     "nextStep4": "Daarna ontvangt de vakman zijn betaling",
     "viewBooking": "Bekijk boekingsgegevens",
     "backToAllBookings": "Terug naar alle boekingen",
-    "footnote": "Je betaling is beschermd door Stripe. Je wordt pas belast als de dienst is afgerond en bevestigd."
+    "footnote": "Je betaling is beschermd door Stripe. Je wordt pas belast als de dienst is afgerond en bevestigd.",
+    "recordingNotice": "Je betaling is ontvangen. Het kan een minuut duren voordat ze bij je boeking verschijnt."
   },
   "paymentFailed": {
     "paymentFailed": "Betaling mislukt",
@@ -271,7 +275,7 @@
     "escalatedTitle": "Terugbetaling doorgestuurd naar Fixtract",
     "escalatedBody": "Fixtract bekijkt je terugbetalingsverzoek en neemt contact met je op.",
     "counterOfferTitle": "Tegenvoorstel voor terugbetaling",
-    "counterOfferBody": "De vakman biedt een terugbetaling van <strong>{amount}</strong> aan.",
+    "counterOfferBody": "De vakman biedt een terugbetaling van <strong>{amount}</strong> (incl. btw) aan.",
     "accept": "Accepteren",
     "refuseEscalate": "Weigeren en escaleren"
   },

@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { Suspense, useState, useEffect } from "react"
+import { Suspense, useState, useEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
 import { Button } from "@/components/ui/button"
@@ -24,14 +24,23 @@ function ResetPasswordContent() {
   const [isLoading, setIsLoading] = useState(false)
   const [resetSuccess, setResetSuccess] = useState(false)
   const [token, setToken] = useState("")
+  const tokenRef = useRef("")
   const router = useRouter()
   const searchParams = useSearchParams()
 
   useEffect(() => {
     const tokenParam = searchParams.get('token')
     if (tokenParam) {
+      tokenRef.current = tokenParam
       setToken(tokenParam)
-    } else {
+      // The token is a credential: drop it from the address bar and history
+      // so it is not shared through Referer headers or a copied URL.
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href)
+        url.searchParams.delete("token")
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+      }
+    } else if (!tokenRef.current) {
       toast.error(t('resetPassword.invalidLink'))
       router.push('/forgot-password')
     }

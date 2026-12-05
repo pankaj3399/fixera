@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ProjectDto } from '@/types/project';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -56,20 +56,37 @@ interface Booking {
   selectedSubprojectIndex?: number;
 }
 
+/** A booking payment the backend has recorded as paid. */
+const isRecordedPaymentStatus = (status: unknown): boolean =>
+  ['authorized', 'completed', 'partially_refunded'].includes(String(status));
+
 export default function PaymentSuccessPage() {
   const router = useRouter();
   const params = useParams();
   const bookingId = params.id as string;
+  // 19E round 5: the payment succeeded on Stripe but its confirmation could
+  // not be recorded from the page; the booking's payments are re-checked.
+  const recording = useSearchParams()?.get('recording') === '1';
   const t = useTranslations('checkout');
   const { formatMoney } = useCurrency();
 
   const [booking, setBooking] = useState<Booking | null>(null);
+  // Post-booking questions still to answer once the payment is recorded.
+  const [questionsPending, setQuestionsPending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadBookingDetails = useCallback(async () => {
     setError(null);
     try {
+      if (recording) {
+        // Best effort: records the payment from Stripe when neither the
+        // confirm call nor the webhook did yet.
+        await fetch(`${API_URL || ''}/api/bookings/${encodeURIComponent(bookingId)}/payments/reconcile`, {
+          method: 'POST',
+          credentials: 'include',
+        }).catch(() => null);
+      }
       const response = await fetch(`${API_URL || ''}/api/bookings/${encodeURIComponent(bookingId)}`, {
         credentials: 'include',
       });
@@ -89,10 +106,14 @@ export default function PaymentSuccessPage() {
         const hasQuestions =
           Array.isArray(data.booking.project?.postBookingQuestions) &&
           data.booking.project.postBookingQuestions.length > 0;
-        if (hasQuestions) {
+        // While the payment is still being recorded the customer stays here,
+        // where the recording notice is shown; the questions open from
+        // "View booking" instead. A confirmed payment goes straight to them.
+        if (hasQuestions && (!recording || isRecordedPaymentStatus(data.booking.payment?.status))) {
           router.replace(`/bookings/${bookingId}?postBookingQuestions=true`);
           return;
         }
+        setQuestionsPending(hasQuestions);
         setBooking(data.booking);
       }
     } catch (err) {
@@ -101,7 +122,7 @@ export default function PaymentSuccessPage() {
     } finally {
       setLoading(false);
     }
-  }, [bookingId, router, t]);
+  }, [bookingId, recording, router, t]);
 
   useEffect(() => {
     void loadBookingDetails();
@@ -138,6 +159,12 @@ export default function PaymentSuccessPage() {
           <p className="text-gray-600 mb-6">
             {t('paymentSuccess.body')}
           </p>
+
+          {recording && (
+            <p className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800" data-testid="payment-recording-notice">
+              {t('paymentSuccess.recordingNotice')}
+            </p>
+          )}
 
           {error && (
             <p role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -200,8 +227,12 @@ export default function PaymentSuccessPage() {
 
           <button
             type="button"
-            onClick={() => router.push(`/bookings/${bookingId}`)}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 mb-3"
+            disabled={loading}
+            // While the payment is being recorded or the booking could not be
+            // loaded, this page cannot tell whether questions are due: the
+            // booking page opens them only if there are any.
+            onClick={() => router.push(`/bookings/${bookingId}${questionsPending || error || recording ? '?postBookingQuestions=true' : ''}`)}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed mb-3"
           >
             {t('paymentSuccess.viewBooking')}
           </button>

@@ -16,6 +16,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { Loader2, RefreshCw, Search, ShieldCheck, CalendarClock, ArrowRightLeft, Undo2, FileText, FileMinus } from "lucide-react"
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  artifactLabel,
+  canGenerateCreditNote,
+  canGenerateInvoice,
+  isBookingLevelInvoice,
+} from "@/lib/admin/paymentInvoiceActions"
 
 type PaymentStatus = "pending" | "authorized" | "completed" | "failed" | "refunded" | "partially_refunded" | "expired"
 type OversightStatus = PaymentStatus | "transfer_pending" | "transfer_failed"
@@ -56,6 +62,7 @@ interface PaymentRecord {
   reverseCharge?: boolean
   platformCommission?: number
   professionalPayout?: number
+  professionalPayoutAfterRefund?: number
   extraCostAmount?: number
   extraCostNetAmount?: number
   extraCostVatAmount?: number
@@ -91,6 +98,10 @@ interface PaymentRecord {
   peppolDispatchReason?: string
   supplierPeppolDispatchStatus?: string
   supplierPeppolDispatchReason?: string
+  /** "booking" on a milestone row: the documents above are the booking's. */
+  invoiceScope?: "booking"
+  canGenerateBookingInvoice?: boolean
+  canGenerateBookingCreditNote?: boolean
   refunds?: Array<{
     amount: number
     reason?: string
@@ -255,6 +266,14 @@ export default function AdminPaymentsPage() {
       const payload = await response.json()
       if (!response.ok || !payload.success) {
         throw new Error(messageFromApiBody(payload, "Failed to capture payment"))
+      }
+      // Nothing was left to pay (a refund took the whole share): settled
+      // without a transfer, which is not a failure.
+      if (payload.data?.noTransferDue === true) {
+        toast.success(messageFromApiBody(payload, "Nothing left to transfer: the payout is recorded as settled."))
+        setCaptureDialogPayment(null)
+        fetchPayments()
+        return
       }
       const transferSucceeded = payload.data?.transferSucceeded === true
       if (!transferSucceeded) {
@@ -452,30 +471,20 @@ export default function AdminPaymentsPage() {
     )
   }
 
-  const hasInvoiceArtifact = (p: PaymentRecord) =>
-    Boolean(p.invoiceUrl || p.invoiceNumber || p.invoiceUblUrl)
-  const hasCreditNoteArtifact = (p: PaymentRecord) =>
-    Boolean(p.creditNoteUrl || p.creditNoteNumber || p.creditNoteUblUrl || p.supplierCreditNoteUrl || p.supplierCreditNoteNumber || p.supplierCreditNoteUblUrl)
   const hasArtifactLinks = (p: PaymentRecord) =>
     Boolean(p.invoiceUrl || p.invoiceUblUrl || p.creditNoteUrl || p.creditNoteUblUrl || p.supplierCreditNoteUrl || p.supplierCreditNoteUblUrl)
 
   const getTransferStatus = (p: PaymentRecord) =>
     p.transferStatus ||
     (p.stripeTransferId ? "succeeded" : p.metadata?.transferFailed ? "failed" : "pending")
+  // QA1 F2: a partially refunded payment whose remainder payout failed (or
+  // was never made) can be retried too.
   const canCapture = (p: PaymentRecord) =>
-    p.status === "authorized" || (p.status === "completed" && getTransferStatus(p) === "failed")
+    p.status === "authorized" ||
+    (p.status === "completed" && getTransferStatus(p) === "failed") ||
+    (p.status === "partially_refunded" && !p.stripeTransferId && getTransferStatus(p) !== "succeeded")
+  const isTransferRetry = (p: PaymentRecord | null) => Boolean(p) && p!.status !== "authorized"
   const canRefund = (p: PaymentRecord) => p.status === "authorized" || p.status === "completed"
-  const canGenerateInvoice = (p: PaymentRecord) =>
-    !hasInvoiceArtifact(p) && (p.status === "authorized" || p.status === "completed")
-  const hasRefundForCreditNote = (p: PaymentRecord) =>
-    p.status === "refunded" ||
-    p.status === "partially_refunded" ||
-    (p.refunds?.length ?? 0) > 0
-  const canGenerateCreditNote = (p: PaymentRecord) =>
-    hasInvoiceArtifact(p) &&
-    !hasCreditNoteArtifact(p) &&
-    hasRefundForCreditNote(p)
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white py-10 px-4">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -656,6 +665,12 @@ export default function AdminPaymentsPage() {
                             Platform fee: {payment.platformCommission?.toFixed(2) || "0.00"}
                             <br />
                             Payout: {payment.professionalPayout?.toFixed(2) || "0.00"}
+                            {payment.professionalPayoutAfterRefund != null && (
+                              <>
+                                <br />
+                                Payout after refund: {payment.professionalPayoutAfterRefund.toFixed(2)}
+                              </>
+                            )}
                           </p>
                           {(payment.extraCostAmount ?? 0) > 0 && (
                             <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-amber-700">
@@ -682,7 +697,7 @@ export default function AdminPaymentsPage() {
                               <ShieldCheck className="h-3 w-3" /> Captured & transferred
                             </p>
                           )}
-                          {payment.status === "completed" && getTransferStatus(payment) === "failed" && (
+                          {(payment.status === "completed" || payment.status === "partially_refunded") && getTransferStatus(payment) === "failed" && (
                             <p className="text-xs text-rose-600 mt-2 flex items-center gap-1">
                               <ShieldCheck className="h-3 w-3" /> Captured; transfer failed — retry available
                             </p>
@@ -722,7 +737,7 @@ export default function AdminPaymentsPage() {
                                 onClick={() => setCaptureDialogPayment(payment)}
                               >
                                 <ArrowRightLeft className="h-3 w-3 mr-1" />
-                                {payment.status === "completed" ? "Retry Payout Transfer" : "Transfer Payout"}
+                                {isTransferRetry(payment) ? "Retry Payout Transfer" : "Transfer Payout"}
                               </Button>
                             )}
                             <Button
@@ -767,7 +782,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-indigo-600 hover:underline flex items-center gap-1"
                               >
                                 <FileText className="h-3 w-3" />
-                                {payment.invoiceNumber || "Invoice"} (PDF)
+                                {artifactLabel(payment, "Invoice", payment.invoiceNumber)} (PDF)
                               </a>
                             )}
                             {payment.invoiceUblUrl && (
@@ -778,7 +793,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-indigo-600 hover:underline flex items-center gap-1"
                               >
                                 <FileText className="h-3 w-3" />
-                                UBL (Peppol{payment.peppolDispatchStatus ? `: ${payment.peppolDispatchStatus}` : ""})
+                                {isBookingLevelInvoice(payment) ? "Booking invoice " : ""}UBL (Peppol{payment.peppolDispatchStatus ? `: ${payment.peppolDispatchStatus}` : ""})
                               </a>
                             )}
                             {payment.peppolDispatchReason && (
@@ -794,7 +809,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-indigo-600 hover:underline flex items-center gap-1"
                               >
                                 <FileText className="h-3 w-3" />
-                                {payment.supplierInvoiceNumber || "Self-bill"} (PDF)
+                                {artifactLabel(payment, "Self-bill", payment.supplierInvoiceNumber)} (PDF)
                               </a>
                             )}
                             {payment.supplierInvoiceUblUrl && (
@@ -805,7 +820,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-indigo-600 hover:underline flex items-center gap-1"
                               >
                                 <FileText className="h-3 w-3" />
-                                Self-bill UBL (Peppol{payment.supplierPeppolDispatchStatus ? `: ${payment.supplierPeppolDispatchStatus}` : ""})
+                                {isBookingLevelInvoice(payment) ? "Booking self-bill" : "Self-bill"} UBL (Peppol{payment.supplierPeppolDispatchStatus ? `: ${payment.supplierPeppolDispatchStatus}` : ""})
                               </a>
                             )}
                             {payment.supplierInvoiceUrl && payment.supplierPeppolDispatchStatus && (
@@ -836,7 +851,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-orange-600 hover:underline flex items-center gap-1"
                               >
                                 <FileMinus className="h-3 w-3" />
-                                {payment.creditNoteNumber || "Credit note"} (PDF)
+                                {artifactLabel(payment, "Credit note", payment.creditNoteNumber)} (PDF)
                               </a>
                             )}
                             {payment.creditNoteUblUrl && (
@@ -847,7 +862,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-orange-600 hover:underline flex items-center gap-1"
                               >
                                 <FileMinus className="h-3 w-3" />
-                                {payment.creditNoteNumber || "Credit note"} (UBL)
+                                {artifactLabel(payment, "Credit note", payment.creditNoteNumber)} (UBL)
                               </a>
                             )}
                             {payment.supplierCreditNoteUrl && (
@@ -858,7 +873,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-orange-600 hover:underline flex items-center gap-1"
                               >
                                 <FileMinus className="h-3 w-3" />
-                                {payment.supplierCreditNoteNumber || "Supplier credit note"} (PDF)
+                                {artifactLabel(payment, "Supplier credit note", payment.supplierCreditNoteNumber)} (PDF)
                               </a>
                             )}
                             {payment.supplierCreditNoteUblUrl && (
@@ -869,7 +884,7 @@ export default function AdminPaymentsPage() {
                                 className="text-xs text-orange-600 hover:underline flex items-center gap-1"
                               >
                                 <FileMinus className="h-3 w-3" />
-                                {payment.supplierCreditNoteNumber || "Supplier credit note"} (UBL)
+                                {artifactLabel(payment, "Supplier credit note", payment.supplierCreditNoteNumber)} (UBL)
                               </a>
                             )}
                             {!canCapture(payment) && !canRefund(payment) && !canGenerateInvoice(payment) && !canGenerateCreditNote(payment) && !hasArtifactLinks(payment) && (
@@ -914,9 +929,9 @@ export default function AdminPaymentsPage() {
       <Dialog open={!!captureDialogPayment} onOpenChange={(open) => { if (!open) setCaptureDialogPayment(null) }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{captureDialogPayment?.status === "completed" ? "Retry Professional Payout" : "Transfer Professional Payout"}</DialogTitle>
+            <DialogTitle>{isTransferRetry(captureDialogPayment) ? "Retry Professional Payout" : "Transfer Professional Payout"}</DialogTitle>
             <DialogDescription>
-              {captureDialogPayment?.status === "completed"
+              {isTransferRetry(captureDialogPayment)
                 ? "The customer payment is already captured. This retries only the failed professional transfer."
                 : "The customer card payment is captured automatically. This transfers the approved payout to the professional and cannot be undone."}
             </DialogDescription>
@@ -935,8 +950,18 @@ export default function AdminPaymentsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Professional payout</span>
-                <span className="font-medium">{captureDialogPayment.professionalPayout?.toFixed(2) || "0.00"}</span>
+                <span className="font-medium">
+                  {/* A partial refund comes out of the professional's share: show the adjusted payout when recorded (0 stays 0). */}
+                  {(captureDialogPayment.status === "partially_refunded"
+                    ? captureDialogPayment.professionalPayoutAfterRefund ?? captureDialogPayment.professionalPayout
+                    : captureDialogPayment.professionalPayout)?.toFixed(2) || "0.00"}
+                </span>
               </div>
+              {captureDialogPayment.status === "partially_refunded" && (
+                <p className="text-xs text-gray-500">
+                  Partially refunded: the transfer pays the professional price minus the refund (net), plus their VAT.
+                </p>
+              )}
             </div>
           )}
           <DialogFooter>
@@ -946,7 +971,7 @@ export default function AdminPaymentsPage() {
             <Button onClick={handleCapture} disabled={isCapturing} className="bg-emerald-600 hover:bg-emerald-700">
               {isCapturing
                 ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Processing...</>
-                : captureDialogPayment?.status === "completed" ? "Retry Transfer" : "Transfer Payout"}
+                : isTransferRetry(captureDialogPayment) ? "Retry Transfer" : "Transfer Payout"}
             </Button>
           </DialogFooter>
         </DialogContent>

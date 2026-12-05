@@ -93,6 +93,7 @@ test('unknown customer charges retain booking progress without treating unknown 
   const progress = charges => fragment("const isCustomerView = user?.role === 'customer'", 'const amountLabel =', {
     user: { role: 'customer' }, booking: { milestonePayments: [{ amount: 100, status: 'paid', workStatus: 'completed' }, { amount: 100, status: 'pending' }] },
     getBookingMilestoneDisplayAmount: index => charges[index],
+    unrecordedPaidMilestones: [],
   }, '({ paymentPct, workPct, showAmounts })')
   assert.deepEqual(progress([null, null]), { paymentPct: 50, workPct: 50, showAmounts: false })
   assert.deepEqual(progress([133.1, null]), { paymentPct: 50, workPct: 50, showAmounts: false })

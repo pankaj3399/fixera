@@ -384,6 +384,13 @@ function PaymentRecordCard({
             <DetailField label={dt("fields.professionalPayout", "Professional payout")} empty={record.professionalPayout == null}>
               <MoneyText amount={record.professionalPayout} currency={currency} formatMoney={formatMoney} />
             </DetailField>
+            {/* QA1 N4: after a partial refund the transfer pays less than the
+                original payout; show the adjusted amount next to it. */}
+            {record.professionalPayoutAfterRefund != null ? (
+              <DetailField label={dt("fields.professionalPayoutAfterRefund", "Professional payout after refund")}>
+                <MoneyText amount={record.professionalPayoutAfterRefund} currency={currency} formatMoney={formatMoney} />
+              </DetailField>
+            ) : null}
             <DetailField label={dt("fields.stripeFee", "Payment provider fee (stored estimate)")} empty={record.stripeFeeAmount == null}>
               <MoneyText amount={record.stripeFeeAmount} currency={currency} formatMoney={formatMoney} />
             </DetailField>

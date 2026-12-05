@@ -29,11 +29,18 @@ import {
 import { resolveAuthoritativeQuoteVersion } from '@/lib/booking/usePinnedQuoteVersion';
 import { redeemableWalletBalance, showCheckoutWalletPanel } from '@/lib/booking/checkoutWalletPanel';
 import { milestoneDisplayAmount } from '@/lib/booking/milestoneDisplay';
+import { mergePaymentPageBooking, paymentSummaryQuoteTotals, professionalDisplayName } from '@/lib/booking/paymentSummary';
 import { recordedQuotationPricing } from '@/lib/booking/quotationPricing';
 import type { QuotationPricingLine } from '@/types/quotation';
 import { formatCalendarDate } from '@/lib/bookingDetails';
 import { vatLineLabel } from '@/lib/booking/vatLineLabel';
 import { wizardResumeHref } from '@/lib/booking/checkoutDraft';
+import {
+  isCheckoutAlreadyPaid,
+  isNoMilestoneDue,
+  PAID_CHECKOUT_REDIRECT_DELAY_MS,
+  paidCheckoutRedirect,
+} from '@/lib/booking/paidCheckoutRedirect';
 
 interface BookingPayment {
   milestoneIndex?: number;
@@ -208,6 +215,8 @@ interface ScheduleWindowPreview {
 }
 
 const MAX_PAYMENT_RETRY_ATTEMPTS = 3;
+const CONFIRM_ATTEMPTS = 3;
+const CONFIRM_RETRY_DELAY_MS = 1500;
 const PAYMENT_RETRY_DELAY_MS = 2000;
 const getScheduleSelectionKey = (
   startDate: string,
@@ -238,6 +247,9 @@ export default function BookingPaymentPage() {
   // where the page-level error is not rendered.
   const [leaveCheckoutError, setLeaveCheckoutError] = useState('');
   const [clientSecret, setClientSecret] = useState<string>('');
+  // Set once Stripe reported this checkout's payment as succeeded: from then
+  // on the payment form is never shown again on this page.
+  const [paymentCaptured, setPaymentCaptured] = useState(false);
   const [initializingPayment, setInitializingPayment] = useState(false);
   const [discountCodeInput, setDiscountCodeInput] = useState('');
   const [appliedDiscountCode, setAppliedDiscountCode] = useState<string | null>(null);
@@ -313,10 +325,12 @@ export default function BookingPaymentPage() {
     const total = Number(currentQuoteVersion?.totalAmount);
     return Number.isFinite(total) && total > 0;
   }, [currentQuoteVersion?.totalAmount]);
-  const currentQuoteTotals = useMemo(() => {
-    if (!hasUsableQuoteTotal || !currentQuoteVersion) return null;
-    return calculateQuoteVersionVatTotals(currentQuoteVersion, customerPricingReady ? customerPrice : undefined);
-  }, [currentQuoteVersion, customerPricingReady, customerPrice, hasUsableQuoteTotal]);
+  // QA4 (N3): the quote total incl. VAT recorded for the customer on the
+  // quotation version; the professional-side totalAmount is withheld.
+  const currentQuoteTotals = useMemo(
+    () => paymentSummaryQuoteTotals(currentQuoteVersion, customerPricingReady ? customerPrice : undefined),
+    [currentQuoteVersion, customerPricingReady, customerPrice],
+  );
   const milestoneGrossAmounts = useMemo(() => {
     if (!currentQuoteVersion || !booking?.milestonePayments?.length || !hasUsableQuoteTotal) return [];
     return calculateMilestoneGrossAmounts(
@@ -698,7 +712,7 @@ export default function BookingPaymentPage() {
       });
       const data = await response.json();
       if (response.ok && data?.success) {
-        const updatedBooking = data.data?.booking || booking;
+        const updatedBooking = mergePaymentPageBooking(booking, data.data?.booking) || booking;
         setBooking(updatedBooking);
         setSelectedExtraOptions(storedExtrasToIndexes(updatedBooking?.selectedExtraOptions, updatedBooking?.project?.extraOptions));
         setScheduleStep(false);
@@ -714,6 +728,17 @@ export default function BookingPaymentPage() {
       setSavingSchedule(false);
     }
   };
+
+  // QA1 N1: the "already completed, redirecting…" panel used to stay on
+  // screen forever; it now really redirects once no checkout is loading.
+  const showsAlreadyPaid = isCheckoutAlreadyPaid(booking) && !paymentCaptured;
+  useEffect(() => {
+    if (!showsAlreadyPaid || loading || initializingPayment || clientSecret) return;
+    const timer = setTimeout(() => {
+      router.replace(paidCheckoutRedirect(bookingId, booking));
+    }, PAID_CHECKOUT_REDIRECT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [showsAlreadyPaid, loading, initializingPayment, clientSecret, router, bookingId, booking]);
 
   const ensurePaymentIntent = useCallback(async (currentBookingId: string, currentBooking: Booking | null, discountCode?: string, pointsToRedeem: number = requestedPointsRef.current): Promise<{ ok: boolean; errorMessage?: string; booking?: Booking | null }> => {
     setInitializingPayment(true);
@@ -743,7 +768,7 @@ export default function BookingPaymentPage() {
       console.log('[PAYMENT PAGE] ensurePaymentIntent status:', response.status);
 
       if (response.ok && data?.success) {
-        const nextBooking = data.data?.booking || currentBooking;
+        const nextBooking = mergePaymentPageBooking(currentBooking, data.data?.booking) || currentBooking;
         if (nextBooking) {
           setBooking(nextBooking);
         }
@@ -766,6 +791,12 @@ export default function BookingPaymentPage() {
         return { ok: false, errorMessage: t('paymentPage.errors.noClientSecret'), booking: nextBooking };
       }
 
+      // QA1 N1: nothing is due (the milestone is already paid): leave the
+      // payment page instead of showing an error under "already completed".
+      if (isNoMilestoneDue(data)) {
+        router.replace(paidCheckoutRedirect(currentBookingId, currentBooking));
+        return { ok: true, booking: currentBooking };
+      }
       const message = getErrorText(
         data ?? { status: response.status },
         response.status === 404
@@ -968,18 +999,20 @@ export default function BookingPaymentPage() {
         return;
       }
 
-      if (bookingInfo?.payment?.stripeClientSecret) {
-        const paymentStatus = bookingInfo.payment.status || 'pending';
-        if (paymentStatus === 'pending') {
-          setClientSecret(bookingInfo.payment.stripeClientSecret);
-          setInitializingPayment(false);
-          trackBeginCheckout(currentBookingId, bookingInfo);
-          return;
-        }
-      }
-
-      // Try to initialize payment intent on demand
-      const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo);
+      // 19E round 5: always ask the backend for the checkout, also when the
+      // booking holds an open one. The backend first checks the open intent
+      // with Stripe: one the customer already paid is applied and the page
+      // redirects to the confirmation instead of showing the form again.
+      // The stored code and points are re-sent so an open checkout is reused.
+      const storedCode = bookingInfo?.payment?.status === 'pending'
+        ? bookingInfo.payment.discount?.codeLabel || undefined
+        : undefined;
+      const storedPoints = bookingInfo?.payment?.status === 'pending'
+        ? Math.floor(Number(bookingInfo.payment.discount?.pointsRedeemed) || 0)
+        : 0;
+      if (storedPoints > 0 && requestedPointsRef.current === 0) requestedPointsRef.current = storedPoints;
+      const intentResult = await ensurePaymentIntent(currentBookingId, bookingInfo, storedCode);
+      if (!intentResult.ok && storedCode && intentResult.errorMessage) setError(intentResult.errorMessage);
       // Points from ?points=N are reserved with this intent: re-read the wallet,
       // as after applying or removing points (it may have loaded before).
       if (requestedPointsRef.current > 0) setPointsReloadKey((key) => key + 1);
@@ -1024,56 +1057,64 @@ export default function BookingPaymentPage() {
       return;
     }
 
+    // 19E round 5: Stripe reported the payment as succeeded, so the money is
+    // taken. Whatever the confirm call answers, the customer never sees the
+    // payment form again (it used to reappear, empty, whenever the confirm
+    // call failed, and a second payment was possible). A failed confirm is
+    // retried; the webhook and the booking's payment reconciliation record
+    // the payment in any case.
+    // Not the initial-loading screen: it would hide the "payment received"
+    // panel for the whole confirmation. confirming + paymentCaptured keep the
+    // form hidden and block a second submission until navigation.
+    setConfirming(true);
+    setPaymentCaptured(true);
+    setClientSecret('');
+    let confirmed = false;
     try {
-      setConfirming(true);
-      setLoading(true);
-
-      // Confirm payment on backend
-      const response = await fetch(`${API_URL}/api/stripe/payment/confirm`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          bookingId,
-          paymentIntentId,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        if (booking) {
-          trackEvent('payment_authorized', {
-            booking_id: bookingId,
-            transaction_id: booking.bookingNumber || bookingId,
-            value: booking.payment?.totalWithVat ?? booking.payment?.netAmount ?? booking.quote?.amount ?? 0,
-            currency: (booking.payment?.currency || booking.quote?.currency || 'EUR').toUpperCase(),
+      for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS && !confirmed; attempt += 1) {
+        try {
+          const response = await fetch(`${API_URL}/api/stripe/payment/confirm`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+              bookingId,
+              paymentIntentId,
+            }),
           });
+          const data = await response.json().catch(() => null);
+          if (data?.success) {
+            confirmed = true;
+            break;
+          }
+          if (data?.error?.code === 'SLOT_UNAVAILABLE') {
+            // FT2-4B: the slot was taken while paying; the payment was
+            // refunded and no booking exists. Back to the wizard to rebook.
+            setPaymentCaptured(false);
+            setSlotUnavailable(true);
+            setError(getErrorText(data, t('paymentPage.errors.slotUnavailable')));
+            setLoading(false);
+            return;
+          }
+          if (data?.error?.code === 'payment_intent_unexpected_state') break;
+        } catch (err) {
+          console.error('Error confirming payment:', err);
         }
-        // Redirect to success page
-        router.push(`/bookings/${bookingId}/payment/success`);
-      } else {
-        if (data.error?.code === 'SLOT_UNAVAILABLE') {
-          // FT2-4B: the slot was taken while paying; the payment was
-          // refunded and no booking exists. Back to the wizard to rebook.
-          setSlotUnavailable(true);
-          setClientSecret('');
-          setError(getErrorText(data, t('paymentPage.errors.slotUnavailable')));
-          setLoading(false);
-        } else if (data.error?.code === 'payment_intent_unexpected_state') {
-          router.push(`/bookings/${bookingId}/payment/success`);
-        } else {
-          setError(getErrorText(data, t('paymentPage.errors.paymentConfirmFailed')));
-          setLoading(false);
+        if (attempt < CONFIRM_ATTEMPTS) {
+          await new Promise((resolve) => setTimeout(resolve, CONFIRM_RETRY_DELAY_MS * attempt));
         }
       }
-
-    } catch (err) {
-      console.error('Error confirming payment:', err);
-      setError(getErrorText(err, t('paymentPage.errors.confirmPaymentFailed')));
-      setLoading(false);
+      if (booking) {
+        trackEvent('payment_authorized', {
+          booking_id: bookingId,
+          transaction_id: booking.bookingNumber || bookingId,
+          value: booking.payment?.totalWithVat ?? booking.payment?.netAmount ?? booking.quote?.amount ?? 0,
+          currency: (booking.payment?.currency || booking.quote?.currency || 'EUR').toUpperCase(),
+        });
+      }
+      router.push(`/bookings/${bookingId}/payment/success${confirmed ? '' : '?recording=1'}`);
     } finally {
       setConfirming(false);
     }
@@ -1254,6 +1295,35 @@ export default function BookingPaymentPage() {
     );
   }
 
+  // QA4 (N3): the quote lines of the Booking Summary, shared by the schedule
+  // step and the payment form so every milestone shows the same summary. A
+  // quotation shows its recorded total incl. VAT; a booking without a known
+  // amount shows no amount line rather than "€0.00".
+  const summaryPackageTotal = Number(booking?.checkoutSnapshot?.customerPackageTotal);
+  const summaryAmount = currentQuoteTotals?.total
+    ?? (Number.isFinite(summaryPackageTotal) && summaryPackageTotal > 0 ? customerPrice(summaryPackageTotal) : null);
+  const summaryCurrency = booking?.quote?.currency?.toUpperCase() || 'EUR';
+  const renderQuoteSummaryRows = () => (
+    <>
+      {summaryAmount != null && (
+        <div className="flex justify-between">
+          <span className="text-gray-600">
+            {currentQuoteTotals ? t('paymentPage.quoteTotalInclVat') : t('paymentPage.quoteAmount')}
+          </span>
+          <span className="font-medium text-gray-900">
+            {customerPricingReady ? formatDisplayMoney(summaryAmount, summaryCurrency) : '...'}
+          </span>
+        </div>
+      )}
+      {currentQuoteTotals && customerPricingReady && currentQuoteTotals.vatAmount > 0 && (
+        <div className="flex justify-between text-sm">
+          <span className="text-gray-500">{t('paymentPage.vatIncluded')}</span>
+          <span className="text-gray-700">{formatDisplayMoney(currentQuoteTotals.vatAmount, summaryCurrency)}</span>
+        </div>
+      )}
+    </>
+  );
+
   if (scheduleStep) {
     const requiresProjectSchedule = Boolean(booking?.project?._id);
     const tomorrow = new Date();
@@ -1311,30 +1381,10 @@ export default function BookingPaymentPage() {
                 <div className="flex justify-between">
                   <span className="text-gray-600">{t('paymentPage.professionalLabel')}</span>
                   <span className="font-medium text-gray-900">
-                    {booking?.professional?.username || t('paymentPage.notAvailable')}
+                    {professionalDisplayName(booking?.professional) || t('paymentPage.notAvailable')}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">
-                    {currentQuoteTotals ? t('paymentPage.quoteTotalInclVat') : t('paymentPage.quoteAmount')}
-                  </span>
-                  <span className="font-medium text-gray-900">
-                    {customerPricingReady
-                      ? formatDisplayMoney(
-                          currentQuoteTotals?.total ?? customerPrice(booking?.checkoutSnapshot?.customerPackageTotal ?? Number.NaN),
-                          booking?.quote?.currency?.toUpperCase() || 'EUR'
-                        )
-                      : '...'}
-                  </span>
-                </div>
-                {currentQuoteTotals && customerPricingReady && currentQuoteTotals.vatAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">{t('paymentPage.vatIncluded')}</span>
-                    <span className="text-gray-700">
-                      {formatDisplayMoney(currentQuoteTotals.vatAmount, booking?.quote?.currency?.toUpperCase() || 'EUR')}
-                    </span>
-                  </div>
-                )}
+                {renderQuoteSummaryRows()}
                 {booking?.milestonePayments && booking.milestonePayments.length > 0 && (
                   <div className="mt-3 pt-3 border-t">
                     <p className="text-sm font-medium text-gray-700 mb-2">
@@ -1794,7 +1844,7 @@ export default function BookingPaymentPage() {
               {leaveCheckoutError}
             </p>
           )}
-          {!checkoutInfo && ['quote_accepted', 'payment_pending'].includes(booking?.status || '') &&
+          {!checkoutInfo && !paymentCaptured && !confirming && ['quote_accepted', 'payment_pending'].includes(booking?.status || '') &&
             !booking?.milestonePayments?.some(milestone => milestone.status === 'paid') && (
             <button
               type="button"
@@ -1841,9 +1891,10 @@ export default function BookingPaymentPage() {
               <div className="flex justify-between">
                 <span className="text-gray-600">{t('paymentPage.professionalLabel')}</span>
                 <span className="font-medium text-gray-900">
-                  {booking?.professional?.username || t('paymentPage.notAvailable')}
+                  {professionalDisplayName(booking?.professional) || t('paymentPage.notAvailable')}
                 </span>
               </div>
+              {isQuotationBooking && renderQuoteSummaryRows()}
               {booking?.scheduledStartDate && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">{t('paymentPage.startDateLabel')}</span>
@@ -2147,6 +2198,14 @@ export default function BookingPaymentPage() {
           <div className="px-6 py-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('paymentPage.enterPaymentDetails')}</h2>
 
+            {/* Page-level errors are shown next to the form too (they used to
+                be hidden while the form was displayed). */}
+            {error && clientSecret && !paymentCaptured && (
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg p-3">
+                <p className="text-sm text-red-600">{error}</p>
+              </div>
+            )}
+
             {/* Check if payment is already completed - don't show form */}
             {booking?.payment?.status === 'authorized' || booking?.payment?.status === 'completed' ? (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4">
@@ -2157,6 +2216,11 @@ export default function BookingPaymentPage() {
                   <p className="text-green-700 text-sm font-medium">{t('paymentPage.paymentAlreadyCompleted')}</p>
                 </div>
                 <p className="text-xs text-green-600 mt-2">{t('paymentPage.redirectingToConfirmation')}</p>
+              </div>
+            ) : paymentCaptured ? (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4" data-testid="payment-received">
+                <p className="text-green-700 text-sm font-medium">{t('paymentPage.paymentReceivedTitle')}</p>
+                <p className="text-xs text-green-600 mt-2">{t('paymentPage.paymentReceivedBody')}</p>
               </div>
             ) : clientSecret ? (
               <StripeProvider>
