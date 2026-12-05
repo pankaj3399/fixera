@@ -48,6 +48,7 @@ import { resolveRecordCurrency } from "@/lib/currency/convert"
 import { buildPostBookingAnswerPayload, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
 import { resolveQuoteVersionView, usePinnedQuoteVersion } from "@/lib/booking/usePinnedQuoteVersion"
 import { milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
+import { milestoneBadge, milestoneProgress, unrecordedPaidMilestoneIndexes } from "@/lib/booking/milestoneVerification"
 import VatDeterminationPanel from "@/components/quotation/VatDeterminationPanel"
 import { recordedQuotationVatDetermination } from "@/lib/quotationVat"
 import { recordedQuotationPricing } from "@/lib/booking/quotationPricing"
@@ -2704,14 +2705,10 @@ function BookingDetailContent() {
   // 19E round 5: a milestone marked paid whose customer charge is not
   // recorded is shown as "verifying" (never plainly "Paid") and can be
   // re-checked against Stripe by the customer or the professional.
-  const unrecordedPaidMilestones = useMemo<number[]>(() => {
-    const plan = details?.payments?.milestones
-    if (!plan || plan.length === 0) return []
-    if (booking?.milestonePayments && plan.length !== booking.milestonePayments.length) return []
-    return plan
-      .map((entry, index) => (entry.status === 'paid' && entry.customerChargeTotalWithVat == null ? index : -1))
-      .filter((index) => index >= 0)
-  }, [details, booking?.milestonePayments])
+  const unrecordedPaidMilestones = useMemo<number[]>(
+    () => unrecordedPaidMilestoneIndexes(details?.payments?.milestones, booking?.milestonePayments),
+    [details, booking?.milestonePayments]
+  )
   // Re-check once per booking load, silently: a charge Stripe holds but the
   // booking missed is recorded without anyone clicking anything.
   useEffect(() => {
@@ -3766,24 +3763,17 @@ function BookingDetailContent() {
                           ? getBookingMilestoneDisplayAmount(index, milestone.amount)
                           : milestone.amount
                       )
-                      const showAmounts = displayAmounts.every((amount) => amount != null)
-                      // Preserve progress while unknown customer charges still load.
-                      const progressAmounts = showAmounts ? displayAmounts : booking.milestonePayments!.map(milestone => milestone.amount)
-                      const displayTotal = progressAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
                       // A milestone marked paid without a recorded charge is
                       // "verifying" (see its badge): not confirmed paid, shown
                       // apart from the paid total and the payment progress.
-                      const displayPaid = booking.milestonePayments!.reduce((sum, milestone, index) =>
-                        milestone.status === 'paid' && !unrecordedPaidMilestones.includes(index) ? sum + (progressAmounts[index] || 0) : sum
-                      , 0)
-                      const displayVerifying = booking.milestonePayments!.reduce((sum, milestone, index) =>
-                        milestone.status === 'paid' && unrecordedPaidMilestones.includes(index) ? sum + (progressAmounts[index] || 0) : sum
-                      , 0)
-                      const displayCompleted = booking.milestonePayments!.reduce((sum, milestone, index) =>
-                        (milestone.workStatus || 'pending') === 'completed' ? sum + (progressAmounts[index] || 0) : sum
-                      , 0)
-                      const paymentPct = displayTotal > 0 ? Math.round((displayPaid / displayTotal) * 100) : 0
-                      const workPct = displayTotal > 0 ? Math.round((displayCompleted / displayTotal) * 100) : 0
+                      const {
+                        showAmounts,
+                        paid: displayPaid,
+                        verifying: displayVerifying,
+                        completed: displayCompleted,
+                        paymentPct,
+                        workPct,
+                      } = milestoneProgress({ milestones: booking.milestonePayments!, displayAmounts, unrecorded: unrecordedPaidMilestones })
                       const amountLabel = isCustomerView ? t("milestones.basisInclVat") : t("milestones.basisNet")
                       return (
                         <div className="mb-4 space-y-3">
@@ -3829,7 +3819,8 @@ function BookingDetailContent() {
                     <div className="space-y-2">
                       {booking.milestonePayments.map((ms, i) => {
                         const displayAmount = user?.role === 'customer' ? getBookingMilestoneDisplayAmount(i, ms.amount) : ms.amount
-                        const isVerifying = ms.status === 'paid' && unrecordedPaidMilestones.includes(i)
+                        const badge = milestoneBadge(ms.status, i, unrecordedPaidMilestones)
+                        const isVerifying = badge === 'verifying'
                         const isPaid = ms.status === 'paid'
                         const workStatus = ms.workStatus || 'pending'
                         const prevPaid = booking.milestonePayments!.slice(0, i).every(m => m.status === 'paid')

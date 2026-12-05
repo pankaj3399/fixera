@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDto } from '@/types/project';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { trackCompleteBooking } from '@/lib/analytics';
+import { opensQuestionsAtOnce, viewBookingHref } from '@/lib/booking/paymentSuccess';
 
 const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 if (!API_URL && process.env.NODE_ENV !== 'production') {
@@ -55,10 +56,6 @@ interface Booking {
   };
   selectedSubprojectIndex?: number;
 }
-
-/** A booking payment the backend has recorded as paid. */
-const isRecordedPaymentStatus = (status: unknown): boolean =>
-  ['authorized', 'completed', 'partially_refunded'].includes(String(status));
 
 export default function PaymentSuccessPage() {
   const router = useRouter();
@@ -109,7 +106,7 @@ export default function PaymentSuccessPage() {
         // While the payment is still being recorded the customer stays here,
         // where the recording notice is shown; the questions open from
         // "View booking" instead. A confirmed payment goes straight to them.
-        if (hasQuestions && (!recording || isRecordedPaymentStatus(data.booking.payment?.status))) {
+        if (opensQuestionsAtOnce({ hasQuestions, recording, paymentStatus: data.booking.payment?.status })) {
           router.replace(`/bookings/${bookingId}?postBookingQuestions=true`);
           return;
         }
@@ -231,7 +228,7 @@ export default function PaymentSuccessPage() {
             // While the payment is being recorded or the booking could not be
             // loaded, this page cannot tell whether questions are due: the
             // booking page opens them only if there are any.
-            onClick={() => router.push(`/bookings/${bookingId}${questionsPending || error || recording ? '?postBookingQuestions=true' : ''}`)}
+            onClick={() => router.push(viewBookingHref(bookingId, { questionsPending, error: Boolean(error), recording }))}
             className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed mb-3"
           >
             {t('paymentSuccess.viewBooking')}

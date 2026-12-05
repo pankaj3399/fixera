@@ -28,6 +28,7 @@ import {
 } from '@/lib/vatPricing';
 import { resolveAuthoritativeQuoteVersion } from '@/lib/booking/usePinnedQuoteVersion';
 import { redeemableWalletBalance, showCheckoutWalletPanel } from '@/lib/booking/checkoutWalletPanel';
+import { canReturnToSchedule, confirmCapturedPayment, paymentPanel, paymentSuccessHref, showPaymentFormError } from '@/lib/booking/paymentConfirm';
 import { milestoneDisplayAmount } from '@/lib/booking/milestoneDisplay';
 import { mergePaymentPageBooking, paymentSummaryQuoteTotals, professionalDisplayName } from '@/lib/booking/paymentSummary';
 import { recordedQuotationPricing } from '@/lib/booking/quotationPricing';
@@ -215,8 +216,6 @@ interface ScheduleWindowPreview {
 }
 
 const MAX_PAYMENT_RETRY_ATTEMPTS = 3;
-const CONFIRM_ATTEMPTS = 3;
-const CONFIRM_RETRY_DELAY_MS = 1500;
 const PAYMENT_RETRY_DELAY_MS = 2000;
 const getScheduleSelectionKey = (
   startDate: string,
@@ -1069,42 +1068,22 @@ export default function BookingPaymentPage() {
     setConfirming(true);
     setPaymentCaptured(true);
     setClientSecret('');
-    let confirmed = false;
     try {
-      for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS && !confirmed; attempt += 1) {
-        try {
-          const response = await fetch(`${API_URL}/api/stripe/payment/confirm`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            credentials: 'include',
-            body: JSON.stringify({
-              bookingId,
-              paymentIntentId,
-            }),
-          });
-          const data = await response.json().catch(() => null);
-          if (data?.success) {
-            confirmed = true;
-            break;
-          }
-          if (data?.error?.code === 'SLOT_UNAVAILABLE') {
-            // FT2-4B: the slot was taken while paying; the payment was
-            // refunded and no booking exists. Back to the wizard to rebook.
-            setPaymentCaptured(false);
-            setSlotUnavailable(true);
-            setError(getErrorText(data, t('paymentPage.errors.slotUnavailable')));
-            setLoading(false);
-            return;
-          }
-          if (data?.error?.code === 'payment_intent_unexpected_state') break;
-        } catch (err) {
-          console.error('Error confirming payment:', err);
-        }
-        if (attempt < CONFIRM_ATTEMPTS) {
-          await new Promise((resolve) => setTimeout(resolve, CONFIRM_RETRY_DELAY_MS * attempt));
-        }
+      const outcome = await confirmCapturedPayment({
+        apiUrl: API_URL,
+        bookingId,
+        paymentIntentId,
+        fetch,
+        onError: (err) => console.error('Error confirming payment:', err),
+      });
+      if (outcome.kind === 'slot_unavailable') {
+        // FT2-4B: the slot was taken while paying; the payment was
+        // refunded and no booking exists. Back to the wizard to rebook.
+        setPaymentCaptured(false);
+        setSlotUnavailable(true);
+        setError(getErrorText(outcome.data, t('paymentPage.errors.slotUnavailable')));
+        setLoading(false);
+        return;
       }
       if (booking) {
         trackEvent('payment_authorized', {
@@ -1114,7 +1093,7 @@ export default function BookingPaymentPage() {
           currency: (booking.payment?.currency || booking.quote?.currency || 'EUR').toUpperCase(),
         });
       }
-      router.push(`/bookings/${bookingId}/payment/success${confirmed ? '' : '?recording=1'}`);
+      router.push(paymentSuccessHref(bookingId, outcome.kind));
     } finally {
       setConfirming(false);
     }
@@ -1276,6 +1255,8 @@ export default function BookingPaymentPage() {
       </div>
     );
   }
+
+  const panel = paymentPanel({ paymentStatus: booking?.payment?.status, paymentCaptured, clientSecret });
 
   if (slotUnavailable) {
     return (
@@ -1844,8 +1825,13 @@ export default function BookingPaymentPage() {
               {leaveCheckoutError}
             </p>
           )}
-          {!checkoutInfo && !paymentCaptured && !confirming && ['quote_accepted', 'payment_pending'].includes(booking?.status || '') &&
-            !booking?.milestonePayments?.some(milestone => milestone.status === 'paid') && (
+          {canReturnToSchedule({
+            isCheckout: Boolean(checkoutInfo),
+            paymentCaptured,
+            confirming,
+            bookingStatus: booking?.status,
+            milestonePayments: booking?.milestonePayments,
+          }) && (
             <button
               type="button"
               onClick={() => {
@@ -2200,14 +2186,14 @@ export default function BookingPaymentPage() {
 
             {/* Page-level errors are shown next to the form too (they used to
                 be hidden while the form was displayed). */}
-            {error && clientSecret && !paymentCaptured && (
+            {showPaymentFormError({ error, clientSecret, paymentCaptured }) && (
               <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-lg p-3">
                 <p className="text-sm text-red-600">{error}</p>
               </div>
             )}
 
             {/* Check if payment is already completed - don't show form */}
-            {booking?.payment?.status === 'authorized' || booking?.payment?.status === 'completed' ? (
+            {panel === 'already_paid' ? (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                 <div className="flex items-center">
                   <svg className="h-5 w-5 text-green-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2217,12 +2203,12 @@ export default function BookingPaymentPage() {
                 </div>
                 <p className="text-xs text-green-600 mt-2">{t('paymentPage.redirectingToConfirmation')}</p>
               </div>
-            ) : paymentCaptured ? (
+            ) : panel === 'received' ? (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4" data-testid="payment-received">
                 <p className="text-green-700 text-sm font-medium">{t('paymentPage.paymentReceivedTitle')}</p>
                 <p className="text-xs text-green-600 mt-2">{t('paymentPage.paymentReceivedBody')}</p>
               </div>
-            ) : clientSecret ? (
+            ) : panel === 'form' ? (
               <StripeProvider>
                 <PaymentForm
                   clientSecret={clientSecret}
