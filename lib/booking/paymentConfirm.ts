@@ -35,9 +35,12 @@ export async function confirmCapturedPayment(args: {
   const attempts = args.attempts ?? CONFIRM_ATTEMPTS;
   const retryDelayMs = args.retryDelayMs ?? CONFIRM_RETRY_DELAY_MS;
   const sleep = args.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  // Called unbound: browsers throw "Illegal invocation" when window.fetch
+  // runs with `this` set to another object, as in `args.fetch(...)`.
+  const fetchConfirm = args.fetch;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      const response = await args.fetch(`${args.apiUrl}/api/stripe/payment/confirm`, {
+      const response = await fetchConfirm(`${args.apiUrl}/api/stripe/payment/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

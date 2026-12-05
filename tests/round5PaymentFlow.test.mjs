@@ -166,6 +166,23 @@ const checks = {
   },
 }
 
+test('19E: confirm calls fetch unbound, as the browser requires', async () => {
+  // Like window.fetch in a browser: any `this` other than undefined or the
+  // global object throws "Illegal invocation".
+  let calls = 0
+  const browserLikeFetch = function (url, init) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation")
+    calls += 1
+    return Promise.resolve({ json: async () => ({ success: true }) })
+  }
+  const outcome = await confirmCapturedPayment({
+    apiUrl: 'http://api', bookingId: 'b1', paymentIntentId: 'pi_paid', fetch: browserLikeFetch,
+    sleep: async () => {},
+  })
+  assert.deepEqual(outcome, { kind: 'confirmed' })
+  assert.equal(calls, 1)
+})
+
 test('19E: a confirmed payment goes to the confirmation page', () => checks.confirmedGoesToSuccess(real))
 test('19E: a failing confirm call is retried, then goes to ?recording=1', () => checks.failedConfirmRetriesAndRedirectsToRecording(real))
 test('19E: a confirm that succeeds on retry goes to the plain confirmation', () => checks.confirmSucceedsOnRetry(real))
