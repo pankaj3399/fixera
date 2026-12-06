@@ -167,6 +167,8 @@ export interface SupportCapabilities {
   channels?: { tickets?: boolean; meetings?: boolean; chat?: boolean };
   canCreateTicket: boolean;
   canPlanMeeting: boolean;
+  /** Customers only: true when they still own meetings from a professional past. */
+  hasMeetingHistory?: boolean;
   canUseSupportChat: boolean;
   supportChatEnabled: boolean;
   /** Legacy flag: true now that manual-link booking is enabled. */

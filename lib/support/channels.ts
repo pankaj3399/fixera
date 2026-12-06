@@ -15,17 +15,20 @@ export interface SupportChannelCapabilities {
   canUseSupportChat?: boolean;
   /** New manual-link contract: booking is available before a link exists. */
   meetingBookingAvailable?: boolean;
+  /** Customer who owns meetings from when they were a professional. */
+  hasMeetingHistory?: boolean;
 }
 
 /**
  * Effective tab visibility. The server remains authoritative; this only
  * mirrors its documented rules and fails closed for chat/meetings.
  *
- * Meeting history is owner data: a former professional whose account is now a
- * customer must still be able to find, join and cancel existing meetings. Only
- * creating a new meeting and support chat remain professional capabilities.
- * When capabilities are unavailable, a customer sees tickets + owned meeting
- * history and a professional sees tickets + meetings; chat stays hidden.
+ * Customers have no meeting tab (round 5, S-1). The one exception is a former
+ * professional whose account is now a customer and who still owns meetings:
+ * the server reports `hasMeetingHistory` so they can still find, join and
+ * cancel them. Creating a meeting and support chat stay professional-only.
+ * When capabilities are unavailable, a customer sees tickets only and a
+ * professional sees tickets + meetings; chat stays hidden.
  */
 export function resolveSupportChannels(
   role: SupportRole,
@@ -39,7 +42,7 @@ export function resolveSupportChannels(
   if (!capabilities) {
     return {
       ticket: true,
-      meeting: true,
+      meeting: professional,
       meetingCreation: professional,
       chat: false,
     };
@@ -47,7 +50,7 @@ export function resolveSupportChannels(
 
   return {
     ticket: capabilities.canCreateTicket !== false,
-    meeting: true,
+    meeting: professional || capabilities.hasMeetingHistory === true,
     meetingCreation:
       professional &&
       capabilities.canPlanMeeting === true &&

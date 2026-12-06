@@ -27,6 +27,7 @@ test('booking plan prefers settled charges only for paid milestones, including z
 })
 
 import { milestoneDisplayAmount } from '../lib/booking/milestoneDisplay.ts'
+import { milestoneProgress } from '../lib/booking/milestoneVerification.ts'
 test('tracker shows recorded charges without live pricing and never calculates prematurely', () => {
   const resolve = (ready, recorded, preview = [999]) => fragment('const getBookingMilestoneDisplayAmount =', 'const milestoneIncludesOptions =', {
     milestoneDisplayAmount, recordedMilestoneCharges: recorded, bookingMilestoneGrossAmounts: preview,
@@ -90,13 +91,15 @@ test('proposal decline enforces the trimmed 3–1000-character range before send
 })
 
 test('unknown customer charges retain booking progress without treating unknown milestones as zero', () => {
-  const progress = charges => fragment("const isCustomerView = user?.role === 'customer'", 'const amountLabel =', {
-    user: { role: 'customer' }, booking: { milestonePayments: [{ amount: 100, status: 'paid', workStatus: 'completed' }, { amount: 100, status: 'pending' }] },
-    getBookingMilestoneDisplayAmount: index => charges[index],
-  }, '({ paymentPct, workPct, showAmounts })')
+  const milestones = [{ amount: 100, status: 'paid', workStatus: 'completed' }, { amount: 100, status: 'pending' }]
+  const progress = (displayAmounts) => {
+    const { paymentPct, workPct, showAmounts } = milestoneProgress({ milestones, displayAmounts, unrecorded: [] })
+    return { paymentPct, workPct, showAmounts }
+  }
   assert.deepEqual(progress([null, null]), { paymentPct: 50, workPct: 50, showAmounts: false })
   assert.deepEqual(progress([133.1, null]), { paymentPct: 50, workPct: 50, showAmounts: false })
   assert.deepEqual(progress([133.1, 133.1]), { paymentPct: 50, workPct: 50, showAmounts: true })
+  assert.match(source, /milestoneProgress\(\{ milestones: booking\.milestonePayments!, displayAmounts, unrecorded: unrecordedPaidMilestones \}\)/)
 })
 
 test('completion subtotal preserves customer amounts without printing the platform percentage in EN/NL/FR', () => {

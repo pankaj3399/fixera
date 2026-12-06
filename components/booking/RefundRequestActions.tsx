@@ -103,7 +103,11 @@ export default function RefundRequestActions({
           placeholder={t('refundRequests.counterPlaceholder', { amount: formatMoney(ceiling, displayCurrency) })}
           value={counterAmount}
           onChange={(e) => setCounterAmount(e.target.value)}
+          aria-describedby={`counter-hint-${bookingId}`}
         />
+        <p id={`counter-hint-${bookingId}`} className="text-xs text-gray-500">
+          {t('refundRequests.counterHint')}
+        </p>
         <Textarea
           placeholder={t('refundRequests.notePlaceholder')}
           value={note}

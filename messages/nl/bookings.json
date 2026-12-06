@@ -371,6 +371,7 @@
     "paymentProgress": "Voortgang betaling",
     "completedAmount": "{amount} afgerond ({basis})",
     "paidAmount": "{amount} betaald ({basis})",
+    "verifyingAmount": "{amount} wordt geverifieerd ({basis})",
     "basisInclVat": "incl. btw",
     "basisNet": "netto",
     "due": {
@@ -392,11 +393,19 @@
       "createPaymentFailed": "Betaling aanmaken is mislukt",
       "initiatePaymentFailed": "Betaling starten is mislukt. Probeer het opnieuw.",
       "updateFailed": "Mijlpaal bijwerken is mislukt.",
-      "updateFailedRetry": "Mijlpaal bijwerken is mislukt. Probeer het opnieuw."
+      "updateFailedRetry": "Mijlpaal bijwerken is mislukt. Probeer het opnieuw.",
+      "recheckRecorded": "Betaling gevonden en geregistreerd.",
+      "recheckReopened": "Er is geen betaling gevonden voor deze mijlpaal. Je kunt ze nu betalen.",
+      "recheckUnresolved": "De betaling kon nog niet worden geverifieerd. Ons team is op de hoogte gebracht.",
+      "recheckFailed": "De betaling kon niet opnieuw worden gecontroleerd. Probeer het opnieuw.",
+      "recheckNothing": "Alle mijlpaalbetalingen zijn geregistreerd."
     },
     "currentPreviewNote": "Huidig afrekenoverzicht. Vastgelegde grootboekbedragen staan in het tabblad Betalingen.",
     "optionsIncluded": "Inclusief geselecteerde opties",
-    "optionsFirstNote": "Geselecteerde opties worden volledig bij de eerste mijlpaal in rekening gebracht, niet verdeeld over mijlpalen."
+    "optionsFirstNote": "Geselecteerde opties worden volledig bij de eerste mijlpaal in rekening gebracht, niet verdeeld over mijlpalen.",
+    "verifying": "Betaling wordt geverifieerd",
+    "verifyingHint": "De betaling van deze mijlpaal wordt geverifieerd.",
+    "recheck": "Betaling opnieuw controleren"
   },
   "work": {
     "readyToStartTitle": "Klaar om te starten",
@@ -641,7 +650,7 @@
   "cancellation": {
     "title": "Annuleringsdetails",
     "date": "Annuleringsdatum",
-    "refundAmount": "Terugbetalingsbedrag",
+    "refundAmount": "Terugbetalingsbedrag (incl. btw)",
     "reason": "Reden"
   },
   "reschedule": {
@@ -812,6 +821,7 @@
       "charge": "In rekening gebracht (incl. BTW)",
       "platformCommission": "Platformcommissie",
       "professionalPayout": "Uitbetaling professional",
+      "professionalPayoutAfterRefund": "Uitbetaling professional na terugbetaling",
       "stripeFee": "Betaalproviderkosten (vastgelegde schatting)",
       "originalAmount": "Oorspronkelijk bedrag",
       "loyaltyDiscount": "Loyaliteitskorting",
@@ -1050,9 +1060,9 @@
       "cancellationDescription": "Elk vastgelegd annuleringsverzoek en de bijbehorende afhandelingsvelden.",
       "requestedAt": "Aangevraagd",
       "resolvedAt": "Afgehandeld",
-      "refundAmount": "Terugbetalingsbedrag",
+      "refundAmount": "Terugbetalingsbedrag (incl. btw)",
       "denyReason": "Afwijzingsreden",
-      "counterOffer": "Tegenbod",
+      "counterOffer": "Tegenbod (incl. btw)",
       "evidence": "Bewijs",
       "invoicesTitle": "Facturen & creditnota's",
       "invoicesDescription": "Alleen de factuurzijde van jouw rol wordt getoond.",
@@ -1380,9 +1390,9 @@
     "category": "Categorie",
     "reason": "Reden",
     "professionalNote": "Opmerking professional: {note}",
-    "counterOffer": "Tegenbod",
+    "counterOffer": "Tegenbod (incl. btw)",
     "responseDeadline": "Reageer vóór {date}",
-    "refundAmount": "Terugbetalingsbedrag",
+    "refundAmount": "Terugbetalingsbedrag (incl. btw)",
     "denyReason": "Reden voor afwijzing",
     "status": {
       "pending": "In afwachting",

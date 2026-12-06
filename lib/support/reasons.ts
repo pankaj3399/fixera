@@ -39,6 +39,25 @@ const REASON_BY_LABEL = new Map<string, SupportReason>(
   SUPPORT_REASONS.map((reason) => [reason.label.toLowerCase(), reason]),
 );
 
+/**
+ * Reasons that only apply to professionals (they create projects, have
+ * customers and manage availability / service areas). Hidden from customers;
+ * the API also rejects them on customer tickets.
+ */
+export const PROFESSIONAL_ONLY_SUPPORT_REASON_IDS: readonly SupportReasonId[] = [
+  "project_creation",
+  "customer",
+  "availability_service_area",
+];
+
+export function isSupportReasonAvailableForRole(
+  id: string,
+  role: string | null | undefined,
+): boolean {
+  if (role === "professional") return true;
+  return !(PROFESSIONAL_ONLY_SUPPORT_REASON_IDS as readonly string[]).includes(id);
+}
+
 export type ServerSupportReason = { id: string; label?: string };
 
 export interface SupportReasonOption {
@@ -74,17 +93,21 @@ export function supportReasonLabel(
 /**
  * Builds the dropdown in the canonical order, merges labels returned by the
  * API, and appends any future server reason instead of silently dropping it.
- * The stable IDs are always preserved for submission.
+ * The stable IDs are always preserved for submission. Pass the viewer's role to
+ * drop the professional-only reasons for customers.
  */
 export function buildSupportReasonOptions(
   serverReasons?: readonly ServerSupportReason[] | null,
+  role?: string | null,
 ): SupportReasonOption[] {
   const serverById = new Map(
     (serverReasons || [])
       .filter((reason): reason is ServerSupportReason => Boolean(reason?.id))
       .map((reason) => [reason.id, reason]),
   );
-  const options: SupportReasonOption[] = SUPPORT_REASONS.map((reason) => ({
+  const options: SupportReasonOption[] = SUPPORT_REASONS.filter(
+    (reason) => role === undefined || isSupportReasonAvailableForRole(reason.id, role),
+  ).map((reason) => ({
     id: reason.id,
     key: reason.key,
     label: serverById.get(reason.id)?.label || reason.label,

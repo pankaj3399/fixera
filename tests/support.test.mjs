@@ -95,7 +95,7 @@ test('reason options keep canonical order, merge server labels and unknown futur
 test('channel visibility keeps meeting history for owners and creation professional-only', () => {
   assert.deepEqual(resolveSupportChannels('customer'), {
     ticket: true,
-    meeting: true,
+    meeting: false,
     meetingCreation: false,
     chat: false,
   })
@@ -107,7 +107,17 @@ test('channel visibility keeps meeting history for owners and creation professio
   })
   assert.deepEqual(
     resolveSupportChannels('customer', { canPlanMeeting: true, canUseSupportChat: true }),
+    { ticket: true, meeting: false, meetingCreation: false, chat: false },
+  )
+  // Round 5 S-1: only a former professional who still owns meetings keeps the
+  // (read/cancel-only) meeting history tab.
+  assert.deepEqual(
+    resolveSupportChannels('customer', { canPlanMeeting: false, hasMeetingHistory: true }),
     { ticket: true, meeting: true, meetingCreation: false, chat: false },
+  )
+  assert.deepEqual(
+    resolveSupportChannels('customer', { canPlanMeeting: false, hasMeetingHistory: false }),
+    { ticket: true, meeting: false, meetingCreation: false, chat: false },
   )
   assert.deepEqual(
     resolveSupportChannels('professional', {
@@ -907,4 +917,16 @@ test('calendar feed shows reserved pending and scheduled support meetings only',
     { assignedAdminId: 'admin-1' },
   )
   assert.deepEqual(adminEvents.map((item) => item.id), ['mine'])
+})
+
+test('customers never get the professional-only support reasons (round 5 S-2)', () => {
+  const customerIds = buildSupportReasonOptions(null, 'customer').map((option) => option.id)
+  assert.equal(customerIds.includes('project_creation'), false)
+  assert.equal(customerIds.includes('customer'), false)
+  assert.equal(customerIds.includes('availability_service_area'), false)
+  assert.equal(customerIds.length, 10)
+  assert.equal(customerIds[0], 'booking')
+  const professionalIds = buildSupportReasonOptions(null, 'professional').map((option) => option.id)
+  assert.equal(professionalIds.length, 13)
+  assert.equal(professionalIds.includes('availability_service_area'), true)
 })

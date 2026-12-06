@@ -371,6 +371,7 @@
     "paymentProgress": "Avancement des paiements",
     "completedAmount": "{amount} terminés ({basis})",
     "paidAmount": "{amount} payés ({basis})",
+    "verifyingAmount": "{amount} en cours de vérification ({basis})",
     "basisInclVat": "TVA incluse",
     "basisNet": "net",
     "due": {
@@ -392,11 +393,19 @@
       "createPaymentFailed": "La création du paiement a échoué",
       "initiatePaymentFailed": "Le lancement du paiement a échoué. Veuillez réessayer.",
       "updateFailed": "La mise à jour de l'étape a échoué.",
-      "updateFailedRetry": "La mise à jour de l'étape a échoué. Veuillez réessayer."
+      "updateFailedRetry": "La mise à jour de l'étape a échoué. Veuillez réessayer.",
+      "recheckRecorded": "Paiement trouvé et enregistré.",
+      "recheckReopened": "Aucun paiement n'a été trouvé pour cette étape. Vous pouvez la payer maintenant.",
+      "recheckUnresolved": "Le paiement n'a pas encore pu être vérifié. Notre équipe a été prévenue.",
+      "recheckFailed": "Impossible de revérifier le paiement. Veuillez réessayer.",
+      "recheckNothing": "Tous les paiements d'étape sont enregistrés."
     },
     "currentPreviewNote": "Aperçu actuel du paiement. Les montants comptables enregistrés se trouvent dans l'onglet Paiements.",
     "optionsIncluded": "Inclut les options sélectionnées",
-    "optionsFirstNote": "Les options sélectionnées sont facturées en totalité avec le premier jalon, et non réparties sur les jalons."
+    "optionsFirstNote": "Les options sélectionnées sont facturées en totalité avec le premier jalon, et non réparties sur les jalons.",
+    "verifying": "Paiement en cours de vérification",
+    "verifyingHint": "Le paiement de cette étape est en cours de vérification.",
+    "recheck": "Revérifier le paiement"
   },
   "work": {
     "readyToStartTitle": "Prêt à démarrer les travaux",
@@ -641,7 +650,7 @@
   "cancellation": {
     "title": "Détails de l'annulation",
     "date": "Date d'annulation",
-    "refundAmount": "Montant remboursé",
+    "refundAmount": "Montant remboursé (TVA incluse)",
     "reason": "Motif"
   },
   "reschedule": {
@@ -812,6 +821,7 @@
       "charge": "Facturé (TVA incluse)",
       "platformCommission": "Commission de la plateforme",
       "professionalPayout": "Versement au professionnel",
+      "professionalPayoutAfterRefund": "Versement au professionnel après remboursement",
       "stripeFee": "Frais du prestataire de paiement (estimation enregistrée)",
       "originalAmount": "Montant d'origine",
       "loyaltyDiscount": "Remise fidélité",
@@ -1050,9 +1060,9 @@
       "cancellationDescription": "Chaque demande d'annulation enregistrée et ses champs de résolution.",
       "requestedAt": "Demandé",
       "resolvedAt": "Résolu",
-      "refundAmount": "Montant du remboursement",
+      "refundAmount": "Montant du remboursement (TVA incluse)",
       "denyReason": "Motif de refus",
-      "counterOffer": "Contre-offre",
+      "counterOffer": "Contre-offre (TVA incluse)",
       "evidence": "Preuves",
       "invoicesTitle": "Factures et notes de crédit",
       "invoicesDescription": "Seul le volet facture correspondant à votre rôle est affiché.",
@@ -1380,9 +1390,9 @@
     "category": "Catégorie",
     "reason": "Motif",
     "professionalNote": "Note du professionnel : {note}",
-    "counterOffer": "Contre-offre",
+    "counterOffer": "Contre-offre (TVA incluse)",
     "responseDeadline": "Veuillez répondre avant le {date}",
-    "refundAmount": "Montant du remboursement",
+    "refundAmount": "Montant du remboursement (TVA incluse)",
     "denyReason": "Motif du refus",
     "status": {
       "pending": "En attente",

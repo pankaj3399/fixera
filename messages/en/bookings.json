@@ -371,6 +371,7 @@
     "paymentProgress": "Payment progress",
     "completedAmount": "{amount} completed ({basis})",
     "paidAmount": "{amount} paid ({basis})",
+    "verifyingAmount": "{amount} being verified ({basis})",
     "basisInclVat": "incl. VAT",
     "basisNet": "net",
     "due": {
@@ -392,11 +393,19 @@
       "createPaymentFailed": "Failed to create payment",
       "initiatePaymentFailed": "Failed to initiate payment. Please try again.",
       "updateFailed": "Failed to update milestone.",
-      "updateFailedRetry": "Failed to update milestone. Please try again."
+      "updateFailedRetry": "Failed to update milestone. Please try again.",
+      "recheckRecorded": "Payment found and recorded.",
+      "recheckReopened": "No payment was found for this milestone. You can pay it now.",
+      "recheckUnresolved": "The payment could not be verified yet. Our team has been notified.",
+      "recheckFailed": "Could not recheck the payment. Please try again.",
+      "recheckNothing": "All milestone payments are recorded."
     },
     "currentPreviewNote": "Current checkout preview. Recorded ledger amounts are in the Payments tab.",
     "optionsIncluded": "Includes selected options",
-    "optionsFirstNote": "Selected options are charged in full with the first milestone, not split across milestones."
+    "optionsFirstNote": "Selected options are charged in full with the first milestone, not split across milestones.",
+    "verifying": "Verifying payment",
+    "verifyingHint": "The payment of this milestone is being verified.",
+    "recheck": "Recheck payment"
   },
   "work": {
     "readyToStartTitle": "Ready to Start Work",
@@ -641,7 +650,7 @@
   "cancellation": {
     "title": "Cancellation details",
     "date": "Cancellation date",
-    "refundAmount": "Refund amount",
+    "refundAmount": "Refund amount (incl. VAT)",
     "reason": "Reason"
   },
   "reschedule": {
@@ -812,6 +821,7 @@
       "charge": "Charged (incl. VAT)",
       "platformCommission": "Platform commission",
       "professionalPayout": "Professional payout",
+      "professionalPayoutAfterRefund": "Professional payout after refund",
       "stripeFee": "Payment provider fee (stored estimate)",
       "originalAmount": "Original amount",
       "loyaltyDiscount": "Loyalty discount",
@@ -1050,9 +1060,9 @@
       "cancellationDescription": "Every recorded cancellation request and its resolution fields.",
       "requestedAt": "Requested",
       "resolvedAt": "Resolved",
-      "refundAmount": "Refund amount",
+      "refundAmount": "Refund amount (incl. VAT)",
       "denyReason": "Denial reason",
-      "counterOffer": "Counter offer",
+      "counterOffer": "Counter offer (incl. VAT)",
       "evidence": "Evidence",
       "invoicesTitle": "Invoices & credit notes",
       "invoicesDescription": "Only your role's invoice side is shown.",
@@ -1380,9 +1390,9 @@
     "category": "Category",
     "reason": "Reason",
     "professionalNote": "Professional note: {note}",
-    "counterOffer": "Counter offer",
+    "counterOffer": "Counter offer (incl. VAT)",
     "responseDeadline": "Please respond before {date}",
-    "refundAmount": "Refund amount",
+    "refundAmount": "Refund amount (incl. VAT)",
     "denyReason": "Denial reason",
     "status": {
       "pending": "Pending",

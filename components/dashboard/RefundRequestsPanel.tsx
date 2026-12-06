@@ -17,6 +17,8 @@ interface RefundRequest {
   reason: string
   status: string
   counterOfferAmount?: number
+  /** Highest offer the backend accepts (cash incl. VAT, QA1 F3). */
+  maxCounterOffer?: number
   responseDeadline?: string
   evidence?: string[]
   booking?: {
@@ -121,7 +123,7 @@ export default function RefundRequestsPanel() {
               ) : req.booking?._id ? (
                 <RefundRequestActions
                   bookingId={req.booking._id}
-                  maxAmount={price}
+                  maxAmount={typeof req.maxCounterOffer === 'number' ? req.maxCounterOffer : price}
                   currency={currency}
                   onResolved={load}
                 />
