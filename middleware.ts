@@ -67,7 +67,7 @@ const GEO_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const LISTING_PATHS: ReadonlySet<string> = new Set(["/blog", "/news"]);
 
 /** Static files served next to the pages (public/, metadata routes). */
-const FILE_EXTENSION = /\.(?:js|mjs|css|map|txt|xml|json|html|webmanifest|ico|pdf|woff2?)$/i;
+const FILE_EXTENSION = /\.(?:js|mjs|css|map|txt|xml|json|html|webmanifest|ico|pdf|woff2?|vtt)$/i;
 
 /** Requests that are not page routes and keep their path. */
 function isPageRequest(pathname: string): boolean {
@@ -212,6 +212,6 @@ export const config = {
     /*
      * Match all paths except static assets and Next internals.
      */
-    "/((?!_next/static|_next/image|(?:sw\\.js|manifest\\.webmanifest|offline\\.html|firebase-messaging-sw-config\\.js|favicon\\.ico)$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|webmanifest|ico)$).*)",
+    "/((?!_next/static|_next/image|(?:sw\\.js|manifest\\.webmanifest|offline\\.html|firebase-messaging-sw-config\\.js|favicon\\.ico)$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|webmanifest|ico|vtt)$).*)",
   ],
 };

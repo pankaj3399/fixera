@@ -20,12 +20,15 @@ function memoryStorage() {
   }
 }
 
-function card(videos, { storage = memoryStorage() } = {}) {
+const realTutorialVideos = await import('@/lib/tutorialVideos')
+
+function card(videos, { storage = memoryStorage(), locale = 'en' } = {}) {
   globalThis.window = { localStorage: storage }
   let loads = 0
   const h = componentHarness(file, {
-    'next-intl': { useTranslations: () => t },
+    'next-intl': { useTranslations: () => t, useLocale: () => locale },
     '@/lib/tutorialVideos': {
+      ...realTutorialVideos,
       loadTutorialVideos: async () => { loads += 1; return videos },
       tutorialVideoHiddenKey: hiddenKey,
     },
@@ -68,6 +71,35 @@ test('renders a native video with controls, poster and no autoplay', async () =>
   assert.ok(!('autoPlay' in video.props), 'never autoplays')
   assert.ok(elementText(h.render()).includes('titles.projectStep1'))
   h.unmount()
+})
+
+for (const [locale, expectedDefault] of [['en', 'en'], ['nl', 'nl'], ['fr', 'fr']]) {
+  test(`renders en, nl and fr subtitle tracks with ${expectedDefault} on by default for the ${locale} page`, async () => {
+    const { h } = card({ projectStep2: VIDEO }, { locale })
+    h.render({ videoId: 'projectStep2' })
+    await h.settle()
+    h.render()
+    const [video] = h.findAll(isType('video'))
+    const tracks = h.findAll(isType('track'))
+    assert.equal(tracks.length, 3, 'one track per app locale')
+    assert.deepEqual(
+      tracks.map((tr) => [tr.props.kind, tr.props.srcLang, tr.props.label, tr.props.src]),
+      [
+        ['subtitles', 'en', 'English', '/tutorial-videos/captions/projectStep2.en.vtt'],
+        ['subtitles', 'nl', 'Nederlands', '/tutorial-videos/captions/projectStep2.nl.vtt'],
+        ['subtitles', 'fr', 'Français', '/tutorial-videos/captions/projectStep2.fr.vtt'],
+      ],
+    )
+    assert.equal([video.props.children].flat(Infinity).filter((n) => n?.type === 'track').length, 3, 'tracks sit inside the video')
+    assert.deepEqual(tracks.filter((tr) => tr.props.default).map((tr) => tr.props.srcLang), [expectedDefault])
+    h.unmount()
+  })
+}
+
+test('caption paths are same-origin files under public/', async () => {
+  const { tutorialCaptionPath, TUTORIAL_CAPTION_LOCALES } = realTutorialVideos
+  assert.deepEqual(TUTORIAL_CAPTION_LOCALES.map((c) => c.locale), ['en', 'nl', 'fr'])
+  assert.equal(tutorialCaptionPath('onboardingIntro', 'fr'), '/tutorial-videos/captions/onboardingIntro.fr.vtt')
 })
 
 test('omits the poster attribute when the poster is missing', async () => {
