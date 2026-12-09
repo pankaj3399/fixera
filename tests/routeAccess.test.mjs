@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
+import { register } from 'node:module'
+
+// routeAccess.ts resolves `@/` imports (the locale prefix helper).
+register('./swc-loader.mjs', import.meta.url)
+
+const {
   getAllowedRoles,
   hasRoleAccess,
   isAuthRoute,
   isProfessionalOnboardingRoute,
+  isProfessionalOnlyPageSlug,
   isProtectedRoute,
   isPublicRoute,
   matchesRoute,
-} from '../lib/auth/routeAccess.ts'
+} = await import('../lib/auth/routeAccess.ts')
 
 // Mirrors AuthContext's boot check: does an anonymous visitor get sent to /login?
 const redirectsAnonymousToLogin = (pathname) => {
@@ -69,4 +75,26 @@ test('public pages and project detail pages need no login; the project wizard do
   }
   assert.equal(redirectsAnonymousToLogin('/projects/create'), true)
   assert.equal(redirectsAnonymousToLogin('/dashboard'), true)
+})
+
+test('the self-billing agreement page is for professionals only (FT4 point 10)', () => {
+  for (const path of ['/pages/self-billing-agreement', '/nl/pages/self-billing-agreement']) {
+    assert.deepEqual(getAllowedRoles(path), ['professional'], path)
+    assert.equal(redirectsAnonymousToLogin(path), true, path)
+    assert.equal(hasRoleAccess('customer', path), false, path)
+    assert.equal(hasRoleAccess('employee', path), false, path)
+    assert.equal(hasRoleAccess('professional', path), true, path)
+    assert.equal(hasRoleAccess('admin', path), true, path)
+  }
+  assert.equal(isProfessionalOnlyPageSlug('self-billing-agreement'), true)
+  assert.equal(isProfessionalOnlyPageSlug('terms-of-service'), false)
+  assert.deepEqual(getAllowedRoles('/pages/terms-of-service'), [])
+  assert.deepEqual(getAllowedRoles('/pages/self-billing-agreement-faq'), [])
+})
+
+test('agreement pages linked from onboarding open before onboarding is finished', () => {
+  for (const path of ['/pages/self-billing-agreement', '/pages/platform-rules', '/pages/terms-of-service', '/fr/pages/platform-rules']) {
+    assert.equal(isProfessionalOnboardingRoute(path), true, path)
+  }
+  assert.equal(isProfessionalOnboardingRoute('/pages/cookie-policy'), false)
 })

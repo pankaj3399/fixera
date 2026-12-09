@@ -13,6 +13,7 @@ import {
   fetchSitemapEntityChunk,
   type SitemapEntityType,
 } from "@/lib/server/publicEntities";
+import { isProfessionalOnlyPageSlug } from "@/lib/auth/routeAccess";
 
 type Sitemap = MetadataRoute.Sitemap;
 type Entry = Sitemap[number];
@@ -187,6 +188,7 @@ async function loadContentPaths(): Promise<ContentPath[]> {
     for (const item of items) {
       const pathBuilder = CMS_PATH_PREFIX[item.type as keyof typeof CMS_PATH_PREFIX];
       if (!pathBuilder) continue;
+      if (isProfessionalOnlyPageSlug(item.slug)) continue;
       const path = pathBuilder(item.slug);
       if (STATIC_ROUTE_PATHS.has(path)) continue;
       add(path, {
