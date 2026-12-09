@@ -74,6 +74,8 @@ test('admin payments: VAT is the customer VAT minus the professional VAT, shown 
   assert.deepEqual(vatSummary({ vatAmount: 86.24, extraCostVatAmount: 4 }), { customer: 90.24, professional: null, difference: null })
   assert.deepEqual(vatSummary({ vatAmount: 86.24, professionalVatAmount: 78.75 }), { customer: 86.24, professional: 78.75, difference: 7.49 })
   assert.deepEqual(vatSummary({ customerVatAmount: 10, professionalVatAmount: 8, vatDifference: 2 }), { customer: 10, professional: 8, difference: 2 })
+  // Without the backend figure, refunded VAT is taken off the charged VAT, as the backend does.
+  assert.equal(vatSummary({ vatAmount: 86.24, refunds: [{ amount: 250, vatAmount: 43.39 }] }).customer, 42.85)
 })
 
 test('admin payments: every milestone row of a booking is listed together, in milestone order', () => {
@@ -90,4 +92,6 @@ test('admin payments: every milestone row of a booking is listed together, in mi
   assert.match(page, /groupMilestoneRows\(payments\)\.map/)
   assert.match(page, /payment-refund-cell/)
   assert.match(page, /payment-vat-cell/)
+  // A ledger-only milestone entry (id `milestone:<booking>:<index>`) offers no payment actions.
+  assert.match(page, /payment\.ledgerOnly \? \(/)
 })

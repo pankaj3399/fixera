@@ -769,6 +769,11 @@ export default function AdminPaymentsPage() {
                           <div>Transfer: {payment.stripeTransferId || "\u2014"}</div>
                         </td>
                         <td className="px-4 py-4">
+                          {payment.ledgerOnly ? (
+                            <p className="max-w-[12rem] text-xs text-gray-500" data-testid="payment-ledger-only">
+                              Milestone charge recorded on the booking only (no payment row). Use another milestone row of this booking for its documents.
+                            </p>
+                          ) : (
                           <div className="flex flex-col gap-2">
                             {canCapture(payment) && (
                               <Button
@@ -932,6 +937,7 @@ export default function AdminPaymentsPage() {
                               <span className="text-xs text-gray-400">No actions</span>
                             )}
                           </div>
+                          )}
                         </td>
                       </tr>
                       )

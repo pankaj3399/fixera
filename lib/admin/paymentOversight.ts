@@ -24,11 +24,17 @@ export interface OversightPaymentFields {
   vatAmount?: number | null
   extraCostVatAmount?: number | null
   refunds?: OversightRefund[]
+  /**
+   * Backend (round 6): a paid milestone without a Payment row of its own,
+   * listed from the booking's ledger. Its `_id` is not a payment id, so it
+   * has no payment actions.
+   */
+  ledgerOnly?: boolean
   /** Backend (round 6): customer cash refunded on this row, incl. VAT. */
   refundedTotal?: number | null
   /** Backend (round 6): VAT part of `refundedTotal`. */
   refundedVatAmount?: number | null
-  /** Backend (round 6): VAT charged to the customer. */
+  /** Backend (round 6): VAT the customer paid and kept paid (charged minus refunded VAT). */
   customerVatAmount?: number | null
   /** Backend (round 6): VAT on the professional's payout (self-bill). */
   professionalVatAmount?: number | null
@@ -72,7 +78,10 @@ export interface VatSummary {
 }
 
 export function vatSummary(p: OversightPaymentFields): VatSummary {
-  const customer = p.customerVatAmount ?? (p.vatAmount != null ? roundMoney(p.vatAmount + (p.extraCostVatAmount ?? 0)) : null)
+  // Fallback as on the backend: charged VAT minus the VAT of the cash refunds (unknown split: charged VAT).
+  const refundedVat = refundSummary(p)?.vat ?? 0
+  const customer = p.customerVatAmount
+    ?? (p.vatAmount != null ? roundMoney(Math.max(0, p.vatAmount + (p.extraCostVatAmount ?? 0) - refundedVat)) : null)
   const professional = p.professionalVatAmount ?? null
   const difference = p.vatDifference
     ?? (customer != null && professional != null ? roundMoney(customer - professional) : null)
