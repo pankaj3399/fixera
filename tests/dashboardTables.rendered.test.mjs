@@ -271,3 +271,25 @@ test('FT2-13: the pro payout column uses the server overview (same basis), with 
   const legacy = { ...booking, overview: undefined }
   assert.equal(payoutColumnOf(legacy).refund.amount, 700)
 })
+
+test('round 6: a milestone booking row shows the summed payout with the latest payout date, and the customer sees the cash refund incl. VAT', () => {
+  // booking.payment is the latest milestone checkout only; the server overview sums the milestones.
+  const booking = { _id: 'b152', status: 'in_progress', payment: { professionalPayout: 100, totalWithVat: 121, transferredAt: '2026-11-01T10:00:00.000Z', currency: 'EUR' },
+    overview: {
+      paidPrice: { amount: 605, currency: 'EUR', source: 'recorded' },
+      payoutAmount: { amount: 500, currency: 'EUR', source: 'recorded' },
+      refundAmount: { amount: 82.64, currency: 'EUR', source: 'recorded' },
+      payoutDate: '2026-12-02T15:16:00.000Z',
+    } }
+  const pro = render(SharedBookingsTable, booking, 'professional')
+  assert.match(pro, /02\/12\/2026/)
+  assert.doesNotMatch(pro, /01\/11\/2026/)
+  assert.match(pro, /EUR 500.00/)
+  assert.match(pro, /EUR 82.64/)
+  // A milestone booking not paid out yet: the server's null wins over the latest checkout's date.
+  const unpaid = render(SharedBookingsTable, { ...booking, overview: { ...booking.overview, payoutDate: null } }, 'professional')
+  assert.doesNotMatch(unpaid, /01\/11\/2026/)
+  const customer = render(SharedBookingsTable, { ...booking, overview: { paidPrice: booking.overview.paidPrice, refundAmount: { amount: 100, currency: 'EUR', source: 'recorded' } } }, 'customer')
+  assert.match(customer, /Refunded EUR 100.00 \(incl. VAT\)/)
+  assert.doesNotMatch(render(SharedBookingsTable, { ...booking, overview: { paidPrice: booking.overview.paidPrice } }, 'customer'), /Refunded/)
+})

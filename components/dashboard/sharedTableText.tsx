@@ -32,6 +32,8 @@ export function useSharedTableText() {
     invoice: t("tables.colInvoice"),
     /** Pro only (FT2-13): payout date, amount and refund in one column. */
     payout: t("tables.colPayout"),
+    /** Customer (round 6): the refund under the paid price, VAT included. */
+    refundedInclVat: (amount: string) => t("tables.refundedInclVat", { amount }),
     actions: t("tables.colActions"),
     compare: t("tables.colCompare"),
     details: t("tables.colDetails"),

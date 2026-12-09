@@ -92,9 +92,15 @@ export interface SharedBookingRow {
   overview?: {
     paidPrice?: OverviewMoney | null
     completionAddition?: OverviewMoney | null
-    /** Professionals only: recorded payout and the professional share of a refund (same basis). */
+    /** Professionals only: recorded payout (milestone bookings: summed over the milestones). */
     payoutAmount?: OverviewMoney | null
+    /**
+     * Round 6: per viewer. Customer: cash returned, VAT included.
+     * Professional: the refund's part of the payout (excl. VAT), on the payout's basis.
+     */
     refundAmount?: OverviewMoney | null
+    /** Professionals only: latest payout transfer (milestone bookings: of any milestone); null before the first. */
+    payoutDate?: string | null
   } | null
   warrantyCoverage?: {
     duration?: { value?: number; unit?: "months" | "years" }
@@ -172,6 +178,25 @@ export function payoutColumnOf(booking: SharedBookingRow): { payout: OverviewMon
     payout: authoritativeOverviewMoney(booking.overview?.payoutAmount) ?? fallbackPayout,
     refund: authoritativeOverviewMoney(booking.overview?.refundAmount) ?? fallbackRefund,
   }
+}
+
+/**
+ * Payout date of the pro payout column. The server overview's date wins when
+ * present (a milestone booking's latest payout; `null` is "not paid out");
+ * `booking.payment` only describes the latest checkout.
+ */
+export function payoutDateOf(booking: SharedBookingRow): string | null | undefined {
+  if (booking.overview && booking.overview.payoutDate !== undefined) return booking.overview.payoutDate
+  return booking.payment?.transferredAt
+}
+
+/**
+ * Customer refund under the paid price (round 6): the server overview's cash
+ * refund incl. VAT, only when recorded and positive.
+ */
+export function customerRefundOf(booking: SharedBookingRow): OverviewMoney | null {
+  const refund = authoritativeOverviewMoney(booking.overview?.refundAmount)
+  return refund && refund.amount != null && refund.amount > 0 ? refund : null
 }
 
 /**
@@ -379,6 +404,14 @@ export default function SharedBookingsTable({
                       {formatOverviewMoney({ ...addition, amount: Math.abs(addition.amount) }, formatMoney)}
                     </div>
                   )}
+                  {isCustomer && (() => {
+                    const refund = customerRefundOf(booking)
+                    return refund ? (
+                      <div className="mt-0.5 text-rose-700" data-testid="customer-refund">
+                        {th.refundedInclVat(formatOverviewMoney(refund, formatMoney))}
+                      </div>
+                    ) : null
+                  })()}
                 </td>
                 <td className="px-2 py-2.5">
                   <Badge variant="outline" className={`whitespace-normal text-left text-[11px] capitalize ${statusClasses}`}>
@@ -401,7 +434,7 @@ export default function SharedBookingsTable({
                 </td>
                 {payoutVisible && (
                   <td className="px-2 py-2.5 text-gray-700">
-                    <div className="whitespace-nowrap">{formatUnknownDate(booking.payment?.transferredAt, intl)}</div>
+                    <div className="whitespace-nowrap">{formatUnknownDate(payoutDateOf(booking), intl)}</div>
                     {(() => {
                       const { payout, refund } = payoutColumnOf(booking)
                       return (
