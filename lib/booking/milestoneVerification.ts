@@ -64,3 +64,32 @@ export function milestoneProgress(args: {
   const percent = (part: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
   return { showAmounts, paid, verifying, completed, paymentPct: percent(paid), workPct: percent(completed) };
 }
+
+export type MilestoneRecheckOutcome = {
+  recorded?: number[];
+  reopened?: number[];
+  unresolved?: number[];
+  currentIntentSettled?: boolean;
+};
+
+export type MilestoneRecheckNotice = 'reopened' | 'recorded' | 'unresolved' | 'stillVerifying' | 'nothing' | null;
+
+/**
+ * Which message a payment recheck shows. `stillUnrecorded` is how many
+ * milestones the reloaded booking still shows as "verifying" (null when the
+ * reload failed). "All payments are recorded" is only claimed when none is
+ * left; otherwise the button looked like it did nothing (BK-2026-000152).
+ * A silent recheck only reports a change.
+ */
+export function milestoneRecheckNotice(
+  outcome: MilestoneRecheckOutcome,
+  stillUnrecorded: number | null,
+  silent: boolean
+): MilestoneRecheckNotice {
+  if (outcome.reopened?.length) return 'reopened';
+  if (outcome.recorded?.length || outcome.currentIntentSettled) return 'recorded';
+  if (silent) return null;
+  if (outcome.unresolved?.length) return 'unresolved';
+  if (stillUnrecorded == null) return null;
+  return stillUnrecorded > 0 ? 'stillVerifying' : 'nothing';
+}

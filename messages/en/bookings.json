@@ -398,7 +398,8 @@
       "recheckReopened": "No payment was found for this milestone. You can pay it now.",
       "recheckUnresolved": "The payment could not be verified yet. Our team has been notified.",
       "recheckFailed": "Could not recheck the payment. Please try again.",
-      "recheckNothing": "All milestone payments are recorded."
+      "recheckNothing": "All milestone payments are recorded.",
+      "recheckStillVerifying": "The payment is still being verified. Please try again in a few minutes or contact support."
     },
     "currentPreviewNote": "Current checkout preview. Recorded ledger amounts are in the Payments tab.",
     "optionsIncluded": "Includes selected options",

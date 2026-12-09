@@ -48,7 +48,7 @@ import { resolveRecordCurrency } from "@/lib/currency/convert"
 import { buildPostBookingAnswerPayload, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
 import { resolveQuoteVersionView, usePinnedQuoteVersion } from "@/lib/booking/usePinnedQuoteVersion"
 import { milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
-import { milestoneBadge, milestoneProgress, unrecordedPaidMilestoneIndexes } from "@/lib/booking/milestoneVerification"
+import { milestoneBadge, milestoneProgress, milestoneRecheckNotice, unrecordedPaidMilestoneIndexes } from "@/lib/booking/milestoneVerification"
 import VatDeterminationPanel from "@/components/quotation/VatDeterminationPanel"
 import { recordedQuotationVatDetermination } from "@/lib/quotationVat"
 import { recordedQuotationPricing } from "@/lib/booking/quotationPricing"
@@ -678,6 +678,8 @@ function BookingDetailContent() {
   const [payingMilestone, setPayingMilestone] = useState<number | null>(null)
   const [recheckingPayments, setRecheckingPayments] = useState(false)
   const autoRecheckedRef = useRef<string | null>(null)
+  /** Details from the latest refreshBooking() (undefined until it loads), read by the payment recheck. */
+  const refreshedDetailsRef = useRef<BookingDetailsDto | null | undefined>(undefined)
   const [maxCounterOffer, setMaxCounterOffer] = useState<number | null>(null)
   const [uploadingPostBookingQuestionIndexes, setUploadingPostBookingQuestionIndexes] = useState<Set<number>>(new Set())
   const [updatingMilestoneIndexes, setUpdatingMilestoneIndexes] = useState<Set<number>>(new Set())
@@ -1554,16 +1556,23 @@ function BookingDetailContent() {
         if (!silent) toast.error(getErrorText(data, t("milestones.toasts.recheckFailed")))
         return
       }
-      const outcome = data.data || {}
-      if (outcome.reopened?.length) toast.info(t("milestones.toasts.recheckReopened"))
-      else if (outcome.recorded?.length || outcome.currentIntentSettled) toast.success(t("milestones.toasts.recheckRecorded"))
-      else if (!silent) {
-        if (outcome.unresolved?.length) toast.warning(t("milestones.toasts.recheckUnresolved"))
-        else toast.success(t("milestones.toasts.recheckNothing"))
-      }
       // The response lists only this request's changes; a webhook may have
-      // recorded the payment before it, so always reload the booking.
-      await refreshBooking()
+      // recorded the payment before it, so always reload the booking, and
+      // word the result from what the reloaded booking shows.
+      refreshedDetailsRef.current = undefined
+      const refreshed = await refreshBooking()
+      // A cast: TS would keep the `undefined` narrowing across the await.
+      const reloadedDetails = refreshedDetailsRef.current as BookingDetailsDto | null | undefined
+      const stillUnrecorded = refreshed && reloadedDetails !== undefined
+        ? unrecordedPaidMilestoneIndexes(reloadedDetails?.payments?.milestones).length
+        : null
+      switch (milestoneRecheckNotice(data.data || {}, stillUnrecorded, silent)) {
+        case 'reopened': toast.info(t("milestones.toasts.recheckReopened")); break
+        case 'recorded': toast.success(t("milestones.toasts.recheckRecorded")); break
+        case 'unresolved': toast.warning(t("milestones.toasts.recheckUnresolved")); break
+        case 'stillVerifying': toast.warning(t("milestones.toasts.recheckStillVerifying")); break
+        case 'nothing': toast.success(t("milestones.toasts.recheckNothing")); break
+      }
     } catch (err) {
       console.error("Error rechecking milestone payments:", err)
       if (!silent) toast.error(t("milestones.toasts.recheckFailed"))
@@ -1606,6 +1615,7 @@ function BookingDetailContent() {
           if (refreshGenerationRef.current !== generation) return false
           setBooking(data.booking)
           setDetails(data.details ?? null)
+          refreshedDetailsRef.current = data.details ?? null
           if (data.viewerRole) setViewerRole(data.viewerRole)
           return true
         }

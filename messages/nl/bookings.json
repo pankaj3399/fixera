@@ -398,7 +398,8 @@
       "recheckReopened": "Er is geen betaling gevonden voor deze mijlpaal. Je kunt ze nu betalen.",
       "recheckUnresolved": "De betaling kon nog niet worden geverifieerd. Ons team is op de hoogte gebracht.",
       "recheckFailed": "De betaling kon niet opnieuw worden gecontroleerd. Probeer het opnieuw.",
-      "recheckNothing": "Alle mijlpaalbetalingen zijn geregistreerd."
+      "recheckNothing": "Alle mijlpaalbetalingen zijn geregistreerd.",
+      "recheckStillVerifying": "De betaling wordt nog geverifieerd. Probeer het over een paar minuten opnieuw of neem contact op met support."
     },
     "currentPreviewNote": "Huidig afrekenoverzicht. Vastgelegde grootboekbedragen staan in het tabblad Betalingen.",
     "optionsIncluded": "Inclusief geselecteerde opties",
