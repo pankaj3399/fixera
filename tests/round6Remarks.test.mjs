@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { milestoneRecheckNotice } from '../lib/booking/milestoneVerification.ts'
+import { currentPayout, overviewPayout } from '../lib/booking/overviewPayout.ts'
 
 /**
  * Client remarks round 6. Each test names the remark it covers.
@@ -23,4 +24,34 @@ test('recheck payment: the silent check on load only reports a change', () => {
   assert.equal(milestoneRecheckNotice({ unresolved: [0] }, 1, true), null)
   assert.equal(milestoneRecheckNotice({ recorded: [0] }, 0, true), 'recorded')
   assert.equal(milestoneRecheckNotice({ reopened: [0] }, 0, true), 'reopened')
+})
+
+test('booking overview: a milestone booking shows the sum of the current payouts and the latest payout date', () => {
+  const records = [
+    { kind: 'milestone', status: 'completed', professionalPayout: 300, timestamps: { transferredAt: '2026-11-20T10:00:00.000Z' } },
+    // Partially refunded: the reduced payout counts, not the original one.
+    { kind: 'milestone', status: 'partially_refunded', professionalPayout: 500, professionalPayoutAfterRefund: 250, timestamps: { transferredAt: '2026-12-02T15:16:00.000Z' } },
+    { kind: 'milestone', status: 'authorized', professionalPayout: 200, timestamps: { transferredAt: null } },
+    { kind: 'milestone', status: 'pending', professionalPayout: 999 },
+  ]
+  assert.deepEqual(overviewPayout(records), { amount: 750, lastPayoutAt: '2026-12-02T15:16:00.000Z', milestoneCount: 3 })
+})
+
+test('booking overview: a direct booking shows its own current payout', () => {
+  assert.deepEqual(
+    overviewPayout([{ kind: 'booking', status: 'partially_refunded', professionalPayout: 375, professionalPayoutAfterRefund: 125, transferredAt: '2026-12-03T09:00:00.000Z' }]),
+    { amount: 125, lastPayoutAt: '2026-12-03T09:00:00.000Z', milestoneCount: 0 },
+  )
+  assert.equal(overviewPayout([]), null)
+  assert.equal(overviewPayout([{ kind: 'booking', status: 'pending', professionalPayout: 10 }]), null)
+})
+
+test('booking overview: an unknown payout is not shown as a partial sum, and a failed transfer is not a payout date', () => {
+  const payout = overviewPayout([
+    { kind: 'milestone', status: 'completed', professionalPayout: 300, transfer: { status: 'failed' }, timestamps: { transferredAt: '2026-12-01T00:00:00.000Z' } },
+    { kind: 'milestone', status: 'completed', professionalPayout: null },
+  ])
+  assert.equal(payout.amount, null)
+  assert.equal(payout.lastPayoutAt, null)
+  assert.equal(currentPayout({ status: 'refunded', professionalPayout: 300 }), 0)
 })

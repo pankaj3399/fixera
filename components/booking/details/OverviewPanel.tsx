@@ -22,6 +22,7 @@ import {
   recordedScheduleTimeZone,
   resolvePanelHourMode,
 } from "@/lib/bookingDetails"
+import { overviewPayout } from "@/lib/booking/overviewPayout"
 import type { BookingDetailsDto, RawBookingRecord, DetailViewerRole } from "@/types/bookingDetails"
 import type { DetailTab, DetailTabUnavailableReason } from "@/lib/bookingDetails"
 import { AdminReferencesCard } from "./AdminReferencesCard"
@@ -155,6 +156,9 @@ export function OverviewPanel({
   const updatedAt = overview?.updatedAt || booking.updatedAt
   const location = overview?.location || snapshot?.location || booking.location
   const basePaymentRecord = details?.payments?.base || null
+  // Round 6: the professional's current payout; summed over milestones.
+  const payout = viewerRole !== "customer" ? overviewPayout(details?.payments?.records) : null
+  const refundedTotal = payment?.refundedTotal ?? booking.payment?.refundAmount
   const currency = basePaymentRecord
     ? ownRecordedCurrency(basePaymentRecord)
     : payment?.currency || booking.payment?.currency || null
@@ -507,9 +511,30 @@ export function OverviewPanel({
                 formatMoney={formatMoney}
               />
             </DetailField>
-            <DetailField label={dt("fields.refunded", "Refunded")} empty={(payment?.refundedTotal ?? booking.payment?.refundAmount) == null}>
-              <MoneyText amount={payment?.refundedTotal ?? booking.payment?.refundAmount} currency={currency} formatMoney={formatMoney} />
+            {/* The refund is the customer's money back, incl. VAT; the professional's share shows in the payout below. */}
+            <DetailField
+              label={viewerRole === "customer"
+                ? dt("fields.refundedInclVat", "Refunded (incl. VAT)")
+                : dt("fields.refundedToCustomerInclVat", "Refunded to customer (incl. VAT)")}
+              empty={refundedTotal == null}
+            >
+              <MoneyText amount={refundedTotal} currency={currency} formatMoney={formatMoney} />
             </DetailField>
+            {payout ? (
+              <>
+                <DetailField
+                  label={payout.milestoneCount > 0
+                    ? dt("fields.currentPayoutMilestones", "Professional payout (all milestones)")
+                    : dt("fields.currentPayout", "Professional payout")}
+                  empty={payout.amount == null}
+                >
+                  <MoneyText amount={payout.amount} currency={currency} formatMoney={formatMoney} />
+                </DetailField>
+                <DetailField label={dt("fields.lastPayoutAt", "Last payout")} empty={!payout.lastPayoutAt}>
+                  {formatInstant(payout.lastPayoutAt, intl, displayTimeZone.timeZone)}
+                </DetailField>
+              </>
+            ) : null}
             <DetailField label={dt("fields.currency", "Currency")} empty={!currency}>{currency}</DetailField>
           </dl>
           <div className="flex flex-wrap gap-2 pt-1">
