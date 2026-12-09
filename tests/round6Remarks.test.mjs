@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { milestoneRecheckNotice } from '../lib/booking/milestoneVerification.ts'
 import { currentPayout, overviewPayout } from '../lib/booking/overviewPayout.ts'
+import { groupMilestoneRows, milestoneLabel, refundSummary, vatSummary } from '../lib/admin/paymentOversight.ts'
+import { readFileSync } from 'node:fs'
 
 /**
  * Client remarks round 6. Each test names the remark it covers.
@@ -54,4 +56,38 @@ test('booking overview: an unknown payout is not shown as a partial sum, and a f
   assert.equal(payout.amount, null)
   assert.equal(payout.lastPayoutAt, null)
   assert.equal(currentPayout({ status: 'refunded', professionalPayout: 300 }), 0)
+})
+
+test('admin payments: the refund column sums the cash refunds incl. VAT and skips failed ones', () => {
+  assert.deepEqual(refundSummary({ refunds: [
+    { amount: 250, vatAmount: 43.39, status: 'succeeded' },
+    { amount: 20, vatAmount: 3.47 },
+    { amount: 99, vatAmount: 1, status: 'failed' },
+  ] }), { total: 270, vat: 46.86, count: 2 })
+  assert.equal(refundSummary({ refunds: [] }), null)
+  assert.equal(refundSummary({ refunds: [{ amount: 10 }] }).vat, null)
+  // A backend total wins over the row's own list.
+  assert.deepEqual(refundSummary({ refundedTotal: 120, refundedVatAmount: 20.83, refunds: [{ amount: 100 }] }), { total: 120, vat: 20.83, count: 1 })
+})
+
+test('admin payments: VAT is the customer VAT minus the professional VAT, shown only when both are known', () => {
+  assert.deepEqual(vatSummary({ vatAmount: 86.24, extraCostVatAmount: 4 }), { customer: 90.24, professional: null, difference: null })
+  assert.deepEqual(vatSummary({ vatAmount: 86.24, professionalVatAmount: 78.75 }), { customer: 86.24, professional: 78.75, difference: 7.49 })
+  assert.deepEqual(vatSummary({ customerVatAmount: 10, professionalVatAmount: 8, vatDifference: 2 }), { customer: 10, professional: 8, difference: 2 })
+})
+
+test('admin payments: every milestone row of a booking is listed together, in milestone order', () => {
+  const rows = [
+    { _id: 'm2', booking: { _id: 'b1' }, milestoneIndex: 2 },
+    { _id: 'x', booking: { _id: 'b2' } },
+    { _id: 'm0', booking: { _id: 'b1' }, milestoneIndex: 0, milestoneTitle: 'Demolition' },
+    { _id: 'm1', booking: { _id: 'b1' }, milestoneIndex: 1 },
+  ]
+  assert.deepEqual(groupMilestoneRows(rows).map((row) => row._id), ['m0', 'm1', 'm2', 'x'])
+  assert.equal(milestoneLabel(rows[2]), 'Milestone 1: Demolition')
+  assert.equal(milestoneLabel(rows[1]), null)
+  const page = readFileSync(new URL('../app/[ctx]/(pages)/admin/payments/page.tsx', import.meta.url), 'utf8')
+  assert.match(page, /groupMilestoneRows\(payments\)\.map/)
+  assert.match(page, /payment-refund-cell/)
+  assert.match(page, /payment-vat-cell/)
 })

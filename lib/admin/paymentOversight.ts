@@ -1,0 +1,117 @@
+/**
+ * Round 6: Refund and VAT figures and milestone grouping for the admin
+ * payment oversight list.
+ *
+ * Backend fields are preferred when the response carries them; otherwise the
+ * figures come from the row itself. The professional's VAT (on the payout /
+ * self-bill) is not on the payment row, so the VAT difference shows only when
+ * the backend sends it.
+ */
+
+export interface OversightRefund {
+  amount: number
+  vatAmount?: number | null
+  kind?: "booking" | "extra_cost" | string | null
+  status?: string | null
+}
+
+export interface OversightPaymentFields {
+  _id?: string
+  booking?: { _id?: string } | null
+  bookingNumber?: string
+  milestoneIndex?: number | null
+  milestoneTitle?: string | null
+  vatAmount?: number | null
+  extraCostVatAmount?: number | null
+  refunds?: OversightRefund[]
+  /** Backend (round 6): customer cash refunded on this row, incl. VAT. */
+  refundedTotal?: number | null
+  /** Backend (round 6): VAT part of `refundedTotal`. */
+  refundedVatAmount?: number | null
+  /** Backend (round 6): VAT charged to the customer. */
+  customerVatAmount?: number | null
+  /** Backend (round 6): VAT on the professional's payout (self-bill). */
+  professionalVatAmount?: number | null
+  /** Backend (round 6): customer VAT minus professional VAT. */
+  vatDifference?: number | null
+}
+
+const roundMoney = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100
+
+/** A refund that returned money: legacy rows have no status and count. */
+const isCashRefund = (refund: OversightRefund) => !refund.status || refund.status === "succeeded"
+
+export interface RefundSummary {
+  /** Cash refunded to the customer, incl. VAT. */
+  total: number
+  /** VAT part, null when a refund has no recorded split. */
+  vat: number | null
+  count: number
+}
+
+export function refundSummary(p: OversightPaymentFields): RefundSummary | null {
+  const cash = (p.refunds || []).filter((refund) => isCashRefund(refund) && Number(refund.amount) > 0)
+  if (p.refundedTotal != null) {
+    if (p.refundedTotal <= 0 && cash.length === 0) return null
+    return { total: p.refundedTotal, vat: p.refundedVatAmount ?? null, count: cash.length }
+  }
+  if (cash.length === 0) return null
+  const vatParts = cash.map((refund) => refund.vatAmount)
+  return {
+    total: roundMoney(cash.reduce((sum, refund) => sum + Number(refund.amount), 0)),
+    vat: vatParts.some((value) => value == null) ? null : roundMoney(vatParts.reduce<number>((sum, value) => sum + Number(value), 0)),
+    count: cash.length,
+  }
+}
+
+export interface VatSummary {
+  customer: number | null
+  professional: number | null
+  /** Customer VAT minus professional VAT; null while the professional VAT is unknown. */
+  difference: number | null
+}
+
+export function vatSummary(p: OversightPaymentFields): VatSummary {
+  const customer = p.customerVatAmount ?? (p.vatAmount != null ? roundMoney(p.vatAmount + (p.extraCostVatAmount ?? 0)) : null)
+  const professional = p.professionalVatAmount ?? null
+  const difference = p.vatDifference
+    ?? (customer != null && professional != null ? roundMoney(customer - professional) : null)
+  return { customer, professional, difference }
+}
+
+const bookingKey = (p: OversightPaymentFields) => p.booking?._id || p.bookingNumber || null
+
+/**
+ * Rows of one booking side by side, milestones in order. The first row of a
+ * booking keeps its place in the list (newest first), so a milestone booking
+ * shows every milestone on the page together instead of scattered by date.
+ */
+export function groupMilestoneRows<T extends OversightPaymentFields>(payments: ReadonlyArray<T>): T[] {
+  const groups = new Map<string, T[]>()
+  const order: Array<string | T> = []
+  for (const payment of payments) {
+    const key = bookingKey(payment)
+    if (!key) {
+      order.push(payment)
+      continue
+    }
+    if (!groups.has(key)) {
+      groups.set(key, [])
+      order.push(key)
+    }
+    groups.get(key)!.push(payment)
+  }
+  const milestoneRank = (p: T) => (p.milestoneIndex == null ? -1 : p.milestoneIndex)
+  return order.flatMap((entry) =>
+    typeof entry === "string"
+      ? [...groups.get(entry)!].sort((a, b) => milestoneRank(a) - milestoneRank(b))
+      : [entry]
+  )
+}
+
+/** "Milestone 2: Tiling" (1-based), or null for a whole-booking payment. */
+export function milestoneLabel(p: OversightPaymentFields): string | null {
+  if (p.milestoneIndex == null) return null
+  const title = p.milestoneTitle?.trim()
+  return `Milestone ${p.milestoneIndex + 1}${title ? `: ${title}` : ""}`
+}
