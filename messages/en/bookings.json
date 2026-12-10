@@ -753,6 +753,7 @@
       "actualEnd": "Actual end",
       "timeZone": "Schedule time zone",
       "reschedulePending": "Reschedule pending",
+      "intakeMeeting": "Intake meeting",
       "address": "Address",
       "city": "City",
       "postalCode": "Postal code",

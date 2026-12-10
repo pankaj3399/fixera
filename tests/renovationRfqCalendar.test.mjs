@@ -70,3 +70,18 @@ test('Renovation RFQ wizard: every renovation package needs an intake duration',
   const other = collectStepErrors(2, { category: 'Plumbing', subprojects: [sub] }, t)
   assert.ok(!other.some((error) => error.startsWith('validation.intakeDurationRenovation')))
 })
+
+test('Renovation RFQ booking detail: the customer and the professional see when the intake is', async () => {
+  const { formatIntakeWindow } = await import('../lib/calendar/renovationEvents.ts')
+  const intake = { startDate: '2027-01-05T07:00:00.000Z', endDate: '2027-01-05T09:00:00.000Z', timeZone: 'Europe/Brussels' }
+  assert.equal(formatIntakeWindow(intake, 'en-GB'), '5 Jan 2027, 08:00 - 10:00 (Europe/Brussels)')
+  assert.equal(formatIntakeWindow({ ...intake, timeZone: 'Not/AZone' }, 'en-GB'), '5 Jan 2027, 08:00 - 10:00 (Europe/Brussels)')
+  assert.equal(formatIntakeWindow(null, 'en-GB'), null)
+  const overview = readFileSync(new URL('../components/booking/details/OverviewPanel.tsx', import.meta.url), 'utf8')
+  assert.match(overview, /dt\("fields\.intakeMeeting", "Intake meeting"\)/)
+  assert.match(overview, /formatIntakeWindow\(booking\.intakeSchedule, intl\)/)
+  for (const locale of ['en', 'nl', 'fr']) {
+    const messages = JSON.parse(readFileSync(new URL(`../messages/${locale}/bookings.json`, import.meta.url), 'utf8'))
+    assert.ok(messages.details.fields.intakeMeeting, locale)
+  }
+})

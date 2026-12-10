@@ -753,6 +753,7 @@
       "actualEnd": "Fin réelle",
       "timeZone": "Fuseau horaire du planning",
       "reschedulePending": "Replanification en attente",
+      "intakeMeeting": "Visite sur place",
       "address": "Adresse",
       "city": "Ville",
       "postalCode": "Code postal",

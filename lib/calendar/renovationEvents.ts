@@ -74,3 +74,29 @@ export const renovationCalendarEntries = (
 
   return entries
 }
+
+/**
+ * Booking detail label for the planned intake, in the zone it was planned in:
+ * "5 Jan 2027, 08:00 - 10:00 (Europe/Brussels)". Null without an intake.
+ */
+export const formatIntakeWindow = (
+  intake: { startDate?: string | Date | null; endDate?: string | Date | null; timeZone?: string | null } | null | undefined,
+  locale: string,
+): string | null => {
+  const start = toDate(intake?.startDate)
+  const end = toDate(intake?.endDate)
+  if (!start || !end) return null
+  let timeZone = intake?.timeZone || 'Europe/Brussels'
+  try {
+    new Intl.DateTimeFormat(locale, { timeZone })
+  } catch {
+    timeZone = 'Europe/Brussels'
+  }
+  const day = new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'short', year: 'numeric' })
+  const time = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const sameDay = day.format(start) === day.format(end)
+  const range = sameDay
+    ? `${day.format(start)}, ${time.format(start)} - ${time.format(end)}`
+    : `${day.format(start)}, ${time.format(start)} - ${day.format(end)}, ${time.format(end)}`
+  return `${range} (${timeZone})`
+}

@@ -25,6 +25,7 @@ import {
 import type { BookingDetailsDto, RawBookingRecord, DetailViewerRole } from "@/types/bookingDetails"
 import type { DetailTab, DetailTabUnavailableReason } from "@/lib/bookingDetails"
 import { AdminReferencesCard } from "./AdminReferencesCard"
+import { formatIntakeWindow } from "@/lib/calendar/renovationEvents"
 import {
   DetailCard,
   DetailField,
@@ -384,6 +385,11 @@ export function OverviewPanel({
             <DetailField label={dt("fields.timeZone", "Schedule time zone")} empty={!recordedScheduleZone}>
               {recordedScheduleZone}
             </DetailField>
+            {booking.intakeSchedule?.startDate ? (
+              <DetailField label={dt("fields.intakeMeeting", "Intake meeting")}>
+                {formatIntakeWindow(booking.intakeSchedule, intl)}
+              </DetailField>
+            ) : null}
             <DetailField label={dt("fields.reschedulePending", "Reschedule pending")}>
               {schedule?.reschedulePending || booking.rescheduleRequest?.status === "pending"
                 ? t("common.yes")
