@@ -1492,6 +1492,7 @@ async function mountProfile({ deferSaves = false } = {}) {
     '@/lib/support/dates': await import('../lib/support/dates.ts'),
     '@/lib/scheduleUtils': await import('../lib/scheduleUtils.ts'),
     '@/lib/calendar/bookingEvents': await import('../lib/calendar/bookingEvents.ts'),
+    '@/lib/calendar/renovationEvents': await import('../lib/calendar/renovationEvents.ts'),
     '@/lib/calendar/allBookingPages': await import('../lib/calendar/allBookingPages.ts'),
     '@/lib/calendar/companyClosures': await import('../lib/calendar/companyClosures.ts'),
     '@/components/ProfileImage': { __esModule: true, default: () => null },
