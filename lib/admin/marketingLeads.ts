@@ -7,7 +7,7 @@ import {
   type ApiErrorKind,
 } from "@/lib/apiErrors";
 import { authFetch } from "@/lib/utils";
-import type { ServiceOption } from "@/lib/admin/marketing";
+import { parseFacetCounts, type FacetCounts, type ServiceOption } from "@/lib/admin/marketing";
 
 export const LEAD_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 export const LEAD_IMPORT_MAX_ROWS = 5000;
@@ -40,11 +40,21 @@ export const LEAD_SORT_LABELS: Record<LeadSortKey, string> = {
 export const DEFAULT_LEAD_SORT: LeadSortKey = "email";
 export const DEFAULT_LEAD_DIRECTION: SortDirection = "asc";
 
+export const LEAD_STATUS_FILTERS = ["eligible", "suppressed"] as const;
+export type LeadStatusFilter = (typeof LEAD_STATUS_FILTERS)[number];
+/** Same words as the Status column of the lead table. */
+export const LEAD_STATUS_FILTER_LABELS: Record<LeadStatusFilter, string> = {
+  eligible: "Active lead",
+  suppressed: "Suppressed",
+};
+
 export interface LeadListFilters {
   q: string;
   country: string;
   locale: string;
   service: string;
+  /** "all" or a LeadStatusFilter. */
+  status: string;
   sort: LeadSortKey;
   direction: SortDirection;
 }
@@ -66,6 +76,13 @@ export interface LeadRecord {
   updatedAt?: string;
 }
 
+export interface LeadListFacets {
+  country: FacetCounts;
+  locale: FacetCounts;
+  service: FacetCounts;
+  status: FacetCounts;
+}
+
 export interface LeadListPage {
   leads: LeadRecord[];
   pagination: {
@@ -74,6 +91,8 @@ export interface LeadListPage {
     total: number;
     totalPages: number;
   };
+  /** Null when the server sent no counts. */
+  facets: LeadListFacets | null;
 }
 
 export interface LeadImportErrorRow {
@@ -218,6 +237,9 @@ export function leadListParams(
   if (filters.country && filters.country !== "all") params.set("country", filters.country);
   if (filters.locale && filters.locale !== "all") params.set("locale", filters.locale);
   if (filters.service && filters.service !== "all") params.set("serviceKey", filters.service);
+  if ((LEAD_STATUS_FILTERS as readonly string[]).includes(filters.status)) {
+    params.set("suppression", filters.status);
+  }
   params.set("sort", filters.sort);
   params.set("direction", filters.direction);
   params.set("page", String(Math.max(1, page)));
@@ -230,7 +252,8 @@ export function leadListHasFilters(filters: LeadListFilters): boolean {
     filters.q.trim().length >= 2 ||
     (Boolean(filters.country) && filters.country !== "all") ||
     (Boolean(filters.locale) && filters.locale !== "all") ||
-    (Boolean(filters.service) && filters.service !== "all")
+    (Boolean(filters.service) && filters.service !== "all") ||
+    (Boolean(filters.status) && filters.status !== "all")
   );
 }
 
@@ -612,7 +635,21 @@ export function parseLeadListData(value: unknown): LeadListPage {
     limit: 25,
     total: leads.length,
   });
-  return { leads, pagination };
+  return { leads, pagination, facets: parseLeadFacets(data.facets) };
+}
+
+function parseLeadFacets(value: unknown): LeadListFacets | null {
+  const facets = asRecord(value);
+  if (!facets) return null;
+  const suppression = asRecord(facets.suppression) || {};
+  return {
+    country: parseFacetCounts(facets.country),
+    locale: parseFacetCounts(facets.locale),
+    service: parseFacetCounts(facets.service),
+    status: parseFacetCounts(
+      LEAD_STATUS_FILTERS.map((key) => ({ value: key, count: suppression[key] })),
+    ),
+  };
 }
 
 export function parseLeadHistoryData(value: unknown): LeadImportHistoryPage {

@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ChevronUp, PlayCircle } from 'lucide-react'
 import {
   loadTutorialVideos,
+  TUTORIAL_CAPTION_LOCALES,
+  tutorialCaptionPath,
   tutorialVideoHiddenKey,
   type TutorialVideo,
   type TutorialVideoId,
@@ -30,10 +32,12 @@ const writeHidden = (id: TutorialVideoId, hidden: boolean) => {
 /**
  * Tutorial video at the top of a wizard step. Renders nothing while loading or
  * when the video is not uploaded yet (API returns null). Hiding collapses it to
- * a slim bar and is remembered per video in localStorage.
+ * a slim bar and is remembered per video in localStorage. Subtitles come in
+ * every app locale; the one matching the page language shows by default.
  */
 export default function TutorialVideoCard({ videoId, className = '' }: { videoId: TutorialVideoId; className?: string }) {
   const t = useTranslations('proArea.tutorialVideo')
+  const locale = useLocale()
   const [video, setVideo] = useState<TutorialVideo | null>(null)
   const [hidden, setHidden] = useState(false)
 
@@ -100,6 +104,17 @@ export default function TutorialVideoCard({ videoId, className = '' }: { videoId
           preload="metadata"
           playsInline
         >
+          {/* Subtitles in the page language are on by default; the others stay in the player menu. */}
+          {TUTORIAL_CAPTION_LOCALES.map((caption) => (
+            <track
+              key={caption.locale}
+              kind="subtitles"
+              src={tutorialCaptionPath(videoId, caption.locale)}
+              srcLang={caption.locale}
+              label={caption.label}
+              default={caption.locale === locale}
+            />
+          ))}
           {t('unsupported')}
         </video>
       </div>

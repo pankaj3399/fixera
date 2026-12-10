@@ -10,6 +10,7 @@ import { authFetch } from "@/lib/utils";
 import { classifyApiError, getErrorMessage } from "@/lib/apiErrors";
 import {
   errMessage,
+  labelWithCount,
   marketingCountryOptions,
   normalizeLanguages,
   normalizeServices,
@@ -20,6 +21,8 @@ import {
 import {
   DEFAULT_LEAD_DIRECTION,
   DEFAULT_LEAD_SORT,
+  LEAD_STATUS_FILTERS,
+  LEAD_STATUS_FILTER_LABELS,
   clampLeadPage,
   leadListHasFilters,
   leadListParams,
@@ -30,6 +33,7 @@ import {
   requestLeadUpdate,
   type LeadEditValues,
   type LeadImportRecord,
+  type LeadListFacets,
   type LeadListFilters,
   type LeadRecord,
   type LeadSortKey,
@@ -63,6 +67,7 @@ const DEFAULT_FILTERS: LeadListFilters = {
   country: "all",
   locale: "all",
   service: "all",
+  status: "all",
   sort: DEFAULT_LEAD_SORT,
   direction: DEFAULT_LEAD_DIRECTION,
 };
@@ -81,6 +86,7 @@ export default function MarketingLeadsPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [facets, setFacets] = useState<LeadListFacets | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filters, setFilters] = useState<LeadListFilters>(DEFAULT_FILTERS);
@@ -138,6 +144,7 @@ export default function MarketingLeadsPage() {
       const nextTotalPages = Math.max(1, result.pagination.totalPages);
       setTotal(result.pagination.total);
       setTotalPages(nextTotalPages);
+      setFacets(result.facets);
       const clampedPage = clampLeadPage(page, nextTotalPages);
       if (clampedPage !== page) {
         setPage(clampedPage);
@@ -353,6 +360,7 @@ export default function MarketingLeadsPage() {
   const listAnnouncement = `${rows.length} leads loaded on page ${page} of ${totalPages}. ${total} total.`;
   const countryOptions = marketingCountryOptions(services, [
     ...rows.map((row) => row.country),
+    ...Object.keys(facets?.country || {}),
     ...(filters.country === "all" ? [] : [filters.country]),
   ]);
 
@@ -386,7 +394,7 @@ export default function MarketingLeadsPage() {
       ) : null}
 
       <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-[1.6fr_repeat(3,1fr)_auto]">
+        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-[1.6fr_repeat(4,1fr)_auto]">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
             <Input
@@ -413,7 +421,7 @@ export default function MarketingLeadsPage() {
               <SelectItem value="all">All countries</SelectItem>
               {countryOptions.map((country) => (
                 <SelectItem key={country.value} value={country.value}>
-                  {country.label}
+                  {labelWithCount(country.label, facets?.country, country.value)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -429,7 +437,7 @@ export default function MarketingLeadsPage() {
               <SelectItem value="all">All languages</SelectItem>
               {languages.map((language) => (
                 <SelectItem key={language.code} value={language.code}>
-                  {language.label}
+                  {labelWithCount(language.label, facets?.locale, language.code)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -446,7 +454,7 @@ export default function MarketingLeadsPage() {
                 <SelectItem value="all">All services</SelectItem>
                 {services.map((service) => (
                   <SelectItem key={service.key} value={service.key}>
-                    {service.label}
+                    {labelWithCount(service.label, facets?.service, service.key)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -464,6 +472,22 @@ export default function MarketingLeadsPage() {
               </p>
             ) : null}
           </div>
+          <Select
+            value={filters.status}
+            onValueChange={(status) => updateFilters({ status })}
+          >
+            <SelectTrigger aria-label="Filter leads by status" className="w-full">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {LEAD_STATUS_FILTERS.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {labelWithCount(LEAD_STATUS_FILTER_LABELS[status], facets?.status, status)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="flex items-end">
             <Button type="button" variant="outline" onClick={clearFilters} disabled={!hasFilters && !searchInput}>
               Clear filters

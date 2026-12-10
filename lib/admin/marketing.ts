@@ -56,6 +56,36 @@ export function marketingCountryOptions(services: readonly ServiceOption[], reta
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** Rows per filter option, keyed by option value, as returned in list `facets`. */
+export type FacetCounts = Record<string, number>;
+
+/**
+ * Reads a server facet list ([{ value, count }]) into a lookup. Anything
+ * malformed is dropped, so a missing facet shows labels without counts.
+ */
+export function parseFacetCounts(value: unknown): FacetCounts {
+  const counts: FacetCounts = {};
+  if (!Array.isArray(value)) return counts;
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const { value: key, count } = entry as { value?: unknown; count?: unknown };
+    const parsed = Number(count);
+    if (typeof key === "string" && key && Number.isFinite(parsed) && parsed >= 0) {
+      counts[key] = Math.floor(parsed);
+    }
+  }
+  return counts;
+}
+
+/**
+ * Dropdown option label with its row count. Before counts load the label is
+ * shown alone; once they load, an option with no rows shows (0).
+ */
+export function labelWithCount(label: string, counts: FacetCounts | null | undefined, value: string): string {
+  if (!counts) return label;
+  return `${label} (${counts[value] ?? 0})`;
+}
+
 const INVITATION_FOOTER_COPY: Record<string, { message: string; unsubscribe: string }> = {
   en: { message: "You received this professional invitation from Fixtract. You can stop future marketing emails at any time.", unsubscribe: "Unsubscribe" },
   nl: { message: "Je ontvangt deze professionele uitnodiging van Fixtract. Je kunt je op elk moment afmelden voor marketing-e-mails.", unsubscribe: "Uitschrijven" },
