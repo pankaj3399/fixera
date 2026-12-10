@@ -25,6 +25,7 @@ import {
 import {
   groupMilestoneRows,
   milestoneLabel,
+  platformTopUp,
   refundSummary,
   vatSummary,
   type OversightPaymentFields,
@@ -684,6 +685,14 @@ export default function AdminPaymentsPage() {
                             Platform fee: {payment.platformCommission?.toFixed(2) || "0.00"}
                             <br />
                             Payout: {payment.professionalPayout?.toFixed(2) || "0.00"}
+                            {(() => {
+                              const topUp = platformTopUp(payment)
+                              return topUp ? (
+                                <span className="block text-gray-500" data-testid="payout-platform-top-up">
+                                  incl. {topUp.currency} {topUp.amount.toFixed(2)} from platform balance
+                                </span>
+                              ) : null
+                            })()}
                             {payment.professionalPayoutAfterRefund != null && (
                               <>
                                 <br />

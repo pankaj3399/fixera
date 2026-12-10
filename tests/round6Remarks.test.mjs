@@ -101,16 +101,6 @@ test('admin payments: every milestone row of a booking is listed together, in mi
   assert.match(page, /payment\.ledgerOnly \? \(/)
 })
 
-test('booking overview: an earlier milestone refunded after a later one counts at its recorded payout after refund', () => {
-  // Backend 3e300b4: the earlier row keeps partially_refunded with professionalPayoutAfterRefund (200 - 30.58).
-  const payout = overviewPayout([
-    { kind: 'milestone', status: 'partially_refunded', professionalPayout: 200, professionalPayoutAfterRefund: 169.42, timestamps: { transferredAt: '2026-12-01T09:00:00.000Z' } },
-    { kind: 'milestone', status: 'refunded', professionalPayout: 150, professionalPayoutAfterRefund: 0 },
-    { kind: 'milestone', status: 'completed', professionalPayout: 300, timestamps: { transferredAt: '2026-12-05T09:00:00.000Z' } },
-  ])
-  assert.deepEqual(payout, { amount: 469.42, lastPayoutAt: '2026-12-05T09:00:00.000Z', milestoneCount: 3 })
-})
-
 test('recheck payment: when Stripe could not be fully searched the result is never a success (retryRecommended)', () => {
   const retry = { recorded: [], reopened: [], unresolved: [], currentIntentSettled: false, retryRecommended: true, retryReason: 'stripe_search_unavailable' }
   assert.equal(milestoneRecheckNotice(retry, 0, false), 'retry')
@@ -123,4 +113,23 @@ test('recheck payment: when Stripe could not be fully searched the result is nev
   assert.equal(milestoneRecheckNotice(retry, 1, true), null)
   assert.equal(milestoneRecheckNotice({ ...retry, recorded: [0] }, 0, true), 'recorded')
   assert.equal(milestoneRecheckNotice({ ...retry, retryRecommended: false }, 0, false), 'nothing')
+})
+
+test('admin payments: a payout partly funded from the platform balance says so (minor units converted)', () => {
+  assert.deepEqual(platformTopUp({ currency: 'eur', balanceTopUpAmount: 4258 }), { amount: 42.58, currency: 'EUR' })
+  assert.deepEqual(platformTopUp({ currency: 'EUR', transferCurrency: 'jpy', balanceTopUpAmount: 500 }), { amount: 500, currency: 'JPY' })
+  assert.equal(platformTopUp({ currency: 'EUR', balanceTopUpAmount: 0 }), null)
+  assert.equal(platformTopUp({ currency: 'EUR' }), null)
+  const page = readFileSync(new URL('../app/[ctx]/(pages)/admin/payments/page.tsx', import.meta.url), 'utf8')
+  assert.match(page, /from platform balance/)
+})
+
+test('booking overview: an earlier milestone refunded after a later one counts at its recorded payout after refund', () => {
+  // Backend 3e300b4: the earlier row keeps partially_refunded with professionalPayoutAfterRefund (200 - 30.58).
+  const payout = overviewPayout([
+    { kind: 'milestone', status: 'partially_refunded', professionalPayout: 200, professionalPayoutAfterRefund: 169.42, timestamps: { transferredAt: '2026-12-01T09:00:00.000Z' } },
+    { kind: 'milestone', status: 'refunded', professionalPayout: 150, professionalPayoutAfterRefund: 0 },
+    { kind: 'milestone', status: 'completed', professionalPayout: 300, timestamps: { transferredAt: '2026-12-05T09:00:00.000Z' } },
+  ])
+  assert.deepEqual(payout, { amount: 469.42, lastPayoutAt: '2026-12-05T09:00:00.000Z', milestoneCount: 3 })
 })

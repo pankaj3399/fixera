@@ -8,6 +8,8 @@
  * the backend sends it.
  */
 
+import { transferAmountFromMinorUnits } from "@/lib/bookingDetails"
+
 export interface OversightRefund {
   amount: number
   vatAmount?: number | null
@@ -30,6 +32,14 @@ export interface OversightPaymentFields {
    * has no payment actions.
    */
   ledgerOnly?: boolean
+  currency?: string | null
+  transferCurrency?: string | null
+  /**
+   * Backend (round 6): part of the payout funded from the platform balance
+   * (when the payout is more than what is left of the charge), in minor
+   * units of the transfer currency, as sent to Stripe.
+   */
+  balanceTopUpAmount?: number | null
   /** Backend (round 6): customer cash refunded on this row, incl. VAT. */
   refundedTotal?: number | null
   /** Backend (round 6): VAT part of `refundedTotal`. */
@@ -43,6 +53,13 @@ export interface OversightPaymentFields {
 }
 
 const roundMoney = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100
+
+/** Platform-funded part of the payout in major units; null when there is none. */
+export function platformTopUp(p: OversightPaymentFields): { amount: number; currency: string } | null {
+  const currency = p.transferCurrency || p.currency || "EUR"
+  const amount = transferAmountFromMinorUnits(p.balanceTopUpAmount, currency)
+  return amount != null && amount > 0 ? { amount, currency: currency.toUpperCase() } : null
+}
 
 /** A refund that returned money: legacy rows have no status and count. */
 const isCashRefund = (refund: OversightRefund) => !refund.status || refund.status === "succeeded"
