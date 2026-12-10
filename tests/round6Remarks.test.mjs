@@ -110,3 +110,17 @@ test('booking overview: an earlier milestone refunded after a later one counts a
   ])
   assert.deepEqual(payout, { amount: 469.42, lastPayoutAt: '2026-12-05T09:00:00.000Z', milestoneCount: 3 })
 })
+
+test('recheck payment: when Stripe could not be fully searched the result is never a success (retryRecommended)', () => {
+  const retry = { recorded: [], reopened: [], unresolved: [], currentIntentSettled: false, retryRecommended: true, retryReason: 'stripe_search_unavailable' }
+  assert.equal(milestoneRecheckNotice(retry, 0, false), 'retry')
+  assert.equal(milestoneRecheckNotice(retry, 1, false), 'retry')
+  assert.equal(milestoneRecheckNotice({ ...retry, recorded: [1] }, 0, false), 'retry')
+  assert.equal(milestoneRecheckNotice({ ...retry, unresolved: [1] }, 1, false), 'retry')
+  // The backend never reopens while search is unavailable; a reopen still wins if it reports one.
+  assert.equal(milestoneRecheckNotice({ ...retry, reopened: [1] }, 0, false), 'reopened')
+  // The silent check on load stays quiet unless something changed.
+  assert.equal(milestoneRecheckNotice(retry, 1, true), null)
+  assert.equal(milestoneRecheckNotice({ ...retry, recorded: [0] }, 0, true), 'recorded')
+  assert.equal(milestoneRecheckNotice({ ...retry, retryRecommended: false }, 0, false), 'nothing')
+})

@@ -48,7 +48,7 @@ import { resolveRecordCurrency } from "@/lib/currency/convert"
 import { buildPostBookingAnswerPayload, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
 import { resolveQuoteVersionView, usePinnedQuoteVersion } from "@/lib/booking/usePinnedQuoteVersion"
 import { milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
-import { milestoneBadge, milestoneProgress, milestoneRecheckNotice, unrecordedPaidMilestoneIndexes } from "@/lib/booking/milestoneVerification"
+import { milestoneBadge, milestoneProgress, milestoneRecheckNotice, unrecordedPaidMilestoneIndexes, type MilestoneRecheckOutcome } from "@/lib/booking/milestoneVerification"
 import VatDeterminationPanel from "@/components/quotation/VatDeterminationPanel"
 import { recordedQuotationVatDetermination } from "@/lib/quotationVat"
 import { recordedQuotationPricing } from "@/lib/booking/quotationPricing"
@@ -1550,7 +1550,7 @@ function BookingDetailContent() {
       )
       const { data } = await parseResponseBody<{
         success?: boolean
-        data?: { recorded?: number[]; reopened?: number[]; unresolved?: number[]; currentIntentSettled?: boolean }
+        data?: MilestoneRecheckOutcome
       }>(response)
       if (!response.ok || !data?.success) {
         if (!silent) toast.error(getErrorText(data, t("milestones.toasts.recheckFailed")))
@@ -1569,6 +1569,7 @@ function BookingDetailContent() {
       switch (milestoneRecheckNotice(data.data || {}, stillUnrecorded, silent)) {
         case 'reopened': toast.info(t("milestones.toasts.recheckReopened")); break
         case 'recorded': toast.success(t("milestones.toasts.recheckRecorded")); break
+        case 'retry': toast.warning(t("milestones.toasts.recheckRetry")); break
         case 'unresolved': toast.warning(t("milestones.toasts.recheckUnresolved")); break
         case 'stillVerifying': toast.warning(t("milestones.toasts.recheckStillVerifying")); break
         case 'nothing': toast.success(t("milestones.toasts.recheckNothing")); break

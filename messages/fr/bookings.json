@@ -399,7 +399,8 @@
       "recheckUnresolved": "Le paiement n'a pas encore pu être vérifié. Notre équipe a été prévenue.",
       "recheckFailed": "Impossible de revérifier le paiement. Veuillez réessayer.",
       "recheckNothing": "Tous les paiements d'étape sont enregistrés.",
-      "recheckStillVerifying": "Le paiement est toujours en cours de vérification. Réessayez dans quelques minutes ou contactez le support."
+      "recheckStillVerifying": "Le paiement est toujours en cours de vérification. Réessayez dans quelques minutes ou contactez le support.",
+      "recheckRetry": "Nous n'avons pas pu vérifier entièrement le paiement auprès de Stripe pour le moment. Réessayez dans une minute."
     },
     "currentPreviewNote": "Aperçu actuel du paiement. Les montants comptables enregistrés se trouvent dans l'onglet Paiements.",
     "optionsIncluded": "Inclut les options sélectionnées",

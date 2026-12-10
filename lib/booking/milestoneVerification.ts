@@ -70,16 +70,21 @@ export type MilestoneRecheckOutcome = {
   reopened?: number[];
   unresolved?: number[];
   currentIntentSettled?: boolean;
+  /** Round 6: Stripe could not be fully searched; the check should run again. */
+  retryRecommended?: boolean;
+  retryReason?: string;
 };
 
-export type MilestoneRecheckNotice = 'reopened' | 'recorded' | 'unresolved' | 'stillVerifying' | 'nothing' | null;
+export type MilestoneRecheckNotice = 'reopened' | 'recorded' | 'retry' | 'unresolved' | 'stillVerifying' | 'nothing' | null;
 
 /**
  * Which message a payment recheck shows. `stillUnrecorded` is how many
  * milestones the reloaded booking still shows as "verifying" (null when the
  * reload failed). "All payments are recorded" is only claimed when none is
  * left; otherwise the button looked like it did nothing (BK-2026-000152).
- * A silent recheck only reports a change.
+ * When Stripe could not be fully searched (`retryRecommended`) the result
+ * is never presented as a success: the visitor is asked to try again. A
+ * silent recheck only reports a change.
  */
 export function milestoneRecheckNotice(
   outcome: MilestoneRecheckOutcome,
@@ -87,8 +92,9 @@ export function milestoneRecheckNotice(
   silent: boolean
 ): MilestoneRecheckNotice {
   if (outcome.reopened?.length) return 'reopened';
+  if (silent) return outcome.recorded?.length || outcome.currentIntentSettled ? 'recorded' : null;
+  if (outcome.retryRecommended) return 'retry';
   if (outcome.recorded?.length || outcome.currentIntentSettled) return 'recorded';
-  if (silent) return null;
   if (outcome.unresolved?.length) return 'unresolved';
   if (stillUnrecorded == null) return null;
   return stillUnrecorded > 0 ? 'stillVerifying' : 'nothing';
