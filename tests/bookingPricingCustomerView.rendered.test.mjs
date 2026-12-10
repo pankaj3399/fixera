@@ -189,3 +189,28 @@ test('a legacy quotation shows the professional total to professionals and hides
   assert.match(legacy('professional'), /321\.5/)
   assert.doesNotMatch(legacy('customer'), /Professional (amount|total) \(excl\. commission\)|321\.5/)
 })
+
+test('a paid booking whose start date was taken asks each side for a new start date', async () => {
+  const { createRequire } = await import('node:module')
+  const require = createRequire(import.meta.url)
+  const { AppRouterContext } = require('next/dist/shared/lib/app-router-context.shared-runtime')
+  const { AuthProvider } = await import('@/contexts/AuthContext')
+  const { OverviewPanel } = await import('@/components/booking/details/OverviewPanel')
+  const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} }
+  const renderAs = (viewerRole, needsNewStartDate) => {
+    const payload = fixture()
+    payload.booking.needsNewStartDate = needsNewStartDate
+    payload.viewerRole = viewerRole
+    payload.details.viewerRole = viewerRole
+    return render(React.createElement(AppRouterContext.Provider, { value: router },
+      React.createElement(AuthProvider, null, React.createElement(OverviewPanel, {
+        ...payload, viewerRole, pathname: '/bookings/test', search: '', onSelectTab() {},
+      }))))
+  }
+  const customer = renderAs('customer', true)
+  assert.match(customer, /Start date needed/)
+  assert.match(customer, /Your professional will propose a new start date for you to accept/)
+  const professional = renderAs('professional', true)
+  assert.match(professional, /Propose a new start date with a reschedule request/)
+  assert.doesNotMatch(renderAs('customer', undefined), /Start date needed/)
+})

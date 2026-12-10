@@ -396,6 +396,22 @@ export function OverviewPanel({
                 : t("common.no")}
             </DetailField>
           </dl>
+          {booking.needsNewStartDate ? (
+            <div role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-medium">{dt("fields.needsNewStartDate", "Start date needed")}</p>
+              <p className="mt-1">
+                {viewerRole === "customer"
+                  ? dt(
+                      "fields.needsNewStartDateCustomer",
+                      "Your payment went through, but another booking took your start date while it was pending. Your professional will propose a new start date for you to accept."
+                    )
+                  : dt(
+                      "fields.needsNewStartDateProfessional",
+                      "The customer paid after their start date hold expired, and another booking took these dates. Propose a new start date with a reschedule request."
+                    )}
+              </p>
+            </div>
+          ) : null}
           {!recordedScheduleZone ? (
             <NoticeList notices={[{ code: "SCHEDULE_TIMEZONE_NOT_RECORDED", severity: "info", entity: "schedule" }]} />
           ) : null}

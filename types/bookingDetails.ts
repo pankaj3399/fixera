@@ -1097,6 +1097,8 @@ export interface RawBookingRecord {
   actualStartDate?: string | null;
   actualEndDate?: string | null;
   scheduleTimeZone?: string | null;
+  /** Paid after the schedule hold expired and the dates were taken: a new start date is needed. */
+  needsNewStartDate?: boolean | null;
   /** Renovation RFQ: the intake planned after the request (customers get no team). */
   intakeSchedule?: {
     startDate?: string | null;
