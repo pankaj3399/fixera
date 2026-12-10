@@ -1096,9 +1096,13 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                 />
                 <Label htmlFor="planningManaged" className="cursor-pointer">{t('step1.planning.managed')}</Label>
               </div>
+              {/* Both planning modes link the teams to their durations: only
+                  Fixtract-managed planning blocks them automatically. */}
+              <p className="text-sm text-gray-600">
+                {formData.renovationPlanning?.fixeraManaged ? t('step1.planning.managedHint') : t('step1.planning.offlineHint')}
+              </p>
 
-              {(formData.renovationPlanning?.fixeraManaged) && (
-                <div className="space-y-6">
+              <div className="space-y-6">
                   {/* Planning Team Selection */}
                   <div className="space-y-3">
                     <h4 className="font-medium text-gray-900">{t('step1.planning.teamTitle')}</h4>
@@ -1177,7 +1181,6 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                     </div>
                   </div>
                 </div>
-              )}
             </CardContent>
           </Card>
         </>

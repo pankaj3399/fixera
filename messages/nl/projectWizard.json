@@ -108,7 +108,9 @@
       "teamTitle": "Planningsteam (optioneel)",
       "assignedCount": "{count, plural, one {# teamlid toegewezen aan de planning} other {# teamleden toegewezen aan de planning}}",
       "executionTeam": "Uitvoeringsteam",
-      "executionAssignedCount": "{count, plural, one {# teamlid toegewezen aan de uitvoering} other {# teamleden toegewezen aan de uitvoering}}"
+      "executionAssignedCount": "{count, plural, one {# teamlid toegewezen aan de uitvoering} other {# teamleden toegewezen aan de uitvoering}}",
+      "managedHint": "Fixtract plant het werk: zodra de offerte aanvaard en betaald is, ziet het planningsteam de voorbereidingstijd uit de offerte in zijn agenda en wordt het uitvoeringsteam geblokkeerd voor de uitvoeringstijd en buffer uit de offerte.",
+      "offlineHint": "U plant het werk in uw eigen systeem en blokkeert het planningsteam en het uitvoeringsteam zelf in de Fixtract-agenda's. Het intakegesprek wordt nog steeds door Fixtract gepland."
     },
     "resources": {
       "title": "Resourceplanning",
@@ -461,6 +463,7 @@
     "rfqQuestionChoices": "Vraag bij offerteaanvraag {index}: voeg minstens twee keuzes toe",
     "postBookingQuestionText": "Vraag na de boeking {index}: vraagtekst is verplicht",
     "postBookingQuestionChoices": "Vraag na de boeking {index}: voeg minstens twee keuzes toe",
-    "saveFailed": "Het project kon niet worden opgeslagen. Controleer de gemarkeerde stap en probeer het opnieuw."
+    "saveFailed": "Het project kon niet worden opgeslagen. Controleer de gemarkeerde stap en probeer het opnieuw.",
+    "intakeDurationRenovation": "Renovatiepakket {package}: vul de duur van het intakegesprek in"
   }
 }

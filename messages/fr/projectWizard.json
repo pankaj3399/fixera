@@ -108,7 +108,9 @@
       "teamTitle": "Équipe de planification (facultatif)",
       "assignedCount": "{count, plural, one {# membre d'équipe assigné à la planification} other {# membres d'équipe assignés à la planification}}",
       "executionTeam": "Équipe d'exécution",
-      "executionAssignedCount": "{count, plural, one {# membre d'équipe assigné à l'exécution} other {# membres d'équipe assignés à l'exécution}}"
+      "executionAssignedCount": "{count, plural, one {# membre d'équipe assigné à l'exécution} other {# membres d'équipe assignés à l'exécution}}",
+      "managedHint": "Fixtract planifie les travaux : une fois le devis accepté et payé, l'équipe de planification voit le temps de préparation du devis dans son agenda et l'équipe d'exécution est bloquée pour la durée d'exécution et la marge du devis.",
+      "offlineHint": "Vous planifiez les travaux dans votre propre système et bloquez manuellement les équipes de planification et d'exécution dans les agendas Fixtract. Le rendez-vous d'accueil reste planifié par Fixtract."
     },
     "resources": {
       "title": "Planification des ressources",
@@ -461,6 +463,7 @@
     "rfqQuestionChoices": "Question de devis {index} : ajoutez au moins deux choix",
     "postBookingQuestionText": "Question après réservation {index} : le texte de la question est requis",
     "postBookingQuestionChoices": "Question après réservation {index} : ajoutez au moins deux choix",
-    "saveFailed": "Impossible d'enregistrer le projet. Vérifiez l'étape mise en évidence et réessayez."
+    "saveFailed": "Impossible d'enregistrer le projet. Vérifiez l'étape mise en évidence et réessayez.",
+    "intakeDurationRenovation": "Forfait de rénovation {package} : indiquez la durée du rendez-vous d'accueil"
   }
 }
