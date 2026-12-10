@@ -27,6 +27,7 @@ import {
 } from "@/lib/projectWizardValidation"
 import { buildProjectTitleSuggestions, normalizeProjectKeywords } from '@/lib/projectWizardContent'
 import { generateProjectCopy, ProjectCopyApiError } from '@/lib/projectCopyApi'
+import { renovationPlanningForm, resolveRenovationPlanningMode, type RenovationPlanningForm } from '@/lib/renovationPlanningMode'
 
 interface IServiceSelection {
   category: string
@@ -58,10 +59,7 @@ interface ProjectData {
     enabled: boolean
     resources: string[]
   }
-    renovationPlanning?: {
-    fixeraManaged?: boolean
-    resources: string[]
-  }
+    renovationPlanning?: RenovationPlanningForm
   projectType?: string[]
   description?: string
   priceModel?: string
@@ -599,12 +597,14 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
     updateFormData({ intakeMeeting: { enabled: formData.intakeMeeting?.enabled ?? true, resources: updatedResources } })
   }
 
+  const planningMode = resolveRenovationPlanningMode(formData.renovationPlanning)
+
   const togglePlanningMember = (memberId: string) => {
     const current = formData.renovationPlanning?.resources || []
     const updatedResources = current.includes(memberId)
       ? current.filter(id => id !== memberId)
       : [...current, memberId]
-    updateFormData({ renovationPlanning: { fixeraManaged: formData.renovationPlanning?.fixeraManaged ?? false, resources: updatedResources } })
+    updateFormData({ renovationPlanning: renovationPlanningForm({ ...formData.renovationPlanning, resources: updatedResources }) })
   }
 
   const handleImageUpload = (files: FileList | File[] | null) => {
@@ -1091,14 +1091,20 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="planningManaged"
-                  checked={formData.renovationPlanning?.fixeraManaged ?? false}
-                  onCheckedChange={(checked) => updateFormData({ renovationPlanning: { fixeraManaged: checked as boolean, resources: formData.renovationPlanning?.resources || [] } })}
+                  checked={planningMode === 'fixtract'}
+                  onCheckedChange={(checked) => updateFormData({
+                    renovationPlanning: renovationPlanningForm(formData.renovationPlanning, checked === true ? 'fixtract' : 'offline'),
+                  })}
                 />
                 <Label htmlFor="planningManaged" className="cursor-pointer">{t('step1.planning.managed')}</Label>
               </div>
+              {/* Both planning modes link the teams to their durations: only
+                  Fixtract-managed planning blocks them automatically. */}
+              <p className="text-sm text-gray-600">
+                {planningMode === 'fixtract' ? t('step1.planning.managedHint') : t('step1.planning.offlineHint')}
+              </p>
 
-              {(formData.renovationPlanning?.fixeraManaged) && (
-                <div className="space-y-6">
+              <div className="space-y-6">
                   {/* Planning Team Selection */}
                   <div className="space-y-3">
                     <h4 className="font-medium text-gray-900">{t('step1.planning.teamTitle')}</h4>
@@ -1177,7 +1183,6 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                     </div>
                   </div>
                 </div>
-              )}
             </CardContent>
           </Card>
         </>

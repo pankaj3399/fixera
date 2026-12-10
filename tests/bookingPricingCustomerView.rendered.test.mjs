@@ -12,6 +12,7 @@ const { CurrencyProvider } = currency
 const detailsLib = await import('@/lib/bookingDetails')
 const priceModelLib = await import('@/lib/priceModel')
 const overviewPayoutLib = await import('@/lib/booking/overviewPayout')
+const renovationEventsLib = await import('@/lib/calendar/renovationEvents')
 const primitives = await import('@/components/booking/details/DetailPrimitives')
 const localeLib = await import('@/lib/i18n/useFormatLocale')
 const intl = await import('next-intl')
@@ -135,6 +136,7 @@ const overviewPanel = (allowedPaths) => loadComponent('../components/booking/det
   '@/lib/dashboardOverview': { projectHref: (id) => `/projects/${id}`, professionalHref: (id) => `/professional/${id}` },
   '@/lib/priceModel': priceModelLib,
   '@/lib/booking/overviewPayout': overviewPayoutLib,
+  '@/lib/calendar/renovationEvents': renovationEventsLib,
   // Stub the card so the test reads the exact links the overview passes down.
   './AdminReferencesCard': { AdminReferencesCard: ({ links }) => React.createElement('ul', null,
     links.map(link => React.createElement('li', { key: link.key, 'data-key': link.key }, link.key))) },
@@ -206,4 +208,29 @@ test('a legacy quotation shows the professional total to professionals and hides
   assert.match(legacy('professional'), /Professional (amount|total) \(excl\. commission\)/)
   assert.match(legacy('professional'), /321\.5/)
   assert.doesNotMatch(legacy('customer'), /Professional (amount|total) \(excl\. commission\)|321\.5/)
+})
+
+test('a paid booking whose start date was taken asks each side for a new start date', async () => {
+  const { createRequire } = await import('node:module')
+  const require = createRequire(import.meta.url)
+  const { AppRouterContext } = require('next/dist/shared/lib/app-router-context.shared-runtime')
+  const { AuthProvider } = await import('@/contexts/AuthContext')
+  const { OverviewPanel } = await import('@/components/booking/details/OverviewPanel')
+  const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} }
+  const renderAs = (viewerRole, needsNewStartDate) => {
+    const payload = fixture()
+    payload.booking.needsNewStartDate = needsNewStartDate
+    payload.viewerRole = viewerRole
+    payload.details.viewerRole = viewerRole
+    return render(React.createElement(AppRouterContext.Provider, { value: router },
+      React.createElement(AuthProvider, null, React.createElement(OverviewPanel, {
+        ...payload, viewerRole, pathname: '/bookings/test', search: '', onSelectTab() {},
+      }))))
+  }
+  const customer = renderAs('customer', true)
+  assert.match(customer, /Start date needed/)
+  assert.match(customer, /Your professional will propose a new start date for you to accept/)
+  const professional = renderAs('professional', true)
+  assert.match(professional, /Propose a new start date with a reschedule request/)
+  assert.doesNotMatch(renderAs('customer', undefined), /Start date needed/)
 })

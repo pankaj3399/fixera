@@ -11,7 +11,10 @@
     "available": "Disponible",
     "supportMeeting": "Rendez-vous d'assistance",
     "supportMeetingPending": "Rendez-vous d'assistance (en attente)",
-    "allDay": "24/7"
+    "allDay": "24/7",
+    "intake": "Rendez-vous d'accueil",
+    "intakeBuffer": "Marge après l'accueil",
+    "preparation": "Préparation (ne bloque pas)"
   },
   "weeklyAvailabilityCalendar": {
     "defaultTitle": "Disponibilités hebdomadaires",

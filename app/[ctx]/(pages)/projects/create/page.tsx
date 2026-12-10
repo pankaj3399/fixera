@@ -45,6 +45,7 @@ import {
 } from '@/lib/projectEditorAccess'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import { formatPriceModelLabel } from '@/lib/projectHighlights'
+import { renovationPlanningForm, type RenovationPlanningForm } from '@/lib/renovationPlanningMode'
 import {
   collectBlockingWizardErrors,
   collectStep1ComponentErrors,
@@ -198,10 +199,7 @@ interface ProjectData {
     enabled: boolean
     resources: string[]
   }
-  renovationPlanning?: {
-    fixeraManaged?: boolean
-    resources: string[]
-  }
+  renovationPlanning?: RenovationPlanningForm
   projectType?: string[]
   description?: string
   priceModel?: string
@@ -296,7 +294,9 @@ function ProjectCreateContent() {
     repeatBuyerDiscount: { enabled: false, percentage: 5, minPreviousBookings: 1 },
     faq: [],
     rfqQuestions: [],
-    postBookingQuestions: []
+    postBookingQuestions: [],
+    // New projects start Fixtract-managed and always save an explicit mode.
+    renovationPlanning: renovationPlanningForm(null),
   })
   const [isLoading, setIsLoading] = useState(false)
   // Step 1 holds its own form copy hydrated on mount; bump this only when a
@@ -480,12 +480,7 @@ function ProjectCreateContent() {
           service: project.service,
           areaOfWork: project.areaOfWork,
           intakeMeeting: project.intakeMeeting || { enabled: false, resources: [] },
-          renovationPlanning: project.renovationPlanning
-            ? {
-                fixeraManaged: project.renovationPlanning.fixeraManaged ?? false,
-                resources: project.renovationPlanning.resources || [],
-              }
-            : { fixeraManaged: false, resources: [] },
+          renovationPlanning: renovationPlanningForm(project.renovationPlanning),
           distance: project.distance || {
             address: '',
             useCompanyAddress: false,

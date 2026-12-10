@@ -46,6 +46,7 @@ import { supportCalendarDisplayEvents, supportCalendarWarning } from "@/lib/supp
 import { resolveSupportTimeZone, supportDateWindow } from "@/lib/support/dates"
 import { getScheduleWindow, getVisibleScheduleDays } from "@/lib/scheduleUtils"
 import { bookingCalendarEventType, isBookingAttendedBy, isRetainedPartialRefundBooking } from "@/lib/calendar/bookingEvents"
+import { renovationCalendarEntries, type RenovationWindow } from "@/lib/calendar/renovationEvents"
 import { loadAllBookingPages } from "@/lib/calendar/allBookingPages"
 import ProfileImage from '@/components/ProfileImage';
 
@@ -670,6 +671,8 @@ function ProfileContent() {
           refundPreservesPastPlanning?: boolean
           payment?: { status?: string } | null
           resourcePlan?: { resourceId?: string | { _id?: string }; days?: (string | Date)[] }[]
+          intakeSchedule?: RenovationWindow
+          preparationSchedule?: RenovationWindow
           location?: {
             address?: string
             city?: string
@@ -699,6 +702,31 @@ function ProfileContent() {
         )
 
         const events: CalendarEvent[] = []
+
+        // Renovation RFQs: the intake blocks the intake team after the RFQ;
+        // the quoted preparation shows for the planning team once paid and
+        // does not block (see renovationCalendarEntries).
+        ;(result.bookings as BookingData[]).forEach((booking: BookingData) => {
+          const customerName = booking.customer && typeof booking.customer === 'object'
+            ? booking.customer.name
+            : undefined
+          renovationCalendarEntries(booking, currentUserId).forEach((entry) => {
+            events.push({
+              id: `${entry.kind}-${booking._id}`,
+              type: entry.kind === 'intake' ? 'intake' : entry.kind === 'preparation' ? 'preparation' : 'booking-buffer',
+              title: tCalendar(entry.kind === 'intake' ? 'eventTitles.intake' : entry.kind === 'preparation' ? 'eventTitles.preparation' : 'eventTitles.intakeBuffer'),
+              start: entry.start,
+              end: entry.end,
+              meta: {
+                bookingId: booking._id,
+                bookingNumber: booking.bookingNumber,
+                customerName,
+                location: booking.location
+              },
+              readOnly: true
+            })
+          })
+        })
 
         activeBookings.forEach((booking: BookingData) => {
           const scheduledStart = parseDate(booking.scheduledStartDate)
@@ -806,7 +834,7 @@ function ProfileContent() {
     return () => {
       abortController.abort()
     }
-  }, [loading, isAuthenticated, user?.role, user?._id, t])
+  }, [loading, isAuthenticated, user?.role, user?._id, t, tCalendar])
 
   useEffect(() => {
     if (loading || !isAuthenticated || user?.role !== 'professional') {
