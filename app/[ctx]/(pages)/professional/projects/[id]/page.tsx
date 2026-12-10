@@ -40,6 +40,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
+import { resolveRenovationPlanningMode } from '@/lib/renovationPlanningMode'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || ''
 const MAX_BOOKINGS = 100
@@ -66,6 +67,7 @@ interface IIntakeMeeting {
 
 interface IRenovationPlanning {
   fixeraManaged?: boolean
+  mode?: 'fixtract' | 'offline'
   resources: string[]
 }
 
@@ -1443,7 +1445,7 @@ export default function ProjectDetailPage() {
                     </div>
                   )}
 
-                  {(project.renovationPlanning?.fixeraManaged) && (
+                  {project.renovationPlanning && project.category?.trim().toLowerCase() === 'renovation' && resolveRenovationPlanningMode(project.renovationPlanning) === 'fixtract' && (
                     <div>
                       <span className="font-medium text-gray-600 text-sm">{t('detail.team.renovationPlanning')}</span>
                       <p className="text-sm">{t('detail.team.fixtractManaged')}</p>

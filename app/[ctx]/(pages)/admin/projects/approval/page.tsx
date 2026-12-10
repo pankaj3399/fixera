@@ -44,6 +44,7 @@ async function refreshPopularListings() {
   }
 }
 import { Skeleton } from "@/components/ui/skeleton"
+import { resolveRenovationPlanningMode } from '@/lib/renovationPlanningMode'
 
 interface QualityCheck {
   category: string
@@ -211,6 +212,7 @@ interface Project {
   }
   renovationPlanning?: {
     fixeraManaged?: boolean
+    mode?: 'fixtract' | 'offline'
     resources?: string[]
   }
   isResubmission?: boolean
@@ -977,7 +979,7 @@ export default function ProjectApprovalPage() {
                         )}
 
                         {/* Renovation Planning */}
-                        {(selectedProject.renovationPlanning?.fixeraManaged) && (
+                        {selectedProject.renovationPlanning && selectedProject.category?.trim().toLowerCase() === 'renovation' && resolveRenovationPlanningMode(selectedProject.renovationPlanning) === 'fixtract' && (
                           <div>
                             <Label className="text-sm font-medium">Renovation Planning</Label>
                             <p className="text-sm text-gray-700 mt-1">
