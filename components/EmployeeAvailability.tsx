@@ -399,6 +399,23 @@ export default function EmployeeAvailability({ className }: EmployeeAvailability
       const start = new Date(range.startDate)
       const end = new Date(range.endDate)
       if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return
+      // Renovation RFQ: intake (blocking) and quoted preparation (non-blocking).
+      if (range.reason === 'intake' || range.reason === 'intake-buffer' || range.reason === 'preparation') {
+        events.push({
+          id: `${range.reason}-${range.bookingId || index}`,
+          type: range.reason === 'intake' ? 'intake' : range.reason === 'preparation' ? 'preparation' : 'booking-buffer',
+          title: tCalendar(range.reason === 'intake' ? 'eventTitles.intake' : range.reason === 'preparation' ? 'eventTitles.preparation' : 'eventTitles.intakeBuffer'),
+          start,
+          end,
+          meta: {
+            bookingId: range.bookingId,
+            bookingNumber: range.bookingNumber,
+            customerName: range.customerName,
+            location: range.location
+          }
+        })
+        return
+      }
       if (range.reason === 'booking-buffer') {
         events.push({
           id: `booking-${range.bookingId || index}`,

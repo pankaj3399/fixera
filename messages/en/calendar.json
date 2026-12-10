@@ -11,7 +11,10 @@
     "available": "Available",
     "supportMeeting": "Support meeting",
     "supportMeetingPending": "Support meeting (pending)",
-    "allDay": "24/7"
+    "allDay": "24/7",
+    "intake": "Intake meeting",
+    "intakeBuffer": "Intake buffer",
+    "preparation": "Preparation (does not block)"
   },
   "weeklyAvailabilityCalendar": {
     "defaultTitle": "Weekly Availability",

@@ -11,7 +11,10 @@
     "available": "Beschikbaar",
     "supportMeeting": "Supportafspraak",
     "supportMeetingPending": "Supportafspraak (in afwachting)",
-    "allDay": "24/7"
+    "allDay": "24/7",
+    "intake": "Intakegesprek",
+    "intakeBuffer": "Buffer na intake",
+    "preparation": "Voorbereiding (blokkeert niet)"
   },
   "weeklyAvailabilityCalendar": {
     "defaultTitle": "Wekelijkse beschikbaarheid",
