@@ -2731,8 +2731,8 @@ function BookingDetailContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, unrecordedPaidMilestones.length, user?.role])
   // Point 5 round 5: the professional's counter-offer maximum comes from the
-  // backend (their share excl. the Fixtract fee; for milestones the sum of
-  // the milestones that are not completed).
+  // backend (their share excl. the Fixtract fee; for milestones, round 6: the
+  // sum of the PAID milestones, completed or not; unpaid ones are not refundable).
   const openCancellationRequestId = selectCancellationRequest(details?.cancellations)?.id ?? null
   useEffect(() => {
     if (!bookingId || user?.role !== 'professional' || !openCancellationRequestId) {
@@ -2904,8 +2904,8 @@ function BookingDetailContent() {
             }
             currency={booking.payment?.currency || booking.quote?.currency || 'EUR'}
             // Point 5 round 5: the backend states the maximum (the
-            // professional's share; for milestones the sum of the milestones
-            // that are not completed). No client-side fallback.
+            // professional's share; for milestones, round 6: the sum of the
+            // paid milestones, completed or not). No client-side fallback.
             maxCounterAmount={maxCounterOffer}
             onResolved={refreshBooking}
           />
