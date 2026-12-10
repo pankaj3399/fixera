@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { milestoneRecheckNotice } from '../lib/booking/milestoneVerification.ts'
-import { currentPayout, overviewPayout } from '../lib/booking/overviewPayout.ts'
-import { groupMilestoneRows, milestoneLabel, refundSummary, vatSummary } from '../lib/admin/paymentOversight.ts'
 import { readFileSync } from 'node:fs'
+import { register } from 'node:module'
+
+// paymentOversight.ts resolves `@/` imports.
+register('./swc-loader.mjs', import.meta.url)
+
+const { milestoneRecheckNotice } = await import('../lib/booking/milestoneVerification.ts')
+const { currentPayout, overviewPayout } = await import('../lib/booking/overviewPayout.ts')
+const { groupMilestoneRows, milestoneLabel, platformTopUp, refundSummary, vatSummary } = await import('../lib/admin/paymentOversight.ts')
 
 /**
  * Client remarks round 6. Each test names the remark it covers.
@@ -94,4 +99,14 @@ test('admin payments: every milestone row of a booking is listed together, in mi
   assert.match(page, /payment-vat-cell/)
   // A ledger-only milestone entry (id `milestone:<booking>:<index>`) offers no payment actions.
   assert.match(page, /payment\.ledgerOnly \? \(/)
+})
+
+test('booking overview: an earlier milestone refunded after a later one counts at its recorded payout after refund', () => {
+  // Backend 3e300b4: the earlier row keeps partially_refunded with professionalPayoutAfterRefund (200 - 30.58).
+  const payout = overviewPayout([
+    { kind: 'milestone', status: 'partially_refunded', professionalPayout: 200, professionalPayoutAfterRefund: 169.42, timestamps: { transferredAt: '2026-12-01T09:00:00.000Z' } },
+    { kind: 'milestone', status: 'refunded', professionalPayout: 150, professionalPayoutAfterRefund: 0 },
+    { kind: 'milestone', status: 'completed', professionalPayout: 300, timestamps: { transferredAt: '2026-12-05T09:00:00.000Z' } },
+  ])
+  assert.deepEqual(payout, { amount: 469.42, lastPayoutAt: '2026-12-05T09:00:00.000Z', milestoneCount: 3 })
 })

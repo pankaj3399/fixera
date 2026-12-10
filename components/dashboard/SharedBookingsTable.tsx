@@ -163,20 +163,24 @@ function authoritativeOverviewMoney(value: OverviewMoney | null | undefined): Ov
 }
 
 /**
- * Pro payout column (FT2-13): the server overview puts payout and refund on
- * the same professional basis; payloads without it fall back to the raw
- * recorded payout and refund.
+ * Pro payout column (FT2-13). Since round 6 the server's `payoutAmount` is
+ * the current payout, after refunds, and `refundAmount` the refund's part of
+ * it: the refund is shown as already deducted (`refundDeducted`), never
+ * subtracted again. Payloads without the server payout fall back to the raw
+ * recorded payout (before refunds) with the refund to subtract.
  */
-export function payoutColumnOf(booking: SharedBookingRow): { payout: OverviewMoney; refund: OverviewMoney } {
+export function payoutColumnOf(booking: SharedBookingRow): { payout: OverviewMoney; refund: OverviewMoney; refundDeducted: boolean } {
   const payment = booking.payment
   const fallbackPayout = isFiniteNumber(payment?.professionalPayout)
     ? recordedMoney(payment!.professionalPayout as number, payment?.currency)
     : NOT_RECORDED
   const rawRefund = payment?.refundedTotal ?? payment?.refundAmount
   const fallbackRefund = isFiniteNumber(rawRefund) ? recordedMoney(rawRefund, payment?.currency) : NOT_RECORDED
+  const serverPayout = authoritativeOverviewMoney(booking.overview?.payoutAmount)
   return {
-    payout: authoritativeOverviewMoney(booking.overview?.payoutAmount) ?? fallbackPayout,
+    payout: serverPayout ?? fallbackPayout,
     refund: authoritativeOverviewMoney(booking.overview?.refundAmount) ?? fallbackRefund,
+    refundDeducted: serverPayout !== undefined,
   }
 }
 
@@ -436,12 +440,16 @@ export default function SharedBookingsTable({
                   <td className="px-2 py-2.5 text-gray-700">
                     <div className="whitespace-nowrap">{formatUnknownDate(payoutDateOf(booking), intl)}</div>
                     {(() => {
-                      const { payout, refund } = payoutColumnOf(booking)
+                      const { payout, refund, refundDeducted } = payoutColumnOf(booking)
                       return (
                         <>
                           {payout.amount != null ? formatMoney(payout.amount, payout.currency || booking.payment?.currency) : DASH}
                           {refund.amount != null && (
-                            <div className="mt-0.5">− {formatMoney(refund.amount, refund.currency || booking.payment?.currency)}</div>
+                            <div className="mt-0.5" data-testid="payout-refund">
+                              {refundDeducted
+                                ? th.payoutRefundDeducted(formatMoney(refund.amount, refund.currency || booking.payment?.currency))
+                                : <>− {formatMoney(refund.amount, refund.currency || booking.payment?.currency)}</>}
+                            </div>
                           )}
                         </>
                       )

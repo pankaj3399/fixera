@@ -293,3 +293,18 @@ test('round 6: a milestone booking row shows the summed payout with the latest p
   assert.match(customer, /Refunded EUR 100.00 \(incl. VAT\)/)
   assert.doesNotMatch(render(SharedBookingsTable, { ...booking, overview: { paidPrice: booking.overview.paidPrice } }, 'customer'), /Refunded/)
 })
+
+test('round 6: the server payout is already after the refund, so the refund is shown as deducted, never subtracted again', () => {
+  // BK-27 after round 6: payout 1,400 net, refund part 578.51, current payout 821.49.
+  const booking = { _id: 'b27', status: 'cancelled', payment: { professionalPayout: 1400, refundAmount: 700, totalWithVat: 1694, currency: 'EUR' },
+    overview: { payoutAmount: { amount: 821.49, currency: 'EUR', source: 'recorded' }, refundAmount: { amount: 578.51, currency: 'EUR', source: 'recorded' } } }
+  assert.equal(payoutColumnOf(booking).refundDeducted, true)
+  const pro = render(SharedBookingsTable, booking, 'professional')
+  assert.match(pro, /EUR 821.49/)
+  assert.match(pro, /after refund of EUR 578.51/)
+  assert.doesNotMatch(pro, /− EUR 578.51/)
+  // A payload without the server payout still subtracts the refund from the raw payout.
+  const legacy = render(SharedBookingsTable, { ...booking, overview: undefined }, 'professional')
+  assert.equal(payoutColumnOf({ ...booking, overview: undefined }).refundDeducted, false)
+  assert.match(legacy, /− EUR 700.00/)
+})
