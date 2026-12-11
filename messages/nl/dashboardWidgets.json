@@ -486,6 +486,8 @@
     "colStatus": "Status",
     "colInvoice": "Factuur",
     "colPayout": "Uitbetaling: datum / bedrag / terugbetaling",
+    "payoutRefundDeducted": "na terugbetaling van {amount}",
+    "refundedInclVat": "Terugbetaald {amount} (incl. btw)",
     "colActions": "Snelle acties",
     "colDetails": "Details",
     "bookingsTableLabel": "Boekingen",

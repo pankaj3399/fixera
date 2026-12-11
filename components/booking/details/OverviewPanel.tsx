@@ -22,9 +22,11 @@ import {
   recordedScheduleTimeZone,
   resolvePanelHourMode,
 } from "@/lib/bookingDetails"
+import { overviewPayout } from "@/lib/booking/overviewPayout"
 import type { BookingDetailsDto, RawBookingRecord, DetailViewerRole } from "@/types/bookingDetails"
 import type { DetailTab, DetailTabUnavailableReason } from "@/lib/bookingDetails"
 import { AdminReferencesCard } from "./AdminReferencesCard"
+import { formatIntakeWindow } from "@/lib/calendar/renovationEvents"
 import {
   DetailCard,
   DetailField,
@@ -155,6 +157,9 @@ export function OverviewPanel({
   const updatedAt = overview?.updatedAt || booking.updatedAt
   const location = overview?.location || snapshot?.location || booking.location
   const basePaymentRecord = details?.payments?.base || null
+  // Round 6: the professional's current payout; summed over milestones.
+  const payout = viewerRole !== "customer" ? overviewPayout(details?.payments?.records) : null
+  const refundedTotal = payment?.refundedTotal ?? booking.payment?.refundAmount
   const currency = basePaymentRecord
     ? ownRecordedCurrency(basePaymentRecord)
     : payment?.currency || booking.payment?.currency || null
@@ -384,12 +389,33 @@ export function OverviewPanel({
             <DetailField label={dt("fields.timeZone", "Schedule time zone")} empty={!recordedScheduleZone}>
               {recordedScheduleZone}
             </DetailField>
+            {booking.intakeSchedule?.startDate ? (
+              <DetailField label={dt("fields.intakeMeeting", "Intake meeting")}>
+                {formatIntakeWindow(booking.intakeSchedule, intl)}
+              </DetailField>
+            ) : null}
             <DetailField label={dt("fields.reschedulePending", "Reschedule pending")}>
               {schedule?.reschedulePending || booking.rescheduleRequest?.status === "pending"
                 ? t("common.yes")
                 : t("common.no")}
             </DetailField>
           </dl>
+          {booking.needsNewStartDate ? (
+            <div role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p className="font-medium">{dt("fields.needsNewStartDate", "Start date needed")}</p>
+              <p className="mt-1">
+                {viewerRole === "customer"
+                  ? dt(
+                      "fields.needsNewStartDateCustomer",
+                      "Your payment went through, but another booking took your start date while it was pending. Your professional will propose a new start date for you to accept."
+                    )
+                  : dt(
+                      "fields.needsNewStartDateProfessional",
+                      "The customer paid after their start date hold expired, and another booking took these dates. Propose a new start date with a reschedule request."
+                    )}
+              </p>
+            </div>
+          ) : null}
           {!recordedScheduleZone ? (
             <NoticeList notices={[{ code: "SCHEDULE_TIMEZONE_NOT_RECORDED", severity: "info", entity: "schedule" }]} />
           ) : null}
@@ -507,9 +533,30 @@ export function OverviewPanel({
                 formatMoney={formatMoney}
               />
             </DetailField>
-            <DetailField label={dt("fields.refunded", "Refunded")} empty={(payment?.refundedTotal ?? booking.payment?.refundAmount) == null}>
-              <MoneyText amount={payment?.refundedTotal ?? booking.payment?.refundAmount} currency={currency} formatMoney={formatMoney} />
+            {/* The refund is the customer's money back, incl. VAT; the professional's share shows in the payout below. */}
+            <DetailField
+              label={viewerRole === "customer"
+                ? dt("fields.refundedInclVat", "Refunded (incl. VAT)")
+                : dt("fields.refundedToCustomerInclVat", "Refunded to customer (incl. VAT)")}
+              empty={refundedTotal == null}
+            >
+              <MoneyText amount={refundedTotal} currency={currency} formatMoney={formatMoney} />
             </DetailField>
+            {payout ? (
+              <>
+                <DetailField
+                  label={payout.milestoneCount > 0
+                    ? dt("fields.currentPayoutMilestones", "Professional payout (all milestones)")
+                    : dt("fields.currentPayout", "Professional payout")}
+                  empty={payout.amount == null}
+                >
+                  <MoneyText amount={payout.amount} currency={currency} formatMoney={formatMoney} />
+                </DetailField>
+                <DetailField label={dt("fields.lastPayoutAt", "Last payout")} empty={!payout.lastPayoutAt}>
+                  {formatInstant(payout.lastPayoutAt, intl, displayTimeZone.timeZone)}
+                </DetailField>
+              </>
+            ) : null}
             <DetailField label={dt("fields.currency", "Currency")} empty={!currency}>{currency}</DetailField>
           </dl>
           <div className="flex flex-wrap gap-2 pt-1">

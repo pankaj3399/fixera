@@ -11,7 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-export type CalendarEventType = 'booking' | 'booking-active' | 'booking-completed' | 'booking-buffer' | 'personal' | 'company' | 'support'
+// 'intake' blocks the intake team after a renovation RFQ; 'preparation' is
+// the planning team's quoted preparation time and never blocks availability.
+export type CalendarEventType = 'booking' | 'booking-active' | 'booking-completed' | 'booking-buffer' | 'personal' | 'company' | 'support' | 'intake' | 'preparation'
 
 export interface CalendarEventMeta {
   bookingId?: string
@@ -155,6 +157,16 @@ const EVENT_STYLES: Record<
     gradient: 'from-cyan-200 via-sky-200 to-blue-200',
     badge: 'bg-cyan-50 text-cyan-800',
     text: 'text-cyan-900',
+  },
+  intake: {
+    gradient: 'from-rose-300 via-red-200 to-orange-200',
+    badge: 'bg-rose-50 text-rose-800',
+    text: 'text-rose-900',
+  },
+  preparation: {
+    gradient: 'from-yellow-100 via-yellow-200 to-amber-100',
+    badge: 'bg-yellow-50 text-yellow-800',
+    text: 'text-yellow-900',
   },
 }
 
@@ -519,7 +531,9 @@ export default function WeeklyAvailabilityCalendar({
                       <div
                         className={cn(
                           'h-full w-full rounded-xl bg-gradient-to-br p-[1px] shadow-sm',
-                          style.gradient
+                          style.gradient,
+                          // Non-blocking time: drawn dashed so it never reads as booked.
+                          segment.type === 'preparation' && 'border border-dashed border-yellow-500 opacity-80'
                         )}
                       >
                         <div
@@ -560,6 +574,8 @@ export default function WeeklyAvailabilityCalendar({
               { label: t('eventTitles.buffer'), type: 'booking-buffer' },
               { label: t('eventTitles.companyClosure'), type: 'company' },
               { label: t('eventTitles.supportMeeting'), type: 'support' },
+              { label: t('eventTitles.intake'), type: 'intake' },
+              { label: t('eventTitles.preparation'), type: 'preparation' },
             ] as const
           ).map((item) => {
             const style = EVENT_STYLES[item.type]

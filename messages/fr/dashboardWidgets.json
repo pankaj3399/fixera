@@ -486,6 +486,8 @@
     "colStatus": "Statut",
     "colInvoice": "Facture",
     "colPayout": "Versement : date / montant / remboursement",
+    "payoutRefundDeducted": "après remboursement de {amount}",
+    "refundedInclVat": "Remboursé {amount} (TVA incl.)",
     "colActions": "Actions rapides",
     "colDetails": "Détails",
     "bookingsTableLabel": "Réservations",

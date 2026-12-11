@@ -130,7 +130,7 @@ test('booking card and dashboard panel share the refund request actions (FT3 #3A
   }
   const page = readSource('../app/[ctx]/(pages)/bookings/[id]/page.tsx')
   // Round 5 (Point 5): the maximum comes from the backend (professional share;
-  // for milestones the sum of the milestones that are not completed).
+  // round 6: for milestones the sum of the paid milestones, completed or not).
   assert.match(page, /maxCounterAmount=\{maxCounterOffer\}/)
 })
 

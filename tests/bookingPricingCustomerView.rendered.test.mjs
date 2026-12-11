@@ -11,6 +11,8 @@ const currency = await import('@/contexts/CurrencyContext')
 const { CurrencyProvider } = currency
 const detailsLib = await import('@/lib/bookingDetails')
 const priceModelLib = await import('@/lib/priceModel')
+const overviewPayoutLib = await import('@/lib/booking/overviewPayout')
+const renovationEventsLib = await import('@/lib/calendar/renovationEvents')
 const primitives = await import('@/components/booking/details/DetailPrimitives')
 const localeLib = await import('@/lib/i18n/useFormatLocale')
 const intl = await import('next-intl')
@@ -133,6 +135,8 @@ const overviewPanel = (allowedPaths) => loadComponent('../components/booking/det
   'next/link': { __esModule: true, default: ({ href, children, ...rest }) => React.createElement('a', { href, ...rest }, children) },
   '@/lib/dashboardOverview': { projectHref: (id) => `/projects/${id}`, professionalHref: (id) => `/professional/${id}` },
   '@/lib/priceModel': priceModelLib,
+  '@/lib/booking/overviewPayout': overviewPayoutLib,
+  '@/lib/calendar/renovationEvents': renovationEventsLib,
   // Stub the card so the test reads the exact links the overview passes down.
   './AdminReferencesCard': { AdminReferencesCard: ({ links }) => React.createElement('ul', null,
     links.map(link => React.createElement('li', { key: link.key, 'data-key': link.key }, link.key))) },
@@ -162,6 +166,24 @@ test('admin overview shows each link whose destination is open to the admin', ()
   assert.match(html, /data-key="payments"/)
 })
 
+test('round 6: the overview shows the professional the summed milestone payout and labels the refund as the customer amount incl. VAT', () => {
+  const OverviewPanel = overviewPanel([])
+  const payload = fixture()
+  payload.booking.payment = { ...(payload.booking.payment || {}), currency: 'EUR' }
+  payload.details.payments.records = [
+    { kind: 'milestone', milestoneIndex: 0, status: 'completed', currency: 'EUR', professionalPayout: 300, timestamps: { transferredAt: '2026-11-20T10:00:00.000Z' } },
+    { kind: 'milestone', milestoneIndex: 1, status: 'partially_refunded', currency: 'EUR', professionalPayout: 500, professionalPayoutAfterRefund: 250, timestamps: { transferredAt: '2026-12-02T15:16:00.000Z' } },
+  ]
+  const html = render(React.createElement(OverviewPanel, { ...payload, viewerRole: 'professional', pathname: '/bookings/x', search: '', onSelectTab() {} }))
+  assert.match(html, /Professional payout \(all milestones\)/)
+  assert.match(html, /550\.00/)
+  assert.match(html, /Last payout/)
+  assert.match(html, /Refunded to customer \(incl\. VAT\)/)
+  const customerHtml = render(React.createElement(OverviewPanel, { ...payload, viewerRole: 'customer', pathname: '/bookings/x', search: '', onSelectTab() {} }))
+  assert.doesNotMatch(customerHtml, /Professional payout \(all milestones\)|Last payout/)
+  assert.match(customerHtml, /Refunded \(incl\. VAT\)/)
+})
+
 test('a professional sees the base subtotal in the booking data panel, which customers never receive', async () => {
   const { BookingPanel: BookingDataPanel } = await import('@/components/booking/details/BookingDataPanel')
   const payload = fixture()
@@ -186,4 +208,29 @@ test('a legacy quotation shows the professional total to professionals and hides
   assert.match(legacy('professional'), /Professional (amount|total) \(excl\. commission\)/)
   assert.match(legacy('professional'), /321\.5/)
   assert.doesNotMatch(legacy('customer'), /Professional (amount|total) \(excl\. commission\)|321\.5/)
+})
+
+test('a paid booking whose start date was taken asks each side for a new start date', async () => {
+  const { createRequire } = await import('node:module')
+  const require = createRequire(import.meta.url)
+  const { AppRouterContext } = require('next/dist/shared/lib/app-router-context.shared-runtime')
+  const { AuthProvider } = await import('@/contexts/AuthContext')
+  const { OverviewPanel } = await import('@/components/booking/details/OverviewPanel')
+  const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} }
+  const renderAs = (viewerRole, needsNewStartDate) => {
+    const payload = fixture()
+    payload.booking.needsNewStartDate = needsNewStartDate
+    payload.viewerRole = viewerRole
+    payload.details.viewerRole = viewerRole
+    return render(React.createElement(AppRouterContext.Provider, { value: router },
+      React.createElement(AuthProvider, null, React.createElement(OverviewPanel, {
+        ...payload, viewerRole, pathname: '/bookings/test', search: '', onSelectTab() {},
+      }))))
+  }
+  const customer = renderAs('customer', true)
+  assert.match(customer, /Start date needed/)
+  assert.match(customer, /Your professional will propose a new start date for you to accept/)
+  const professional = renderAs('professional', true)
+  assert.match(professional, /Propose a new start date with a reschedule request/)
+  assert.doesNotMatch(renderAs('customer', undefined), /Start date needed/)
 })

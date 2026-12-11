@@ -486,6 +486,8 @@
     "colStatus": "Status",
     "colInvoice": "Invoice",
     "colPayout": "Payout date / amount / refund",
+    "payoutRefundDeducted": "after refund of {amount}",
+    "refundedInclVat": "Refunded {amount} (incl. VAT)",
     "colActions": "Quick actions",
     "colDetails": "Details",
     "bookingsTableLabel": "Bookings",

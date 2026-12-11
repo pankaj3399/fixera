@@ -108,7 +108,9 @@
       "teamTitle": "Planning Team (Optional)",
       "assignedCount": "{count} team member(s) assigned to planning",
       "executionTeam": "Execution Team",
-      "executionAssignedCount": "{count} team member(s) assigned to execution"
+      "executionAssignedCount": "{count} team member(s) assigned to execution",
+      "managedHint": "Fixtract plans the work: after the quotation is accepted and paid, the planning team sees the quoted preparation time in their calendars and the execution team is blocked for the quoted execution time and buffer.",
+      "offlineHint": "You plan the work in your own system and block the planning and execution teams manually in the Fixtract calendars. The intake meeting is still planned by Fixtract."
     },
     "resources": {
       "title": "Resource Planning",
@@ -461,6 +463,7 @@
     "rfqQuestionChoices": "RFQ question {index}: add at least two choices",
     "postBookingQuestionText": "Post-booking question {index}: question text is required",
     "postBookingQuestionChoices": "Post-booking question {index}: add at least two choices",
-    "saveFailed": "Could not save the project. Check the highlighted step and try again."
+    "saveFailed": "Could not save the project. Check the highlighted step and try again.",
+    "intakeDurationRenovation": "Renovation package {package}: enter an intake meeting duration"
   }
 }

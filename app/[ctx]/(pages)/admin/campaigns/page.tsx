@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  Copy,
   Loader2,
   Mail,
   Pencil,
@@ -787,6 +788,29 @@ export default function AdminCampaignsPage() {
     }
   };
 
+  const handleDuplicate = async (id: string) => {
+    if (!canWrite) return;
+    beginAction(id);
+    try {
+      const res = await authFetch(
+        `${requireApiBase()}/api/admin/marketing-campaigns/${id}/duplicate`,
+        { method: "POST" },
+      );
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !json?.data?._id) {
+        throw new Error(messageFromApiBody(json, "Duplicate failed"));
+      }
+      toast.success("Campaign duplicated as a new draft. Adjust it, then save or send.");
+      await load();
+      // Open the copy so the admin can adjust it straight away.
+      openEdit(json.data as Campaign);
+    } catch (error) {
+      toast.error(messageFromApiBody(error, "Duplicate failed"));
+    } finally {
+      endAction(id);
+    }
+  };
+
   const syncSubscribers = async () => {
     if (!canWrite) return;
     setSyncing(true);
@@ -1056,6 +1080,18 @@ export default function AdminCampaignsPage() {
                             <Send className="mr-1 h-3.5 w-3.5" aria-hidden />
                           )}
                           Send now
+                        </Button>
+                      ) : null}
+                      {canWrite ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleDuplicate(campaign._id)}
+                          disabled={busy}
+                          aria-label={`Duplicate campaign ${campaign.name}`}
+                        >
+                          <Copy className="mr-1 h-3.5 w-3.5" aria-hidden />
+                          Duplicate
                         </Button>
                       ) : null}
                       {canWrite && campaign.status === "sent" ? (

@@ -12,6 +12,8 @@ import { buildMetadata, servedContentLocale } from "@/lib/seo/metadata";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/lib/seo/jsonLd";
 import { routeContext } from "@/lib/server/routeContext";
+import { isProfessionalOnlyPageSlug } from "@/lib/auth/routeAccess";
+import { ProfessionalOnlyContent } from "@/components/auth/ProfessionalOnly";
 
 export const revalidate = 21600;
 
@@ -49,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: content.seo?.metaDescription || content.excerpt,
     path: content.seo?.canonical || `/pages/${content.slug}`,
     image: content.seo?.ogImage || content.coverImage,
-    noindex: content.seo?.noindex,
+    noindex: content.seo?.noindex || isProfessionalOnlyPageSlug(slug),
     locale: servedContentLocale(content.locale),
   });
 }
@@ -66,7 +68,7 @@ export default async function GenericCmsPage({ params }: Props) {
   }
   if (!content) notFound();
 
-  return (
+  const page = (
     <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-white pt-24 pb-20">
       <JsonLd
         data={breadcrumbSchema([
@@ -104,4 +106,5 @@ export default async function GenericCmsPage({ params }: Props) {
       </div>
     </div>
   );
+  return isProfessionalOnlyPageSlug(slug) ? <ProfessionalOnlyContent>{page}</ProfessionalOnlyContent> : page;
 }

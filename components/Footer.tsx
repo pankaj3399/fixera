@@ -5,6 +5,8 @@ import { getTranslations, getLocale } from 'next-intl/server'
 import { Facebook, Twitter, Instagram, Linkedin, Youtube, Music2 } from 'lucide-react'
 import { publicListPolicyLinks, PolicyLink, CMS_RESERVED_POLICIES } from '@/lib/cms'
 import { publicGetSiteSettings, SiteSettings } from '@/lib/siteSettings'
+import { isProfessionalOnlyPageSlug } from '@/lib/auth/routeAccess'
+import { ProfessionalOnlyLink } from '@/components/auth/ProfessionalOnly'
 
 const LEGAL_SLOTS = CMS_RESERVED_POLICIES.map(({ slug, label }) => ({ slug, label }))
 
@@ -202,9 +204,18 @@ function FooterMetaShell({
             {LEGAL_SLOTS.map((slot) => {
               const match = bySlug[slot.slug]
               if (!match) return null
+              const className = "text-sm text-gray-400 hover:text-white hover:underline"
+              const label = legalLabels[slot.slug] ?? slot.label
+              if (isProfessionalOnlyPageSlug(slot.slug)) {
+                return (
+                  <ProfessionalOnlyLink key={slot.slug} href={match.path} className={className}>
+                    {label}
+                  </ProfessionalOnlyLink>
+                )
+              }
               return (
-                <Link key={slot.slug} href={match.path} className="text-sm text-gray-400 hover:text-white hover:underline">
-                  {legalLabels[slot.slug] ?? slot.label}
+                <Link key={slot.slug} href={match.path} className={className}>
+                  {label}
                 </Link>
               )
             })}

@@ -271,3 +271,40 @@ test('FT2-13: the pro payout column uses the server overview (same basis), with 
   const legacy = { ...booking, overview: undefined }
   assert.equal(payoutColumnOf(legacy).refund.amount, 700)
 })
+
+test('round 6: a milestone booking row shows the summed payout with the latest payout date, and the customer sees the cash refund incl. VAT', () => {
+  // booking.payment is the latest milestone checkout only; the server overview sums the milestones.
+  const booking = { _id: 'b152', status: 'in_progress', payment: { professionalPayout: 100, totalWithVat: 121, transferredAt: '2026-11-01T10:00:00.000Z', currency: 'EUR' },
+    overview: {
+      paidPrice: { amount: 605, currency: 'EUR', source: 'recorded' },
+      payoutAmount: { amount: 500, currency: 'EUR', source: 'recorded' },
+      refundAmount: { amount: 82.64, currency: 'EUR', source: 'recorded' },
+      payoutDate: '2026-12-02T15:16:00.000Z',
+    } }
+  const pro = render(SharedBookingsTable, booking, 'professional')
+  assert.match(pro, /02\/12\/2026/)
+  assert.doesNotMatch(pro, /01\/11\/2026/)
+  assert.match(pro, /EUR 500.00/)
+  assert.match(pro, /EUR 82.64/)
+  // A milestone booking not paid out yet: the server's null wins over the latest checkout's date.
+  const unpaid = render(SharedBookingsTable, { ...booking, overview: { ...booking.overview, payoutDate: null } }, 'professional')
+  assert.doesNotMatch(unpaid, /01\/11\/2026/)
+  const customer = render(SharedBookingsTable, { ...booking, overview: { paidPrice: booking.overview.paidPrice, refundAmount: { amount: 100, currency: 'EUR', source: 'recorded' } } }, 'customer')
+  assert.match(customer, /Refunded EUR 100.00 \(incl. VAT\)/)
+  assert.doesNotMatch(render(SharedBookingsTable, { ...booking, overview: { paidPrice: booking.overview.paidPrice } }, 'customer'), /Refunded/)
+})
+
+test('round 6: the server payout is already after the refund, so the refund is shown as deducted, never subtracted again', () => {
+  // BK-27 after round 6: payout 1,400 net, refund part 578.51, current payout 821.49.
+  const booking = { _id: 'b27', status: 'cancelled', payment: { professionalPayout: 1400, refundAmount: 700, totalWithVat: 1694, currency: 'EUR' },
+    overview: { payoutAmount: { amount: 821.49, currency: 'EUR', source: 'recorded' }, refundAmount: { amount: 578.51, currency: 'EUR', source: 'recorded' } } }
+  assert.equal(payoutColumnOf(booking).refundDeducted, true)
+  const pro = render(SharedBookingsTable, booking, 'professional')
+  assert.match(pro, /EUR 821.49/)
+  assert.match(pro, /after refund of EUR 578.51/)
+  assert.doesNotMatch(pro, /− EUR 578.51/)
+  // A payload without the server payout still subtracts the refund from the raw payout.
+  const legacy = render(SharedBookingsTable, { ...booking, overview: undefined }, 'professional')
+  assert.equal(payoutColumnOf({ ...booking, overview: undefined }).refundDeducted, false)
+  assert.match(legacy, /− EUR 700.00/)
+})

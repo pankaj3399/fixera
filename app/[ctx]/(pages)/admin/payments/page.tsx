@@ -22,6 +22,14 @@ import {
   canGenerateInvoice,
   isBookingLevelInvoice,
 } from "@/lib/admin/paymentInvoiceActions"
+import {
+  groupMilestoneRows,
+  milestoneLabel,
+  platformTopUp,
+  refundSummary,
+  vatSummary,
+  type OversightPaymentFields,
+} from "@/lib/admin/paymentOversight"
 
 type PaymentStatus = "pending" | "authorized" | "completed" | "failed" | "refunded" | "partially_refunded" | "expired"
 type OversightStatus = PaymentStatus | "transfer_pending" | "transfer_failed"
@@ -44,7 +52,7 @@ interface PopulatedBooking {
   createdAt?: string
 }
 
-interface PaymentRecord {
+interface PaymentRecord extends Omit<OversightPaymentFields, "refunds" | "booking"> {
   _id: string
   bookingNumber?: string
   booking?: PopulatedBooking
@@ -107,6 +115,9 @@ interface PaymentRecord {
     reason?: string
     refundedAt: string
     source: string
+    vatAmount?: number
+    kind?: "booking" | "extra_cost"
+    status?: string
   }>
 }
 
@@ -618,6 +629,8 @@ export default function AdminPaymentsPage() {
                       <th className="px-4 py-3 text-left">Customer</th>
                       <th className="px-4 py-3 text-left">Professional</th>
                       <th className="px-4 py-3 text-left">Amount</th>
+                      <th className="px-4 py-3 text-left">Refund</th>
+                      <th className="px-4 py-3 text-left" title="VAT customer minus VAT professional">VAT</th>
                       <th className="px-4 py-3 text-left">Status</th>
                       <th className="px-4 py-3 text-left">Timeline</th>
                       <th className="px-4 py-3 text-left">Stripe IDs</th>
@@ -625,8 +638,12 @@ export default function AdminPaymentsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {payments.map((payment) => (
-                      <tr key={payment._id} className="hover:bg-slate-50/60">
+                    {groupMilestoneRows(payments).map((payment) => {
+                      const refund = refundSummary(payment)
+                      const vat = vatSummary(payment)
+                      const milestone = milestoneLabel(payment)
+                      return (
+                      <tr key={payment._id || `${payment.booking?._id}:${payment.milestoneIndex ?? "base"}`} className="hover:bg-slate-50/60">
                         <td className="px-4 py-4">
                           <div className="font-medium text-gray-900">
                             {payment.bookingNumber || payment.booking?.bookingNumber || "\u2014"}
@@ -634,6 +651,9 @@ export default function AdminPaymentsPage() {
                           <div className="text-xs text-gray-500 capitalize">
                             {payment.booking?.bookingType || "n/a"} &bull; {payment.booking?.status || "unknown"}
                           </div>
+                          {milestone && (
+                            <div className="text-xs font-medium text-indigo-700" data-testid="payment-milestone-label">{milestone}</div>
+                          )}
                           {payment.booking?._id && (
                             <Button
                               variant="link"
@@ -665,6 +685,14 @@ export default function AdminPaymentsPage() {
                             Platform fee: {payment.platformCommission?.toFixed(2) || "0.00"}
                             <br />
                             Payout: {payment.professionalPayout?.toFixed(2) || "0.00"}
+                            {(() => {
+                              const topUp = platformTopUp(payment)
+                              return topUp ? (
+                                <span className="block text-gray-500" data-testid="payout-platform-top-up">
+                                  incl. {topUp.currency} {topUp.amount.toFixed(2)} from platform balance
+                                </span>
+                              ) : null
+                            })()}
                             {payment.professionalPayoutAfterRefund != null && (
                               <>
                                 <br />
@@ -684,6 +712,28 @@ export default function AdminPaymentsPage() {
                               {payment.extraCostTransferFailureReason ? ` — ${payment.extraCostTransferFailureReason}` : ""}
                             </p>
                           )}
+                        </td>
+                        <td className="px-4 py-4 text-sm" data-testid="payment-refund-cell">
+                          {refund ? (
+                            <>
+                              <div className="font-semibold text-rose-700">
+                                {payment.currency} {refund.total.toFixed(2)}
+                              </div>
+                              <p className="text-xs text-gray-500">
+                                incl. VAT {refund.vat != null ? refund.vat.toFixed(2) : "not split"}
+                                {refund.count > 1 ? <><br />{refund.count} refunds</> : null}
+                              </p>
+                            </>
+                          ) : (
+                            <span className="text-xs text-gray-400">{"\u2014"}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-gray-600" data-testid="payment-vat-cell">
+                          <div className="font-semibold text-gray-900 text-sm">
+                            {vat.difference != null ? `${payment.currency} ${vat.difference.toFixed(2)}` : "\u2014"}
+                          </div>
+                          <div>Customer: {vat.customer != null ? vat.customer.toFixed(2) : "\u2014"}</div>
+                          <div>Professional: {vat.professional != null ? vat.professional.toFixed(2) : "not recorded"}</div>
                         </td>
                         <td className="px-4 py-4 text-sm">
                           <PaymentStatusBadge status={payment.status} />
@@ -728,6 +778,11 @@ export default function AdminPaymentsPage() {
                           <div>Transfer: {payment.stripeTransferId || "\u2014"}</div>
                         </td>
                         <td className="px-4 py-4">
+                          {payment.ledgerOnly ? (
+                            <p className="max-w-[12rem] text-xs text-gray-500" data-testid="payment-ledger-only">
+                              Milestone charge recorded on the booking only (no payment row). Use another milestone row of this booking for its documents.
+                            </p>
+                          ) : (
                           <div className="flex flex-col gap-2">
                             {canCapture(payment) && (
                               <Button
@@ -891,9 +946,11 @@ export default function AdminPaymentsPage() {
                               <span className="text-xs text-gray-400">No actions</span>
                             )}
                           </div>
+                          )}
                         </td>
                       </tr>
-                    ))}
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>

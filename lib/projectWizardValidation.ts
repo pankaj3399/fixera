@@ -70,6 +70,7 @@ type SubprojectSnapshot = {
   materialsIncluded?: boolean
   materials?: Array<{ name?: string }>
   preparationDuration?: { value?: number }
+  intakeDuration?: { value?: number }
   executionDuration?: {
     value?: number
     range?: { min?: number; max?: number }
@@ -336,9 +337,15 @@ export function collectStepErrors(step: number, data: WizardProjectSnapshot, t: 
       if (!data.subprojects || data.subprojects.length === 0) {
         return [t('validation.atLeastOnePackage')]
       }
-      return data.subprojects.flatMap((sub, index) =>
-        collectSubprojectErrors(sub, index, t, data.requiredProfessionalFields),
-      )
+      // Renovation: the intake team is blocked for the intake duration after
+      // an RFQ, so every package needs one.
+      const isRenovation = (data.category || '').toLowerCase() === 'renovation'
+      return data.subprojects.flatMap((sub, index) => [
+        ...collectSubprojectErrors(sub, index, t, data.requiredProfessionalFields),
+        ...(isRenovation && !(Number(sub.intakeDuration?.value) > 0)
+          ? [t('validation.intakeDurationRenovation', { package: packageLabel(sub, index, t) })]
+          : []),
+      ])
     }
     case 3: {
       const errors: string[] = []
