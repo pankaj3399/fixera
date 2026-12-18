@@ -47,7 +47,7 @@ import { extraCostEstimatedNet, getExtraCostAmounts, hasPositiveExtraCost, isRes
 import { resolveRecordCurrency } from "@/lib/currency/convert"
 import { buildPostBookingAnswerPayload, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
 import { resolveQuoteVersionView, usePinnedQuoteVersion } from "@/lib/booking/usePinnedQuoteVersion"
-import { milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
+import { hasUnpaidMilestone, milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
 import { milestoneBadge, milestoneProgress, milestoneRecheckNotice, unrecordedPaidMilestoneIndexes, type MilestoneRecheckOutcome } from "@/lib/booking/milestoneVerification"
 import VatDeterminationPanel from "@/components/quotation/VatDeterminationPanel"
 import { recordedQuotationVatDetermination } from "@/lib/quotationVat"
@@ -4419,7 +4419,7 @@ function BookingDetailContent() {
                       </div>
                     )}
 
-                    {Array.isArray(booking.milestonePayments) && booking.milestonePayments.length > 0 && booking.milestonePayments.some(m => m.status !== 'paid') && (
+                    {hasUnpaidMilestone(booking.milestonePayments) && (
                       <div className="bg-amber-50 border border-amber-200 rounded p-2 text-xs text-amber-800">
                         {t("completion.outstandingMilestones")}
                       </div>
@@ -4430,7 +4430,7 @@ function BookingDetailContent() {
                         disabled={
                           confirmingCompletion
                           || loadingExtraCostPayment
-                          || (Array.isArray(booking.milestonePayments) && booking.milestonePayments.some(m => m.status !== 'paid'))
+                          || hasUnpaidMilestone(booking.milestonePayments)
                         }
                         className="bg-teal-600 hover:bg-teal-700 text-white"
                         size="sm"
