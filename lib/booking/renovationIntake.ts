@@ -21,9 +21,9 @@ export type IntakeRescheduleRequest = {
 }
 
 export type IntakeScheduleView = {
-  startDate?: string | Date | null
-  endDate?: string | Date | null
-  bufferEndDate?: string | Date | null
+  startDate?: string | null
+  endDate?: string | null
+  bufferEndDate?: string | null
   timeZone?: string | null
   status?: IntakeStatus | null
   acceptedAt?: string | null
