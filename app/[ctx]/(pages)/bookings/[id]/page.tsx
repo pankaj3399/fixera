@@ -33,6 +33,8 @@ import AvailabilityDatePicker from "@/components/booking/AvailabilityDatePicker"
 import CustomerRefundOffer from "@/components/booking/CustomerRefundOffer"
 import CancellationRequestCard from "@/components/booking/CancellationRequestCard"
 import RescheduleRequestCard from "@/components/booking/RescheduleRequestCard"
+import RenovationIntakeCard from "@/components/booking/RenovationIntakeCard"
+import { intakeBlocksQuotation, type IntakeScheduleView } from "@/lib/booking/renovationIntake"
 import { StripeProvider } from "@/components/stripe/StripeProvider"
 import { PaymentForm } from "@/components/stripe/PaymentForm"
 import { BookingDetailsTabs } from "@/components/booking/details/BookingDetailsTabs"
@@ -227,6 +229,8 @@ interface BookingDetail {
   currentQuoteVersion?: number
   rfqResponse?: { action: 'accepted' | 'rejected'; respondedAt: string; rejectionReason?: string }
   rfqDeadline?: string
+  /** Renovation RFQ intake meeting (see lib/booking/renovationIntake). */
+  intakeSchedule?: IntakeScheduleView
   customerRejectionReason?: string
   milestonePayments?: BookingMilestone[]
   selectedSubprojectIndex?: number
@@ -3296,8 +3300,20 @@ function BookingDetailContent() {
                   </div>
                 )}
 
-                {/* Professional: RFQ Response (new flow) - Accept/Reject/Chat */}
-                {user?.role === "professional" && booking.status === "rfq" && (
+                {/* Renovation RFQ: intake meeting (request, confirmation, cancel/move) */}
+                {booking.status === "rfq" && booking.intakeSchedule?.startDate &&
+                  (user?.role === "professional" || user?.role === "customer") && (
+                  <RenovationIntakeCard
+                    booking={booking}
+                    viewerRole={user.role}
+                    onChanged={refreshBooking}
+                    onQuotationStart={() => setShowQuotationWizard(true)}
+                    onReject={user.role === "professional" ? () => setShowRejectionModal(true) : undefined}
+                  />
+                )}
+
+                {/* Professional: RFQ Response (new flow) - Accept/Reject/Chat; renovation: after the intake */}
+                {user?.role === "professional" && booking.status === "rfq" && !intakeBlocksQuotation(booking) && (
                   <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-lg p-4">
                     {!showQuoteForm && !showQuotationWizard ? (
                       <div className="space-y-3">

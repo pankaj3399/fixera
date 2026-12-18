@@ -393,6 +393,9 @@ export function OverviewPanel({
             {booking.intakeSchedule?.startDate ? (
               <DetailField label={dt("fields.intakeMeeting", "Intake meeting")}>
                 {formatIntakeWindow(booking.intakeSchedule, intl)}
+                {booking.intakeSchedule.status === "cancelled"
+                  ? ` (${dt("fields.intakeMeetingCancelled", "Cancelled")})`
+                  : null}
               </DetailField>
             ) : null}
             <DetailField label={dt("fields.reschedulePending", "Reschedule pending")}>
