@@ -108,9 +108,10 @@
       "teamTitle": "Équipe de planification (facultatif)",
       "assignedCount": "{count, plural, one {# membre d'équipe assigné à la planification} other {# membres d'équipe assignés à la planification}}",
       "executionTeam": "Équipe d'exécution",
+      "executionTeamOptional": "Équipe d'exécution (facultatif)",
       "executionAssignedCount": "{count, plural, one {# membre d'équipe assigné à l'exécution} other {# membres d'équipe assignés à l'exécution}}",
       "managedHint": "Fixtract planifie les travaux : une fois le devis accepté et payé, l'équipe de planification voit le temps de préparation du devis dans son agenda et l'équipe d'exécution est bloquée pour la durée d'exécution et la marge du devis.",
-      "offlineHint": "Vous planifiez les travaux dans votre propre système et bloquez manuellement les équipes de planification et d'exécution dans les agendas Fixtract. Le rendez-vous d'accueil reste planifié par Fixtract."
+      "offlineHint": "Vous planifiez les travaux dans votre propre système et bloquez manuellement les équipes de planification et d'exécution dans les agendas Fixtract : l'équipe d'exécution est donc facultative. Dans chaque devis, vous fixez la date de début de l'exécution ; le client n'en choisit pas. Le rendez-vous d'accueil reste planifié par Fixtract."
     },
     "resources": {
       "title": "Planification des ressources",

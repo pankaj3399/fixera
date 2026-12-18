@@ -122,6 +122,8 @@ interface QuoteVersion {
   totalAmount?: number;
   pricingLines?: QuotationPricingLine[];
   preparationDuration?: QuoteVersionDuration;
+  /** Offline renovation planning: the quotation set the execution start day. */
+  executionStartDate?: string | null;
   executionDuration?: QuoteVersionDuration;
   bufferDuration?: QuoteVersionDuration;
   [key: string]: unknown;
@@ -1831,6 +1833,7 @@ export default function BookingPaymentPage() {
             confirming,
             bookingStatus: booking?.status,
             milestonePayments: booking?.milestonePayments,
+            startDateSetByQuote: Boolean(currentQuoteVersion?.executionStartDate),
           }) && (
             <button
               type="button"

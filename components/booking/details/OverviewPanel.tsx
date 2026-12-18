@@ -113,6 +113,7 @@ export function OverviewPanel({
     timeZoneRecorded:
       overview?.schedule?.timeZoneRecorded ?? snapshot?.schedule?.timeZoneRecorded ?? false,
     reschedulePending: overview?.schedule?.reschedulePending ?? false,
+    offlinePlanning: overview?.schedule?.offlinePlanning ?? false,
   }
   const recordedScheduleZone = recordedScheduleTimeZone(details, booking.scheduleTimeZone)
   // Hour mode (23a): show the recorded start AND end time only when the
@@ -400,6 +401,14 @@ export function OverviewPanel({
                 : t("common.no")}
             </DetailField>
           </dl>
+          {schedule?.offlinePlanning || booking.offlinePlanning ? (
+            <p role="note" className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+              {dt(
+                "fields.offlinePlanningNote",
+                "Planned offline by the professional: the dates come from the quotation and block no calendar."
+              )}
+            </p>
+          ) : null}
           {booking.needsNewStartDate ? (
             <div role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <p className="font-medium">{dt("fields.needsNewStartDate", "Start date needed")}</p>

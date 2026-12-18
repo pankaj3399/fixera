@@ -31,6 +31,8 @@ import {
 interface QuotationWizardProps {
   bookingId: string
   existingVersion?: QuoteVersion
+  /** Renovation planned offline: ask the execution start date instead of a preparation time. */
+  offlinePlanning?: boolean
   isEditing?: boolean
   commissionPercent?: number
   onSuccess: () => void
@@ -158,6 +160,13 @@ const getEarliestSubmittedMilestone = (
       undefined
     )
 
+/** Tomorrow as YYYY-MM-DD in local time: the earliest execution start a quote may set. */
+const tomorrowDayKey = (): string => {
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+}
+
 const getDefaultFormData = (existing?: QuoteVersion): QuotationWizardFormData => {
   if (existing) {
     return {
@@ -204,7 +213,8 @@ const getDefaultFormData = (existing?: QuoteVersion): QuotationWizardFormData =>
               status: 'pending' as const,
             }))
         : [{ ...FIRST_MILESTONE }],
-      preparationDuration: { ...existing.preparationDuration },
+      preparationDuration: existing.preparationDuration ? { ...existing.preparationDuration } : { value: 1, unit: 'days' },
+      executionStartDate: existing.executionStartDate || '',
       executionDuration: { ...existing.executionDuration },
       bufferDuration: existing.bufferDuration ? { ...existing.bufferDuration } : { value: 0, unit: 'days' },
       useBuffer: !!existing.bufferDuration?.value,
@@ -231,6 +241,7 @@ const getDefaultFormData = (existing?: QuoteVersion): QuotationWizardFormData =>
     useMilestones: false,
     milestones: [{ ...FIRST_MILESTONE }],
     preparationDuration: { value: 1, unit: 'days' },
+    executionStartDate: '',
     executionDuration: { value: 1, unit: 'days' },
     bufferDuration: { value: 0, unit: 'days' },
     useBuffer: false,
@@ -239,8 +250,12 @@ const getDefaultFormData = (existing?: QuoteVersion): QuotationWizardFormData =>
   }
 }
 
-export default function QuotationWizard({ bookingId, existingVersion, isEditing, commissionPercent, onSuccess, onCancel }: QuotationWizardProps) {
+export default function QuotationWizard({ bookingId, existingVersion, offlinePlanning, isEditing, commissionPercent, onSuccess, onCancel }: QuotationWizardProps) {
   const t = useTranslations('quotation')
+  // Offline renovation planning (Notion "Renovation RFQ" 2b): Fixtract cannot
+  // see the professional's availability, so the quote sets the start date.
+  const asksStartDate = Boolean(offlinePlanning || existingVersion?.executionStartDate)
+  const earliestStartDate = tomorrowDayKey()
   const getErrorText = useErrorMessage()
   const { formatMoney } = useCurrency()
   const [form, setForm] = useState<QuotationWizardFormData>(getDefaultFormData(existingVersion))
@@ -620,6 +635,14 @@ export default function QuotationWizard({ bookingId, existingVersion, isEditing,
       toast.error(t('wizard.validation.validUntilRequired'))
       return
     }
+    if (asksStartDate && !form.executionStartDate) {
+      toast.error(t('wizard.validation.executionStartRequired'))
+      return
+    }
+    if (asksStartDate && form.executionStartDate < earliestStartDate) {
+      toast.error(t('wizard.validation.executionStartFuture'))
+      return
+    }
     if (form.useMilestones) {
       const validMilestones = form.milestones.filter(m => m.title.trim())
       const validSum = validMilestones.reduce((sum, m) => sum + (m.amount || 0), 0)
@@ -666,7 +689,9 @@ export default function QuotationWizard({ bookingId, existingVersion, isEditing,
         totalAmount: pricingTotal,
         currency: form.currency,
         milestones: form.useMilestones ? form.milestones.filter(m => m.title.trim()) : [],
-        preparationDuration: form.preparationDuration,
+        ...(asksStartDate
+          ? { executionStartDate: form.executionStartDate }
+          : { preparationDuration: form.preparationDuration }),
         executionDuration: form.executionDuration,
         bufferDuration: form.useBuffer ? form.bufferDuration : undefined,
         validUntil: form.validUntil,
@@ -1033,32 +1058,48 @@ export default function QuotationWizard({ bookingId, existingVersion, isEditing,
 
         {/* Durations */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Label className="text-sm font-medium flex items-center gap-1">
-              <Clock className="h-4 w-4" /> {t('wizard.preparationLabel')}
-            </Label>
-            <div className="flex gap-2 mt-1">
+          {asksStartDate ? (
+            <div>
+              <Label className="text-sm font-medium flex items-center gap-1">
+                <Clock className="h-4 w-4" /> {t('wizard.executionStartLabel')}
+              </Label>
               <Input
-                type="number"
-                min={0}
-                value={form.preparationDuration.value}
-                onChange={e => updateForm('preparationDuration', { ...form.preparationDuration, value: parseInt(e.target.value) || 0 })}
-                className="w-20"
+                type="date"
+                min={earliestStartDate}
+                value={form.executionStartDate}
+                onChange={e => updateForm('executionStartDate', e.target.value)}
+                className="mt-1 w-48"
               />
-              <Select
-                value={form.preparationDuration.unit}
-                onValueChange={v => updateForm('preparationDuration', { ...form.preparationDuration, unit: v as 'hours' | 'days' })}
-              >
-                <SelectTrigger className="w-24">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="hours">{t('wizard.units.hours')}</SelectItem>
-                  <SelectItem value="days">{t('wizard.units.days')}</SelectItem>
-                </SelectContent>
-              </Select>
+              <p className="text-xs text-gray-500 mt-1">{t('wizard.executionStartHint')}</p>
             </div>
-          </div>
+          ) : (
+            <div>
+              <Label className="text-sm font-medium flex items-center gap-1">
+                <Clock className="h-4 w-4" /> {t('wizard.preparationLabel')}
+              </Label>
+              <div className="flex gap-2 mt-1">
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.preparationDuration.value}
+                  onChange={e => updateForm('preparationDuration', { ...form.preparationDuration, value: parseInt(e.target.value) || 0 })}
+                  className="w-20"
+                />
+                <Select
+                  value={form.preparationDuration.unit}
+                  onValueChange={v => updateForm('preparationDuration', { ...form.preparationDuration, unit: v as 'hours' | 'days' })}
+                >
+                  <SelectTrigger className="w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hours">{t('wizard.units.hours')}</SelectItem>
+                    <SelectItem value="days">{t('wizard.units.days')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
 
           <div>
             <Label className="text-sm font-medium flex items-center gap-1">

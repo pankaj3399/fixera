@@ -2,6 +2,7 @@ import type { useTranslations } from 'next-intl'
 
 import { parseFlexibleNumber } from '@/lib/numberInput'
 import { packageDurationMode } from '@/lib/packageDuration'
+import { isOfflineRenovationProject } from '@/lib/renovationPlanningMode'
 
 /**
  * Translator for the `projectWizard` namespace. Validators live outside React,
@@ -91,6 +92,7 @@ export type WizardProjectSnapshot = {
   distance?: { address?: string; maxKmRange?: number }
   resources?: string[]
   intakeMeeting?: { resources?: string[] }
+  renovationPlanning?: { mode?: string | null }
   certifications?: Array<{ name?: string; fileUrl?: string }>
   vatProfessionalAnswers?: Array<{ fieldName: string; value: unknown }>
   customerPresence?: string
@@ -156,6 +158,7 @@ export const getStep1DataSignature = (data: WizardProjectSnapshot): string => JS
   distance: { address: data.distance?.address || '', maxKmRange: data.distance?.maxKmRange ?? null },
   resources: data.resources || [],
   intakeResources: data.intakeMeeting?.resources || [],
+  offlinePlanning: isOfflineRenovationProject(data),
   certifications: (data.certifications || []).map((certification) => ({ name: certification.name || '', fileUrl: certification.fileUrl || '' })),
   vatProfessionalAnswers: data.vatProfessionalAnswers || [],
 })
@@ -186,7 +189,9 @@ export function collectStep1ComponentErrors(
   const hasIntakeResources = Array.isArray(data.intakeMeeting?.resources) && data.intakeMeeting.resources.length > 0
   if (isRenovation) {
     if (!hasIntakeResources) errors.push(t('validation.intakeResourceRenovation'))
-    if (!hasExecutionResources) errors.push(t('validation.executionResourceRenovation'))
+    // Offline planning (Notion "Renovation RFQ" 2a): the professional plans
+    // and blocks the execution by hand, so no execution team is required.
+    if (!hasExecutionResources && !isOfflineRenovationProject(data)) errors.push(t('validation.executionResourceRenovation'))
   } else if (!hasExecutionResources) errors.push(t('validation.teamMemberExecution'))
   if (!data.description) errors.push(t('validation.descriptionRequired'))
   else if (data.description.length < 100) errors.push(t('validation.descriptionMin100', { count: data.description.length }))
@@ -325,7 +330,7 @@ export function collectStepErrors(step: number, data: WizardProjectSnapshot, t: 
       if (!data.distance?.maxKmRange || data.distance.maxKmRange <= 0) {
         errors.push(t('validation.maxRangeRequired'))
       }
-      if (!Array.isArray(data.resources) || data.resources.length === 0) {
+      if ((!Array.isArray(data.resources) || data.resources.length === 0) && !isOfflineRenovationProject(data)) {
         errors.push(t('validation.teamMemberExecution'))
       }
       if (isRenovation && (!data.intakeMeeting?.resources || data.intakeMeeting.resources.length === 0)) {
