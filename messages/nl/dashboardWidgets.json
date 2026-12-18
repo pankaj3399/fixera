@@ -211,6 +211,7 @@
     "milestoneCount": "{count, plural, one {# betaalmijlpaal} other {# betaalmijlpalen}}",
     "singlePayment": "Eén betaling",
     "duration": "{value} {unit}",
+    "startsOn": "Start op {date}",
     "row": {
       "scope": "Omvang",
       "totalPrice": "Totaalprijs",

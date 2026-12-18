@@ -45,7 +45,8 @@ import { useCommissionRate } from "@/hooks/useCommissionRate"
 import { commissionedExtraCost, commissionedExtraCostTotal } from "@/lib/customerPricing"
 import { extraCostEstimatedNet, getExtraCostAmounts, hasPositiveExtraCost, isResolvedExtraCostDue, mergePersistedExtraCostCharge, type ExtraCostChargeSummary } from "@/lib/extraCostPricing"
 import { resolveRecordCurrency } from "@/lib/currency/convert"
-import { buildPostBookingAnswerPayload, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
+import { isOfflineRenovationProject } from "@/lib/renovationPlanningMode"
+import { buildPostBookingAnswerPayload, formatCalendarDate, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
 import { resolveQuoteVersionView, usePinnedQuoteVersion } from "@/lib/booking/usePinnedQuoteVersion"
 import { milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
 import { milestoneBadge, milestoneProgress, milestoneRecheckNotice, unrecordedPaidMilestoneIndexes, type MilestoneRecheckOutcome } from "@/lib/booking/milestoneVerification"
@@ -276,6 +277,7 @@ interface BookingDetail {
     minResources?: number
     minOverlapPercentage?: number
     resources?: string[]
+    renovationPlanning?: { mode?: string | null }
   }
   professional?: {
     _id: string
@@ -3429,6 +3431,7 @@ function BookingDetailContent() {
                     {showQuotationWizard ? (
                       <QuotationWizard
                         bookingId={bookingId!}
+                        offlinePlanning={isOfflineRenovationProject(booking.project)}
                         commissionPercent={commissionPercent ?? undefined}
                         onSuccess={async () => { setShowQuotationWizard(false); await refreshBooking() }}
                         onCancel={() => setShowQuotationWizard(false)}
@@ -3455,6 +3458,7 @@ function BookingDetailContent() {
                   showQuotationWizard ? (
                     <QuotationWizard
                       bookingId={bookingId!}
+                      offlinePlanning={isOfflineRenovationProject(booking.project)}
                       commissionPercent={commissionPercent ?? undefined}
                       onSuccess={async () => { setShowQuotationWizard(false); await refreshBooking() }}
                       onCancel={() => setShowQuotationWizard(false)}
@@ -3506,10 +3510,17 @@ function BookingDetailContent() {
                           <p className="text-xs text-gray-500 font-medium">{t("quotation.materials")}</p>
                           <p className="text-sm">{currentVersion.materialsIncluded ? t("quotation.materialsIncluded") : t("quotation.materialsNotIncluded")}</p>
                         </div>
-                        <div>
-                          <p className="text-xs text-gray-500 font-medium">{t("quotation.prepTime")}</p>
-                          <p className="text-sm">{currentVersion.preparationDuration.value} {enumLabel("unit", currentVersion.preparationDuration.unit)}</p>
-                        </div>
+                        {currentVersion.executionStartDate ? (
+                          <div>
+                            <p className="text-xs text-gray-500 font-medium">{t("quotation.executionStart")}</p>
+                            <p className="text-sm">{formatCalendarDate(currentVersion.executionStartDate, intl)}</p>
+                          </div>
+                        ) : currentVersion.preparationDuration ? (
+                          <div>
+                            <p className="text-xs text-gray-500 font-medium">{t("quotation.prepTime")}</p>
+                            <p className="text-sm">{currentVersion.preparationDuration.value} {enumLabel("unit", currentVersion.preparationDuration.unit)}</p>
+                          </div>
+                        ) : null}
                         <div>
                           <p className="text-xs text-gray-500 font-medium">{t("quotation.executionTime")}</p>
                           <p className="text-sm">{currentVersion.executionDuration.value} {enumLabel("unit", currentVersion.executionDuration.unit)}</p>
@@ -3716,6 +3727,7 @@ function BookingDetailContent() {
                 {user?.role === "professional" && booking.status === "quoted" && showQuotationWizard && (
                   <QuotationWizard
                     bookingId={bookingId!}
+                    offlinePlanning={isOfflineRenovationProject(booking.project)}
                     existingVersion={authoritativeVersion || undefined}
                     isEditing
                     commissionPercent={commissionPercent ?? undefined}
@@ -3745,6 +3757,7 @@ function BookingDetailContent() {
                     {showQuotationWizard && (
                       <QuotationWizard
                         bookingId={bookingId!}
+                        offlinePlanning={isOfflineRenovationProject(booking.project)}
                         existingVersion={authoritativeVersion || undefined}
                         isEditing
                         commissionPercent={commissionPercent ?? undefined}

@@ -9,6 +9,7 @@ import { getAuthToken } from '@/lib/utils'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import { useFormatLocale } from '@/lib/i18n/useFormatLocale'
 import type { QuoteVersion } from '@/types/quotation'
+import { formatCalendarDate } from '@/lib/bookingDetails'
 
 interface QuoteBookingSummary {
   _id: string
@@ -195,7 +196,10 @@ export default function QuoteComparisonModal({ open, onOpenChange, bookings }: Q
     {
       label: t('quoteComparison.row.preparationTime'),
       icon: <Clock className="h-4 w-4" />,
-      render: (v) => <span className="text-sm">{formatDuration(v.preparationDuration)}</span>,
+      // Offline renovation planning: the quotation sets the start date instead.
+      render: (v) => <span className="text-sm">{v.executionStartDate
+        ? t('quoteComparison.startsOn', { date: formatCalendarDate(v.executionStartDate, intl) || v.executionStartDate })
+        : formatDuration(v.preparationDuration)}</span>,
     },
     {
       label: t('quoteComparison.row.executionTime'),
