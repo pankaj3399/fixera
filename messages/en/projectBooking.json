@@ -240,8 +240,23 @@
     "timeoutServer": "Request timed out. The server is taking too long to respond. Please try again.",
     "networkError": "Network error. Please check your connection and try again.",
     "timeout": "Request timed out. Please try again.",
-    "unexpected": "An unexpected error occurred. Please try again."
+    "unexpected": "An unexpected error occurred. Please try again.",
+    "selectIntakeSlot": "Please choose a time slot for the intake meeting.",
+    "intakeSlotTaken": "This intake time slot was just taken. Please choose another one."
   },
   "pricingUnavailable": "Prices are temporarily unavailable. Try again to continue.",
-  "retryPricing": "Try again"
+  "retryPricing": "Try again",
+  "intake": {
+    "title": "Choose your intake meeting",
+    "description": "A renovation starts with an intake meeting. Pick a moment when the professional's intake team is available; the professional confirms it after your request.",
+    "loading": "Loading available intake times...",
+    "loadFailed": "We could not load the intake times. Please try again.",
+    "retry": "Try again",
+    "noSlotsInMonth": "No intake times are available this month. Try the next month.",
+    "selectTime": "Pick a time",
+    "timeZoneNote": "Times are shown in {timeZone}.",
+    "durationDays": "The intake meeting takes {count, plural, one {# working day} other {# working days}}.",
+    "reviewTitle": "Intake meeting",
+    "reviewHint": "The professional confirms the intake meeting after your request."
+  }
 }

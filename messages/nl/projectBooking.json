@@ -240,8 +240,23 @@
     "timeoutServer": "De aanvraag is verlopen. De server reageert te traag. Probeer het opnieuw.",
     "networkError": "Netwerkfout. Controleer je verbinding en probeer het opnieuw.",
     "timeout": "De aanvraag is verlopen. Probeer het opnieuw.",
-    "unexpected": "Er is een onverwachte fout opgetreden. Probeer het opnieuw."
+    "unexpected": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
+    "selectIntakeSlot": "Kies een tijdslot voor het intakegesprek.",
+    "intakeSlotTaken": "Dit tijdslot voor het intakegesprek is net ingenomen. Kies een ander tijdslot."
   },
   "pricingUnavailable": "Prijzen zijn tijdelijk niet beschikbaar. Probeer het opnieuw om verder te gaan.",
-  "retryPricing": "Opnieuw proberen"
+  "retryPricing": "Opnieuw proberen",
+  "intake": {
+    "title": "Kies je intakegesprek",
+    "description": "Een renovatie start met een intakegesprek. Kies een moment waarop het intaketeam van de vakman beschikbaar is; de vakman bevestigt het na je aanvraag.",
+    "loading": "Beschikbare tijdstippen voor het intakegesprek laden...",
+    "loadFailed": "We konden de tijdstippen voor het intakegesprek niet laden. Probeer het opnieuw.",
+    "retry": "Opnieuw proberen",
+    "noSlotsInMonth": "Deze maand zijn er geen tijdstippen voor een intakegesprek. Probeer de volgende maand.",
+    "selectTime": "Kies een tijdstip",
+    "timeZoneNote": "Tijden worden getoond in {timeZone}.",
+    "durationDays": "Het intakegesprek duurt {count, plural, one {# werkdag} other {# werkdagen}}.",
+    "reviewTitle": "Intakegesprek",
+    "reviewHint": "De vakman bevestigt het intakegesprek na je aanvraag."
+  }
 }
