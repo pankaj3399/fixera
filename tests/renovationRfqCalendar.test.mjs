@@ -36,6 +36,9 @@ test('Renovation RFQ: the intake team sees the intake and its buffer from the RF
   }
   assert.deepEqual(renovationCalendarEntries(booking('rfq'), OTHER), [])
   assert.deepEqual(renovationCalendarEntries(booking('cancelled'), INTAKE), [], 'a rejected RFQ releases the intake')
+  const cancelledIntake = booking('rfq_accepted')
+  cancelledIntake.intakeSchedule.status = 'cancelled'
+  assert.deepEqual(renovationCalendarEntries(cancelledIntake, INTAKE), [], 'a declined or cancelled intake frees the team')
 })
 
 test('Renovation RFQ: the planning team sees the quoted preparation only once the quotation is accepted and paid', () => {

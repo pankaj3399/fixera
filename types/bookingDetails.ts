@@ -1106,6 +1106,8 @@ export interface RawBookingRecord {
     bufferEndDate?: string | null;
     timeZone?: string | null;
     resources?: string[];
+    /** Absent on intakes planned before statuses existed (read as "requested"). */
+    status?: "requested" | "accepted" | "cancelled" | null;
   } | null;
   customerBlocks?: {
     dates?: Array<{ date?: string; reason?: string }>;

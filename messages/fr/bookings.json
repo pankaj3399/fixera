@@ -869,7 +869,8 @@
       "customDueDate": "Date d’échéance",
       "quoteDate": "Date du devis",
       "extraCostsCustomer": "Frais supplémentaires à la fin (votre prix, HTVA)",
-      "totalAmountCustomer": "Total (hors TVA, avant remises)"
+      "totalAmountCustomer": "Total (hors TVA, avant remises)",
+      "intakeMeetingCancelled": "Annulée"
     },
     "parties": {
       "customer": "Client",
@@ -1439,6 +1440,54 @@
     },
     "toasts": {
       "disputed": "Cette demande de report a été contestée et ne peut plus être acceptée ni refusée."
+    }
+  },
+  "intake": {
+    "title": "Visite sur place",
+    "status": {
+      "requested": "En attente de confirmation",
+      "accepted": "Confirmée",
+      "started": "Commencée",
+      "cancelled": "Annulée"
+    },
+    "requestedPro": "Le client a demandé cette visite sur place. Elle figure déjà dans les agendas de votre équipe. Acceptez-la, ou refusez-la et créez directement un devis, ou rejetez la demande.",
+    "requestedCustomer": "Votre visite sur place attend la confirmation du professionnel.",
+    "upcomingPro": "La visite sur place est confirmée pour votre équipe. Vous pourrez accepter ou refuser la demande de devis dès que la visite aura commencé.",
+    "upcomingCustomer": "Le professionnel a confirmé votre visite sur place. Après la visite, vous recevrez le devis.",
+    "startedPro": "La visite sur place a commencé : acceptez ou refusez la demande de devis ci-dessous.",
+    "startedCustomer": "La visite sur place a commencé. Le professionnel va maintenant répondre à votre demande de devis.",
+    "cancelledDeclined": "Le professionnel a refusé la visite sur place et est passé directement au devis.",
+    "cancelledRejected": "La visite sur place a été annulée car la demande a été rejetée.",
+    "cancelledCancelled": "La visite sur place a été annulée.",
+    "cancelledNextStepPro": "Acceptez ou refusez la demande de devis ci-dessous.",
+    "reschedulePendingMine": "Vous avez demandé de déplacer la visite sur place au {time}. En attente de réponse.",
+    "reschedulePendingFromCustomer": "Le client demande de déplacer la visite sur place au {time}.",
+    "reschedulePendingFromProfessional": "Le professionnel demande de déplacer la visite sur place au {time}.",
+    "reasonLabel": "Motif : {reason}",
+    "reasonOptional": "Motif (facultatif)",
+    "rescheduleTitle": "Choisissez un nouvel horaire pour la visite sur place",
+    "cancelConfirmPro": "Annuler la visite sur place pour toute votre équipe ? La demande reste ouverte : vous pourrez ensuite accepter ou refuser la demande de devis.",
+    "cancelConfirmCustomer": "Annuler la visite sur place ? Le professionnel peut toujours répondre à votre demande de devis.",
+    "actions": {
+      "accept": "Accepter la visite",
+      "declineAndQuote": "Refuser la visite & créer un devis",
+      "reject": "Rejeter la demande",
+      "requestNewTime": "Demander un autre horaire",
+      "cancel": "Annuler la visite",
+      "confirmCancel": "Annuler la visite",
+      "back": "Retour",
+      "sendRequest": "Envoyer la demande",
+      "acceptNewTime": "Accepter le nouvel horaire",
+      "keepTime": "Refuser"
+    },
+    "toasts": {
+      "accepted": "Visite sur place acceptée.",
+      "declined": "Visite sur place refusée. Créez maintenant votre devis.",
+      "cancelled": "Visite sur place annulée.",
+      "rescheduleRequested": "Demande de déplacement de la visite envoyée.",
+      "rescheduleAccepted": "La visite sur place a été déplacée.",
+      "rescheduleDeclined": "La visite sur place garde son horaire.",
+      "failed": "Nous n'avons pas pu mettre à jour la visite sur place. Veuillez réessayer."
     }
   }
 }
