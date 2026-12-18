@@ -108,9 +108,10 @@
       "teamTitle": "Planningsteam (optioneel)",
       "assignedCount": "{count, plural, one {# teamlid toegewezen aan de planning} other {# teamleden toegewezen aan de planning}}",
       "executionTeam": "Uitvoeringsteam",
+      "executionTeamOptional": "Uitvoeringsteam (optioneel)",
       "executionAssignedCount": "{count, plural, one {# teamlid toegewezen aan de uitvoering} other {# teamleden toegewezen aan de uitvoering}}",
       "managedHint": "Fixtract plant het werk: zodra de offerte aanvaard en betaald is, ziet het planningsteam de voorbereidingstijd uit de offerte in zijn agenda en wordt het uitvoeringsteam geblokkeerd voor de uitvoeringstijd en buffer uit de offerte.",
-      "offlineHint": "U plant het werk in uw eigen systeem en blokkeert het planningsteam en het uitvoeringsteam zelf in de Fixtract-agenda's. Het intakegesprek wordt nog steeds door Fixtract gepland."
+      "offlineHint": "Je plant het werk in je eigen systeem en blokkeert het planningsteam en het uitvoeringsteam zelf in de Fixtract-agenda's, dus het uitvoeringsteam is optioneel. In elke offerte leg je de startdatum van de uitvoering vast; de klant kiest er geen. Het intakegesprek wordt nog steeds door Fixtract gepland."
     },
     "resources": {
       "title": "Resourceplanning",

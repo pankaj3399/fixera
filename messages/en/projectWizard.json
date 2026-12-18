@@ -108,9 +108,10 @@
       "teamTitle": "Planning Team (Optional)",
       "assignedCount": "{count} team member(s) assigned to planning",
       "executionTeam": "Execution Team",
+      "executionTeamOptional": "Execution Team (Optional)",
       "executionAssignedCount": "{count} team member(s) assigned to execution",
       "managedHint": "Fixtract plans the work: after the quotation is accepted and paid, the planning team sees the quoted preparation time in their calendars and the execution team is blocked for the quoted execution time and buffer.",
-      "offlineHint": "You plan the work in your own system and block the planning and execution teams manually in the Fixtract calendars. The intake meeting is still planned by Fixtract."
+      "offlineHint": "You plan the work in your own system and block the planning and execution teams manually in the Fixtract calendars, so the execution team is optional. In each quotation you set the execution start date; the customer does not pick one. The intake meeting is still planned by Fixtract."
     },
     "resources": {
       "title": "Resource Planning",

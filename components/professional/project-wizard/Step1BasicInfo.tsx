@@ -1146,7 +1146,10 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
 
                   {/* Execution Team Selection for Renovation with Planning */}
                   <div className="space-y-3 border-t pt-4">
-                    <h4 className="font-medium text-gray-900">{t('step1.planning.executionTeam')}</h4>
+                    {/* Offline planning: optional, the professional blocks the execution by hand. */}
+                    <h4 className="font-medium text-gray-900">
+                      {planningMode === 'offline' ? t('step1.planning.executionTeamOptional') : t('step1.planning.executionTeam')}
+                    </h4>
                     <p className="text-sm text-gray-600 mb-1">
                       {t('step1.planning.executionAssignedCount', { count: formData.resources?.length || 0 })}
                     </p>
