@@ -68,6 +68,8 @@ export interface BookingOverviewSchedule {
   timeZone?: string | null;
   timeZoneRecorded?: boolean;
   reschedulePending?: boolean;
+  /** Renovation planned offline: the quoted dates are shown, no calendar is blocked. */
+  offlinePlanning?: boolean;
 }
 
 export interface BookingOverviewDto {
@@ -394,6 +396,8 @@ export interface QuotationVersionDto {
     status?: string;
   }>;
   preparationDuration?: { value?: number; unit?: string } | null;
+  /** Offline renovation planning: execution start day (YYYY-MM-DD) set by the professional. */
+  executionStartDate?: string | null;
   executionDuration?: { value?: number; unit?: string } | null;
   bufferDuration?: { value?: number; unit?: string } | null;
   validUntil?: string | null;
@@ -1099,6 +1103,7 @@ export interface RawBookingRecord {
   scheduleTimeZone?: string | null;
   /** Paid after the schedule hold expired and the dates were taken: a new start date is needed. */
   needsNewStartDate?: boolean | null;
+  offlinePlanning?: boolean | null;
   /** Renovation RFQ: the intake planned after the request (customers get no team). */
   intakeSchedule?: {
     startDate?: string | null;
@@ -1106,6 +1111,8 @@ export interface RawBookingRecord {
     bufferEndDate?: string | null;
     timeZone?: string | null;
     resources?: string[];
+    /** Absent on intakes planned before statuses existed (read as "requested"). */
+    status?: "requested" | "accepted" | "cancelled" | null;
   } | null;
   customerBlocks?: {
     dates?: Array<{ date?: string; reason?: string }>;

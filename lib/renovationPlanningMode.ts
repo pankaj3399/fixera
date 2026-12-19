@@ -25,3 +25,14 @@ export const renovationPlanningForm = (
   fixeraManaged: mode === 'fixtract',
   resources: planning?.resources || [],
 })
+
+/**
+ * Renovation planned offline (Notion "Renovation RFQ" 2a/2b): no execution
+ * team is required, and the quotation sets the execution start date instead
+ * of a preparation time.
+ */
+export const isOfflineRenovationProject = (
+  project?: { category?: string | null; renovationPlanning?: { mode?: string | null } | null } | null,
+): boolean =>
+  (project?.category || '').trim().toLowerCase() === 'renovation'
+  && resolveRenovationPlanningMode(project?.renovationPlanning) === 'offline'

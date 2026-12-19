@@ -47,7 +47,10 @@ export interface QuoteVersion {
   totalAmount: number
   currency: string
   milestones?: QuotationMilestone[]
-  preparationDuration: { value: number; unit: 'hours' | 'days' }
+  /** Absent when the quote sets an execution start date (offline renovation planning). */
+  preparationDuration?: { value: number; unit: 'hours' | 'days' }
+  /** Offline renovation planning: execution start day (YYYY-MM-DD) set by the professional. */
+  executionStartDate?: string | null
   executionDuration: { value: number; unit: 'hours' | 'days' }
   bufferDuration?: { value: number; unit: 'hours' | 'days' }
   validUntil: string
@@ -76,6 +79,8 @@ export interface QuotationWizardFormData {
   useMilestones: boolean
   milestones: QuotationMilestone[]
   preparationDuration: { value: number; unit: 'hours' | 'days' }
+  /** Offline renovation planning: asked instead of the preparation time. */
+  executionStartDate: string
   executionDuration: { value: number; unit: 'hours' | 'days' }
   bufferDuration: { value: number; unit: 'hours' | 'days' }
   useBuffer: boolean

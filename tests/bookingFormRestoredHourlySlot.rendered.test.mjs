@@ -52,6 +52,8 @@ const imports = {
   '@/lib/calendar/dayAvailability': await lib('calendar/dayAvailability.ts'),
   '@/lib/calendar/calendarDateKey': await lib('calendar/calendarDateKey.ts'),
   '@/lib/dashboardOverview': await lib('dashboardOverview.ts'),
+  '@/components/booking/IntakeSlotPicker': { __esModule: true, default: () => null },
+  '@/lib/calendar/renovationEvents': await lib('calendar/renovationEvents.ts'),
 }
 
 const DATE = '2027-01-11'

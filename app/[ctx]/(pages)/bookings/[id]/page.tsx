@@ -33,6 +33,8 @@ import AvailabilityDatePicker from "@/components/booking/AvailabilityDatePicker"
 import CustomerRefundOffer from "@/components/booking/CustomerRefundOffer"
 import CancellationRequestCard from "@/components/booking/CancellationRequestCard"
 import RescheduleRequestCard from "@/components/booking/RescheduleRequestCard"
+import RenovationIntakeCard from "@/components/booking/RenovationIntakeCard"
+import { intakeBlocksQuotation, type IntakeScheduleView } from "@/lib/booking/renovationIntake"
 import { StripeProvider } from "@/components/stripe/StripeProvider"
 import { PaymentForm } from "@/components/stripe/PaymentForm"
 import { BookingDetailsTabs } from "@/components/booking/details/BookingDetailsTabs"
@@ -45,9 +47,10 @@ import { useCommissionRate } from "@/hooks/useCommissionRate"
 import { commissionedExtraCost, commissionedExtraCostTotal } from "@/lib/customerPricing"
 import { extraCostEstimatedNet, getExtraCostAmounts, hasPositiveExtraCost, isResolvedExtraCostDue, mergePersistedExtraCostCharge, type ExtraCostChargeSummary } from "@/lib/extraCostPricing"
 import { resolveRecordCurrency } from "@/lib/currency/convert"
-import { buildPostBookingAnswerPayload, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
+import { isOfflineRenovationProject } from "@/lib/renovationPlanningMode"
+import { buildPostBookingAnswerPayload, formatCalendarDate, missingRequiredPostBookingQuestionIndexes, resolvePanelHourMode, resolvePostBookingFormQuestions, resolveRescheduleEntries, selectCancellationRequest, vatAnswerFieldLabelKey, vatAnswerValueKey, withSubmittedPostBookingAnswers } from "@/lib/bookingDetails"
 import { resolveQuoteVersionView, usePinnedQuoteVersion } from "@/lib/booking/usePinnedQuoteVersion"
-import { milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
+import { hasUnpaidMilestone, milestoneDisplayAmount } from "@/lib/booking/milestoneDisplay"
 import { milestoneBadge, milestoneProgress, milestoneRecheckNotice, unrecordedPaidMilestoneIndexes, type MilestoneRecheckOutcome } from "@/lib/booking/milestoneVerification"
 import VatDeterminationPanel from "@/components/quotation/VatDeterminationPanel"
 import { recordedQuotationVatDetermination } from "@/lib/quotationVat"
@@ -226,6 +229,8 @@ interface BookingDetail {
   currentQuoteVersion?: number
   rfqResponse?: { action: 'accepted' | 'rejected'; respondedAt: string; rejectionReason?: string }
   rfqDeadline?: string
+  /** Renovation RFQ intake meeting (see lib/booking/renovationIntake). */
+  intakeSchedule?: IntakeScheduleView
   customerRejectionReason?: string
   milestonePayments?: BookingMilestone[]
   selectedSubprojectIndex?: number
@@ -276,6 +281,7 @@ interface BookingDetail {
     minResources?: number
     minOverlapPercentage?: number
     resources?: string[]
+    renovationPlanning?: { mode?: string | null }
   }
   professional?: {
     _id: string
@@ -3294,8 +3300,20 @@ function BookingDetailContent() {
                   </div>
                 )}
 
-                {/* Professional: RFQ Response (new flow) - Accept/Reject/Chat */}
-                {user?.role === "professional" && booking.status === "rfq" && (
+                {/* Renovation RFQ: intake meeting (request, confirmation, cancel/move) */}
+                {booking.status === "rfq" && booking.intakeSchedule?.startDate &&
+                  (user?.role === "professional" || user?.role === "customer") && (
+                  <RenovationIntakeCard
+                    booking={booking}
+                    viewerRole={user.role}
+                    onChanged={refreshBooking}
+                    onQuotationStart={() => setShowQuotationWizard(true)}
+                    onReject={user.role === "professional" ? () => setShowRejectionModal(true) : undefined}
+                  />
+                )}
+
+                {/* Professional: RFQ Response (new flow) - Accept/Reject/Chat; renovation: after the intake */}
+                {user?.role === "professional" && booking.status === "rfq" && !intakeBlocksQuotation(booking) && (
                   <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-lg p-4">
                     {!showQuoteForm && !showQuotationWizard ? (
                       <div className="space-y-3">
@@ -3429,6 +3447,7 @@ function BookingDetailContent() {
                     {showQuotationWizard ? (
                       <QuotationWizard
                         bookingId={bookingId!}
+                        offlinePlanning={isOfflineRenovationProject(booking.project)}
                         commissionPercent={commissionPercent ?? undefined}
                         onSuccess={async () => { setShowQuotationWizard(false); await refreshBooking() }}
                         onCancel={() => setShowQuotationWizard(false)}
@@ -3455,6 +3474,7 @@ function BookingDetailContent() {
                   showQuotationWizard ? (
                     <QuotationWizard
                       bookingId={bookingId!}
+                      offlinePlanning={isOfflineRenovationProject(booking.project)}
                       commissionPercent={commissionPercent ?? undefined}
                       onSuccess={async () => { setShowQuotationWizard(false); await refreshBooking() }}
                       onCancel={() => setShowQuotationWizard(false)}
@@ -3506,10 +3526,17 @@ function BookingDetailContent() {
                           <p className="text-xs text-gray-500 font-medium">{t("quotation.materials")}</p>
                           <p className="text-sm">{currentVersion.materialsIncluded ? t("quotation.materialsIncluded") : t("quotation.materialsNotIncluded")}</p>
                         </div>
-                        <div>
-                          <p className="text-xs text-gray-500 font-medium">{t("quotation.prepTime")}</p>
-                          <p className="text-sm">{currentVersion.preparationDuration.value} {enumLabel("unit", currentVersion.preparationDuration.unit)}</p>
-                        </div>
+                        {currentVersion.executionStartDate ? (
+                          <div>
+                            <p className="text-xs text-gray-500 font-medium">{t("quotation.executionStart")}</p>
+                            <p className="text-sm">{formatCalendarDate(currentVersion.executionStartDate, intl)}</p>
+                          </div>
+                        ) : currentVersion.preparationDuration ? (
+                          <div>
+                            <p className="text-xs text-gray-500 font-medium">{t("quotation.prepTime")}</p>
+                            <p className="text-sm">{currentVersion.preparationDuration.value} {enumLabel("unit", currentVersion.preparationDuration.unit)}</p>
+                          </div>
+                        ) : null}
                         <div>
                           <p className="text-xs text-gray-500 font-medium">{t("quotation.executionTime")}</p>
                           <p className="text-sm">{currentVersion.executionDuration.value} {enumLabel("unit", currentVersion.executionDuration.unit)}</p>
@@ -3716,6 +3743,7 @@ function BookingDetailContent() {
                 {user?.role === "professional" && booking.status === "quoted" && showQuotationWizard && (
                   <QuotationWizard
                     bookingId={bookingId!}
+                    offlinePlanning={isOfflineRenovationProject(booking.project)}
                     existingVersion={authoritativeVersion || undefined}
                     isEditing
                     commissionPercent={commissionPercent ?? undefined}
@@ -3745,6 +3773,7 @@ function BookingDetailContent() {
                     {showQuotationWizard && (
                       <QuotationWizard
                         bookingId={bookingId!}
+                        offlinePlanning={isOfflineRenovationProject(booking.project)}
                         existingVersion={authoritativeVersion || undefined}
                         isEditing
                         commissionPercent={commissionPercent ?? undefined}
@@ -4419,7 +4448,7 @@ function BookingDetailContent() {
                       </div>
                     )}
 
-                    {Array.isArray(booking.milestonePayments) && booking.milestonePayments.length > 0 && booking.milestonePayments.some(m => m.status !== 'paid') && (
+                    {hasUnpaidMilestone(booking.milestonePayments) && (
                       <div className="bg-amber-50 border border-amber-200 rounded p-2 text-xs text-amber-800">
                         {t("completion.outstandingMilestones")}
                       </div>
@@ -4430,7 +4459,7 @@ function BookingDetailContent() {
                         disabled={
                           confirmingCompletion
                           || loadingExtraCostPayment
-                          || (Array.isArray(booking.milestonePayments) && booking.milestonePayments.some(m => m.status !== 'paid'))
+                          || hasUnpaidMilestone(booking.milestonePayments)
                         }
                         className="bg-teal-600 hover:bg-teal-700 text-white"
                         size="sm"

@@ -211,6 +211,7 @@
     "milestoneCount": "{count, plural, one {# étape de paiement} other {# étapes de paiement}}",
     "singlePayment": "Paiement unique",
     "duration": "{value} {unit}",
+    "startsOn": "Début le {date}",
     "row": {
       "scope": "Périmètre",
       "totalPrice": "Prix total",

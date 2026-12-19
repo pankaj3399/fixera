@@ -211,6 +211,7 @@
     "milestoneCount": "{count, plural, one {# payment milestone} other {# payment milestones}}",
     "singlePayment": "Single payment",
     "duration": "{value} {unit}",
+    "startsOn": "Starts {date}",
     "row": {
       "scope": "Scope",
       "totalPrice": "Total price",

@@ -1,7 +1,8 @@
 /**
  * Renovation RFQ calendar entries (Notion task "Renovation RFQ"):
  * - the intake (intake duration + intake buffer) is on the intake team's
- *   calendars from the moment the RFQ is submitted, and blocks them;
+ *   calendars from the moment the RFQ is submitted, and blocks them until
+ *   the RFQ or the intake is cancelled;
  * - the preparation time from the accepted quotation is on the planning
  *   team's calendars once the booking is paid. It never blocks: several
  *   preparations (or a preparation and an execution) may overlap.
@@ -15,6 +16,8 @@ export type RenovationWindow = {
   endDate?: string | Date | null
   bufferEndDate?: string | Date | null
   resources?: ResourceRef[] | null
+  /** Intake only: a cancelled intake (declined, cancelled, rejected) frees the team. */
+  status?: string | null
 } | null | undefined
 
 export type RenovationCalendarBooking = {
@@ -55,7 +58,7 @@ export const renovationCalendarEntries = (
   const status = String(booking.status || '')
 
   const intake = booking.intakeSchedule
-  if (!INTAKE_RELEASED_STATUSES.has(status) && includesUser(intake, userId)) {
+  if (!INTAKE_RELEASED_STATUSES.has(status) && intake?.status !== 'cancelled' && includesUser(intake, userId)) {
     const start = toDate(intake?.startDate)
     const end = toDate(intake?.endDate)
     if (start && end && end > start) {

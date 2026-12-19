@@ -299,6 +299,7 @@
     "materialsIncluded": "Inbegrepen",
     "materialsNotIncluded": "Niet inbegrepen",
     "prepTime": "Voorbereidingstijd",
+    "executionStart": "Start uitvoering",
     "executionTime": "Uitvoeringstijd",
     "materialsList": "Materialenlijst",
     "teamRequirement": "Teameis:",
@@ -858,6 +859,8 @@
       "professionalNet": "Professioneel netto",
       "amountBeforeDiscounts": "Bedrag vóór kortingen",
       "firstPossibleStart": "Eerst mogelijke start",
+      "executionStartDate": "Startdatum uitvoering",
+      "offlinePlanningNote": "Offline gepland door de vakman: de data komen uit de offerte en blokkeren geen enkele agenda.",
       "priceModel": "Prijsmodel",
       "professionalLevel": "Niveau van de professional",
       "publicTags": "Openbare labels",
@@ -869,7 +872,8 @@
       "customDueDate": "Vervaldatum",
       "quoteDate": "Offertedatum",
       "extraCostsCustomer": "Extra kosten bij oplevering (jouw prijs, excl. btw)",
-      "totalAmountCustomer": "Totaal (excl. btw, vóór kortingen)"
+      "totalAmountCustomer": "Totaal (excl. btw, vóór kortingen)",
+      "intakeMeetingCancelled": "Geannuleerd"
     },
     "parties": {
       "customer": "Klant",
@@ -1439,6 +1443,55 @@
     },
     "toasts": {
       "disputed": "Dit verzetverzoek is betwist en kan niet meer worden geaccepteerd of afgewezen."
+    }
+  },
+  "intake": {
+    "title": "Intakegesprek",
+    "status": {
+      "requested": "Wacht op bevestiging",
+      "accepted": "Bevestigd",
+      "started": "Begonnen",
+      "cancelled": "Geannuleerd"
+    },
+    "requestedPro": "De klant heeft dit intakegesprek aangevraagd. Het staat al in de agenda's van je intaketeam. Aanvaard het, of weiger het en maak meteen een offerte, of wijs de aanvraag af.",
+    "requestedProTimePassed": "Het tijdstip van dit intakegesprek is voorbij zonder antwoord. Weiger het intakegesprek om meteen een offerte te maken, of wijs de aanvraag af.",
+    "requestedCustomer": "Je intakegesprek wacht op de bevestiging van de vakman.",
+    "upcomingPro": "Het intakegesprek is bevestigd voor je intaketeam. Je kunt de offerteaanvraag aanvaarden of weigeren zodra het intakegesprek begonnen is.",
+    "upcomingCustomer": "De vakman heeft je intakegesprek bevestigd. Na het gesprek ontvang je de offerte.",
+    "startedPro": "Het intakegesprek is begonnen: aanvaard of weiger hieronder de offerteaanvraag.",
+    "startedCustomer": "Het intakegesprek is begonnen. De vakman beantwoordt nu je offerteaanvraag.",
+    "cancelledDeclined": "De vakman heeft het intakegesprek geweigerd en is meteen naar een offerte gegaan.",
+    "cancelledRejected": "Het intakegesprek is geannuleerd omdat de aanvraag werd afgewezen.",
+    "cancelledCancelled": "Het intakegesprek is geannuleerd.",
+    "cancelledNextStepPro": "Aanvaard of weiger hieronder de offerteaanvraag.",
+    "reschedulePendingMine": "Je hebt gevraagd om het intakegesprek te verplaatsen naar {time}. Wacht op een antwoord.",
+    "reschedulePendingFromCustomer": "De klant vraagt om het intakegesprek te verplaatsen naar {time}.",
+    "reschedulePendingFromProfessional": "De vakman vraagt om het intakegesprek te verplaatsen naar {time}.",
+    "reasonLabel": "Reden: {reason}",
+    "reasonOptional": "Reden (optioneel)",
+    "rescheduleTitle": "Kies een nieuw tijdstip voor het intakegesprek",
+    "cancelConfirmPro": "Het intakegesprek annuleren voor je hele intaketeam? De aanvraag blijft open: je kunt daarna de offerteaanvraag aanvaarden of weigeren.",
+    "cancelConfirmCustomer": "Het intakegesprek annuleren? De vakman kan je offerteaanvraag nog steeds beantwoorden.",
+    "actions": {
+      "accept": "Intakegesprek aanvaarden",
+      "declineAndQuote": "Intake weigeren & offerte maken",
+      "reject": "Aanvraag afwijzen",
+      "requestNewTime": "Ander tijdstip vragen",
+      "cancel": "Intakegesprek annuleren",
+      "confirmCancel": "Intakegesprek annuleren",
+      "back": "Terug",
+      "sendRequest": "Verzoek versturen",
+      "acceptNewTime": "Nieuw tijdstip aanvaarden",
+      "keepTime": "Weigeren"
+    },
+    "toasts": {
+      "accepted": "Intakegesprek aanvaard.",
+      "declined": "Intakegesprek geweigerd. Maak nu je offerte.",
+      "cancelled": "Intakegesprek geannuleerd.",
+      "rescheduleRequested": "Verzoek om het intakegesprek te verplaatsen verstuurd.",
+      "rescheduleAccepted": "Het intakegesprek is verplaatst.",
+      "rescheduleDeclined": "Het intakegesprek behoudt zijn tijdstip.",
+      "failed": "We konden het intakegesprek niet bijwerken. Probeer het opnieuw."
     }
   }
 }
