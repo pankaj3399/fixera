@@ -24,3 +24,11 @@ test('round 7 B: the booking page and the timeline use the shared rule', () => {
   assert.doesNotMatch(page, /milestonePayments\.some\(m => m\.status !== 'paid'\)/)
   assert.match(board, /hasUnpaidMilestone\(milestones\)/)
 })
+
+test('Round 7: the payment oversight shows why a payout failed and refunds not taken back from the professional', () => {
+  const page = readFileSync(new URL('../app/[ctx]/(pages)/admin/payments/page.tsx', import.meta.url), 'utf8')
+  // The reason was typed but never rendered.
+  assert.match(page, /getTransferStatus\(payment\) === "failed" && payment\.transferFailureReason &&/)
+  assert.match(page, /payment\.payoutReversalFailures\?\.map\(/)
+  assert.match(page, /Refund not taken back from the professional/)
+})

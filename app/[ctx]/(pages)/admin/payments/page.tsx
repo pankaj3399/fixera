@@ -84,6 +84,8 @@ interface PaymentRecord extends Omit<OversightPaymentFields, "refunds" | "bookin
   stripeChargeId?: string
   transferStatus?: "pending" | "succeeded" | "failed"
   transferFailureReason?: string
+  /** Milestone rows: refunds whose payout reversal Stripe refused (the professional kept that part). */
+  payoutReversalFailures?: Array<{ amount: number; currency?: string; reason?: string; failedAt?: string }>
   transferAttemptedAt?: string
   metadata?: { transferFailed?: boolean; transferError?: string }
   createdAt?: string
@@ -752,6 +754,18 @@ export default function AdminPaymentsPage() {
                               <ShieldCheck className="h-3 w-3" /> Captured; transfer failed — retry available
                             </p>
                           )}
+                          {getTransferStatus(payment) === "failed" && payment.transferFailureReason && (
+                            <p className="text-xs text-rose-600 mt-1 max-w-xs break-words" data-testid="transfer-failure-reason">
+                              {payment.transferFailureReason}
+                            </p>
+                          )}
+                          {payment.payoutReversalFailures?.map((failure, position) => (
+                            <p key={position} className="text-xs text-rose-700 mt-1 max-w-xs break-words" data-testid="payout-reversal-failure">
+                              Refund not taken back from the professional: {failure.currency || payment.currency} {Number(failure.amount).toFixed(2)}
+                              {failure.failedAt ? ` (${new Date(failure.failedAt).toLocaleDateString()})` : ""}
+                              {failure.reason ? ` — ${failure.reason}` : ""}
+                            </p>
+                          ))}
                         </td>
                         <td className="px-4 py-4 text-xs text-gray-600">
                           {payment.authorizedAt && (
