@@ -63,6 +63,17 @@ export const intakeViewState = (
 }
 
 /**
+ * A request the professional left unanswered past its time: it can no longer
+ * be accepted (backend 409 INTAKE_TIME_PASSED); declining or rejecting still works.
+ */
+export const intakeRequestTimePassed = (
+  booking: { status?: string | null; intakeSchedule?: IntakeScheduleView } | null | undefined,
+  now: Date = new Date(),
+): boolean =>
+  intakeViewState(booking, now) === 'requested'
+  && new Date(booking!.intakeSchedule!.startDate as string | Date).getTime() <= now.getTime()
+
+/**
  * True while the professional cannot answer the quotation request of an RFQ
  * (the backend answers 409 INTAKE_PENDING / INTAKE_NOT_STARTED then).
  */

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 register('./swc-loader.mjs', import.meta.url)
-const { intakeStatusOf, intakeViewState, intakeBlocksQuotation, pendingIntakeReschedule } = await import('../lib/booking/renovationIntake.ts')
+const { intakeStatusOf, intakeViewState, intakeBlocksQuotation, intakeRequestTimePassed, pendingIntakeReschedule } = await import('../lib/booking/renovationIntake.ts')
 
 const NOW = new Date('2027-01-04T07:00:00.000Z')
 const intake = (extra = {}) => ({
@@ -62,4 +62,15 @@ test('Renovation intake copy exists in en, nl and fr', () => {
     assert.ok(en.length > 5, namespace)
     for (const locale of ['nl', 'fr']) assert.deepEqual(keys(read(locale).intake).sort(), en, `${namespace} ${locale}`)
   }
+})
+
+test('Renovation intake (1c): a request left unanswered past its time can no longer be accepted', () => {
+  const requested = { status: 'rfq', intakeSchedule: intake() }
+  assert.equal(intakeRequestTimePassed(requested, NOW), false)
+  assert.equal(intakeRequestTimePassed(requested, new Date('2027-01-05T07:00:00.000Z')), true)
+  // Only an unanswered request: an accepted intake that started opens the quotation request instead.
+  assert.equal(intakeRequestTimePassed({ status: 'rfq', intakeSchedule: intake({ status: 'accepted' }) }, new Date('2027-01-06T07:00:00.000Z')), false)
+  assert.equal(intakeRequestTimePassed({ status: 'rfq' }, NOW), false)
+  const card = readFileSync(new URL('../components/booking/RenovationIntakeCard.tsx', import.meta.url), 'utf8')
+  assert.match(card, /!requestTimePassed && \(/)
 })

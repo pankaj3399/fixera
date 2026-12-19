@@ -1454,6 +1454,7 @@
       "cancelled": "Annulée"
     },
     "requestedPro": "Le client a demandé cette visite sur place. Elle figure déjà dans les agendas de votre équipe. Acceptez-la, ou refusez-la et créez directement un devis, ou rejetez la demande.",
+    "requestedProTimePassed": "L'heure de cette visite sur place est passée sans réponse. Refusez la visite pour passer directement au devis, ou rejetez la demande.",
     "requestedCustomer": "Votre visite sur place attend la confirmation du professionnel.",
     "upcomingPro": "La visite sur place est confirmée pour votre équipe. Vous pourrez accepter ou refuser la demande de devis dès que la visite aura commencé.",
     "upcomingCustomer": "Le professionnel a confirmé votre visite sur place. Après la visite, vous recevrez le devis.",

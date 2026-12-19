@@ -14,6 +14,7 @@ import { useErrorMessage } from '@/lib/i18n/useErrorMessage'
 import { authFetch } from '@/lib/utils'
 import { formatIntakeWindow } from '@/lib/calendar/renovationEvents'
 import {
+  intakeRequestTimePassed,
   intakeViewState,
   pendingIntakeReschedule,
   type IntakeScheduleView,
@@ -52,6 +53,8 @@ export default function RenovationIntakeCard({ booking, viewerRole, onChanged, o
   const state = intakeViewState(booking)
   if (!intake || !state) return null
   const isPro = viewerRole === 'professional'
+  // A request left unanswered past its time can no longer be accepted.
+  const requestTimePassed = intakeRequestTimePassed(booking)
   const pending = pendingIntakeReschedule(intake)
   const intakeWindow = formatIntakeWindow(intake, intl)
   const pendingWindow = pending
@@ -119,17 +122,19 @@ export default function RenovationIntakeCard({ booking, viewerRole, onChanged, o
       {state === 'requested' && (
         isPro ? (
           <div className='space-y-3'>
-            <p className='text-xs text-indigo-800'>{t('intake.requestedPro')}</p>
+            <p className='text-xs text-indigo-800'>{requestTimePassed ? t('intake.requestedProTimePassed') : t('intake.requestedPro')}</p>
             <div className='flex flex-wrap gap-2'>
-              <Button
-                size='sm'
-                className='bg-indigo-600 text-white hover:bg-indigo-700'
-                disabled={busy !== null}
-                onClick={() => post('accept', '/respond', { action: 'accept' }, t('intake.toasts.accepted'))}
-              >
-                {busy === 'accept' ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : <CheckCircle className='mr-2 h-4 w-4' />}
-                {t('intake.actions.accept')}
-              </Button>
+              {!requestTimePassed && (
+                <Button
+                  size='sm'
+                  className='bg-indigo-600 text-white hover:bg-indigo-700'
+                  disabled={busy !== null}
+                  onClick={() => post('accept', '/respond', { action: 'accept' }, t('intake.toasts.accepted'))}
+                >
+                  {busy === 'accept' ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : <CheckCircle className='mr-2 h-4 w-4' />}
+                  {t('intake.actions.accept')}
+                </Button>
+              )}
               <Button
                 size='sm'
                 variant='outline'

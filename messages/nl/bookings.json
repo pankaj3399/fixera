@@ -1454,6 +1454,7 @@
       "cancelled": "Geannuleerd"
     },
     "requestedPro": "De klant heeft dit intakegesprek aangevraagd. Het staat al in de agenda's van je intaketeam. Aanvaard het, of weiger het en maak meteen een offerte, of wijs de aanvraag af.",
+    "requestedProTimePassed": "Het tijdstip van dit intakegesprek is voorbij zonder antwoord. Weiger het intakegesprek om meteen een offerte te maken, of wijs de aanvraag af.",
     "requestedCustomer": "Je intakegesprek wacht op de bevestiging van de vakman.",
     "upcomingPro": "Het intakegesprek is bevestigd voor je intaketeam. Je kunt de offerteaanvraag aanvaarden of weigeren zodra het intakegesprek begonnen is.",
     "upcomingCustomer": "De vakman heeft je intakegesprek bevestigd. Na het gesprek ontvang je de offerte.",

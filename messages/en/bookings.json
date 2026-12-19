@@ -1454,6 +1454,7 @@
       "cancelled": "Cancelled"
     },
     "requestedPro": "The customer requested this intake meeting. It is already in your intake team's calendars. Accept it, or decline it and create a quotation straight away, or reject the request.",
+    "requestedProTimePassed": "The time of this intake meeting has passed without an answer. Decline the intake to go straight to a quotation, or reject the request.",
     "requestedCustomer": "Your intake meeting is waiting for the professional's confirmation.",
     "upcomingPro": "The intake meeting is confirmed for your intake team. You can accept or reject the quotation request once the intake meeting has started.",
     "upcomingCustomer": "The professional confirmed your intake meeting. After the meeting you will receive the quotation.",
