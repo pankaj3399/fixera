@@ -240,8 +240,23 @@
     "timeoutServer": "La requête a expiré. Le serveur met trop de temps à répondre. Veuillez réessayer.",
     "networkError": "Erreur réseau. Vérifiez votre connexion et réessayez.",
     "timeout": "La requête a expiré. Veuillez réessayer.",
-    "unexpected": "Une erreur inattendue s'est produite. Veuillez réessayer."
+    "unexpected": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "selectIntakeSlot": "Veuillez choisir un créneau pour la visite sur place.",
+    "intakeSlotTaken": "Ce créneau vient d'être pris. Veuillez en choisir un autre."
   },
   "pricingUnavailable": "Les prix sont temporairement indisponibles. Réessayez pour continuer.",
-  "retryPricing": "Réessayer"
+  "retryPricing": "Réessayer",
+  "intake": {
+    "title": "Choisissez votre visite sur place",
+    "description": "Une rénovation commence par une visite sur place. Choisissez un moment où l'équipe du professionnel est disponible ; le professionnel la confirme après votre demande.",
+    "loading": "Chargement des créneaux disponibles pour la visite...",
+    "loadFailed": "Nous n'avons pas pu charger les créneaux de visite. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "noSlotsInMonth": "Aucun créneau de visite n'est disponible ce mois-ci. Essayez le mois suivant.",
+    "selectTime": "Choisissez une heure",
+    "timeZoneNote": "Les heures sont affichées en {timeZone}.",
+    "durationDays": "La visite sur place dure {count, plural, one {# jour ouvrable} other {# jours ouvrables}}.",
+    "reviewTitle": "Visite sur place",
+    "reviewHint": "Le professionnel confirme la visite sur place après votre demande."
+  }
 }

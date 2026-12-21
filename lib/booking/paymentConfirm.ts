@@ -90,6 +90,8 @@ export function showPaymentFormError(state: { error: string; clientSecret: strin
 /**
  * The "back to schedule" step is offered only before any money is taken:
  * never once Stripe succeeded, while confirming, or after a paid milestone.
+ * Never when the accepted quotation set the start date (offline renovation
+ * planning): there is no date to pick.
  */
 export function canReturnToSchedule(state: {
   isCheckout: boolean;
@@ -97,8 +99,9 @@ export function canReturnToSchedule(state: {
   confirming: boolean;
   bookingStatus?: string | null;
   milestonePayments?: ReadonlyArray<{ status?: string }> | null;
+  startDateSetByQuote?: boolean;
 }): boolean {
-  if (state.isCheckout || state.paymentCaptured || state.confirming) return false;
+  if (state.isCheckout || state.paymentCaptured || state.confirming || state.startDateSetByQuote) return false;
   if (!['quote_accepted', 'payment_pending'].includes(state.bookingStatus || '')) return false;
   return !state.milestonePayments?.some((milestone) => milestone.status === 'paid');
 }

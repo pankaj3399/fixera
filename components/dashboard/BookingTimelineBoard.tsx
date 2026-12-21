@@ -29,6 +29,7 @@ import { getAuthToken } from "@/lib/utils"
 import { useCurrency } from "@/contexts/CurrencyContext"
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale"
 import { getBookingStatusMeta, getBookingTitle, type BookingStatus } from "@/lib/dashboardBookingHelpers"
+import { hasUnpaidMilestone } from "@/lib/booking/milestoneDisplay"
 import { Calendar, CalendarRange, CheckCheck, CreditCard, Loader2, Play, RefreshCw, XCircle } from "lucide-react"
 
 type ViewerRole = "customer" | "professional"
@@ -233,10 +234,8 @@ const hasPayableMilestone = (milestones: TimelineBooking["milestonePayments"]): 
   return false
 }
 
-const hasOutstandingMilestones = (milestones: TimelineBooking["milestonePayments"]): boolean => {
-  if (!Array.isArray(milestones) || milestones.length === 0) return false
-  return milestones.some((m) => m.status !== "paid")
-}
+const hasOutstandingMilestones = (milestones: TimelineBooking["milestonePayments"]): boolean =>
+  hasUnpaidMilestone(milestones)
 
 const getDisplaySchedule = getTimelineDisplaySchedule
 

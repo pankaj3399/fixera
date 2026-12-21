@@ -464,9 +464,15 @@ export function QuotationPanel({ booking, details, pathname, search, viewerRole 
             <DetailField label={dt("fields.materialsIncluded", "Materials included")}>
               {selected.materialsIncluded == null ? <NotRecorded /> : selected.materialsIncluded ? t("common.yes") : t("common.no")}
             </DetailField>
-            <DetailField label={dt("fields.preparationDuration", "Preparation")} empty={!durationLabel(selected.preparationDuration)}>
-              <DurationText duration={selected.preparationDuration} />
-            </DetailField>
+            {selected.executionStartDate ? (
+              <DetailField label={dt("fields.executionStartDate", "Execution start date")}>
+                {formatCalendarDate(selected.executionStartDate, intl)}
+              </DetailField>
+            ) : (
+              <DetailField label={dt("fields.preparationDuration", "Preparation")} empty={!durationLabel(selected.preparationDuration)}>
+                <DurationText duration={selected.preparationDuration} />
+              </DetailField>
+            )}
             <DetailField label={dt("fields.executionDuration", "Execution")} empty={!durationLabel(selected.executionDuration)}>
               <DurationText duration={selected.executionDuration} />
             </DetailField>

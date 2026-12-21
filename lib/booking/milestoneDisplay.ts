@@ -18,3 +18,12 @@ export function milestoneDisplayAmount<Fallback extends number | null>(args: {
   return amounts.find((amount): amount is number => typeof amount === 'number' && Number.isFinite(amount) && amount >= 0)
     ?? args.fallback;
 }
+
+/**
+ * Round 7 B: a milestone that still blocks the completion, as the backend
+ * counts it (getUnpaidMilestoneCount): not paid and with an amount to pay.
+ */
+export function hasUnpaidMilestone(milestones?: Array<{ status?: string; amount?: number | null }> | null): boolean {
+  return Array.isArray(milestones)
+    && milestones.some((milestone) => milestone?.status !== 'paid' && !(milestone?.amount === 0))
+}

@@ -299,6 +299,7 @@
     "materialsIncluded": "Included",
     "materialsNotIncluded": "Not included",
     "prepTime": "Prep Time",
+    "executionStart": "Execution Start",
     "executionTime": "Execution Time",
     "materialsList": "Materials List",
     "teamRequirement": "Team requirement:",
@@ -858,6 +859,8 @@
       "professionalNet": "Professional net",
       "amountBeforeDiscounts": "Amount before discounts",
       "firstPossibleStart": "First possible start",
+      "executionStartDate": "Execution start date",
+      "offlinePlanningNote": "Planned offline by the professional: the dates come from the quotation and block no calendar.",
       "priceModel": "Price model",
       "professionalLevel": "Professional level",
       "publicTags": "Public tags",
@@ -869,7 +872,8 @@
       "customDueDate": "Due date",
       "quoteDate": "Quote date",
       "extraCostsCustomer": "Completion extras (your price, excl. VAT)",
-      "totalAmountCustomer": "Total (excl. VAT, before discounts)"
+      "totalAmountCustomer": "Total (excl. VAT, before discounts)",
+      "intakeMeetingCancelled": "Cancelled"
     },
     "parties": {
       "customer": "Customer",
@@ -1439,6 +1443,55 @@
     },
     "toasts": {
       "disputed": "This rescheduling request was disputed and can no longer be accepted or declined."
+    }
+  },
+  "intake": {
+    "title": "Intake meeting",
+    "status": {
+      "requested": "Waiting for confirmation",
+      "accepted": "Confirmed",
+      "started": "Started",
+      "cancelled": "Cancelled"
+    },
+    "requestedPro": "The customer requested this intake meeting. It is already in your intake team's calendars. Accept it, or decline it and create a quotation straight away, or reject the request.",
+    "requestedProTimePassed": "The time of this intake meeting has passed without an answer. Decline the intake to go straight to a quotation, or reject the request.",
+    "requestedCustomer": "Your intake meeting is waiting for the professional's confirmation.",
+    "upcomingPro": "The intake meeting is confirmed for your intake team. You can accept or reject the quotation request once the intake meeting has started.",
+    "upcomingCustomer": "The professional confirmed your intake meeting. After the meeting you will receive the quotation.",
+    "startedPro": "The intake meeting has started: accept or reject the quotation request below.",
+    "startedCustomer": "The intake meeting has started. The professional will now answer your quotation request.",
+    "cancelledDeclined": "The professional declined the intake meeting and went straight to a quotation.",
+    "cancelledRejected": "The intake meeting was cancelled because the request was rejected.",
+    "cancelledCancelled": "The intake meeting was cancelled.",
+    "cancelledNextStepPro": "Accept or reject the quotation request below.",
+    "reschedulePendingMine": "You asked to move the intake meeting to {time}. Waiting for an answer.",
+    "reschedulePendingFromCustomer": "The customer asks to move the intake meeting to {time}.",
+    "reschedulePendingFromProfessional": "The professional asks to move the intake meeting to {time}.",
+    "reasonLabel": "Reason: {reason}",
+    "reasonOptional": "Reason (optional)",
+    "rescheduleTitle": "Pick a new time for the intake meeting",
+    "cancelConfirmPro": "Cancel the intake meeting for your whole intake team? The request stays open: you can then accept or reject the quotation request.",
+    "cancelConfirmCustomer": "Cancel the intake meeting? The professional can still answer your quotation request.",
+    "actions": {
+      "accept": "Accept intake meeting",
+      "declineAndQuote": "Decline intake & create quotation",
+      "reject": "Reject request",
+      "requestNewTime": "Request another time",
+      "cancel": "Cancel intake meeting",
+      "confirmCancel": "Cancel intake meeting",
+      "back": "Back",
+      "sendRequest": "Send request",
+      "acceptNewTime": "Accept new time",
+      "keepTime": "Decline"
+    },
+    "toasts": {
+      "accepted": "Intake meeting accepted.",
+      "declined": "Intake meeting declined. Create your quotation now.",
+      "cancelled": "Intake meeting cancelled.",
+      "rescheduleRequested": "Request to move the intake meeting sent.",
+      "rescheduleAccepted": "The intake meeting was moved.",
+      "rescheduleDeclined": "The intake meeting keeps its time.",
+      "failed": "We could not update the intake meeting. Please try again."
     }
   }
 }

@@ -66,6 +66,9 @@ import { trackBeginCheckout, trackCompleteRfq, trackEvent } from '@/lib/analytic
 import { hasEnoughFreeWorkingTime } from '@/lib/calendar/dayAvailability';
 import { calendarDateFromKey, calendarDateKey } from '@/lib/calendar/calendarDateKey';
 import { joinServiceAddress } from '@/lib/dashboardOverview';
+import IntakeSlotPicker from '@/components/booking/IntakeSlotPicker';
+import { formatIntakeWindow } from '@/lib/calendar/renovationEvents';
+import type { IntakeSlotSelection } from '@/lib/booking/renovationIntake';
 
 // Get unit label from priceModel (e.g., "m² of floor surface" ? "m²")
 const getUnitLabel = (priceModel?: string): string => {
@@ -465,6 +468,17 @@ export default function ProjectBookingForm({
       ? project.subprojects[selectedPackageIndex]
       : null;
   const isRfqPackage = selectedPackage?.pricing?.type === 'rfq';
+  // Renovation RFQ (Notion 1b): the customer picks the intake slot in step 2.
+  const isRenovationRfq =
+    isRfqPackage && String(project.category || '').trim().toLowerCase() === 'renovation';
+  const [intakeSlot, setIntakeSlot] = useState<IntakeSlotSelection | null>(null);
+  // null until the slot endpoint says whether this package has an intake.
+  const [intakeRequired, setIntakeRequired] = useState<boolean | null>(null);
+  const [intakeReloadKey, setIntakeReloadKey] = useState(0);
+  useEffect(() => {
+    setIntakeSlot(null);
+    setIntakeRequired(null);
+  }, [selectedPackageIndex]);
 
   const rfqChatPrefill = useMemo(() => {
     const lines: string[] = [t('chat.greeting')];
@@ -2347,6 +2361,10 @@ export default function ProjectBookingForm({
 
     if (currentStep === 2) {
       if (isRfqPackage) {
+        if (isRenovationRfq && intakeRequired !== false && !intakeSlot) {
+          toast.error(t('toasts.selectIntakeSlot'));
+          return false;
+        }
         return true;
       }
       if (!selectedDate) {
@@ -2569,6 +2587,10 @@ export default function ProjectBookingForm({
         selectedExtraOptions:
           !isRfqPackage && selectedExtraOptions.length > 0 ? selectedExtraOptions : undefined,
         paymentAtCheckout: shouldPayAtCheckout,
+        intakeSlot:
+          isRenovationRfq && intakeSlot
+            ? { date: intakeSlot.date, startTime: intakeSlot.startTime }
+            : undefined,
         rfqData: {
           serviceType: project.title,
           description: serviceDescription,
@@ -2748,6 +2770,12 @@ export default function ProjectBookingForm({
           } else if (response.status === 400) {
             debugError?.('[BOOKING] Bad request - validation error');
             toast.error(getErrorText(data, t('toasts.checkDetails')));
+          } else if (response.status === 409 && data?.code === 'INTAKE_SLOT_TAKEN') {
+            // The intake slot was taken meanwhile: pick another one.
+            toast.error(getErrorText(data, t('toasts.intakeSlotTaken')));
+            setIntakeSlot(null);
+            setIntakeReloadKey((key) => key + 1);
+            setCurrentStep(2);
           } else if (response.status === 404) {
             debugError?.('[BOOKING] Resource not found');
             toast.error(getErrorText(data, t('toasts.projectNotFound')));
@@ -3550,7 +3578,7 @@ export default function ProjectBookingForm({
             )}
 
             {/* Step 2: Choose Date */}
-            {currentStep === 2 && isRfqPackage && (
+            {currentStep === 2 && isRfqPackage && (!isRenovationRfq || intakeRequired === false) && (
               <div className='space-y-4'>
                 <div>
                   <h2 className='text-xl font-semibold mb-2'>
@@ -3560,6 +3588,27 @@ export default function ProjectBookingForm({
                     {t('schedule.rfqBody')}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {/* Step 2 (renovation): pick the intake meeting slot */}
+            {currentStep === 2 && isRenovationRfq && intakeRequired !== false && selectedPackageIndex !== null && (
+              <div className='space-y-4'>
+                <div>
+                  <h2 className='text-xl font-semibold mb-2'>
+                    {t('intake.title')}
+                  </h2>
+                  <p className='text-gray-600 text-sm mb-4'>
+                    {t('intake.description')}
+                  </p>
+                </div>
+                <IntakeSlotPicker
+                  slotsUrl={`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/public/projects/${project._id}/intake-slots?subprojectIndex=${selectedPackageIndex}`}
+                  value={intakeSlot}
+                  onChange={setIntakeSlot}
+                  onAvailability={setIntakeRequired}
+                  reloadKey={intakeReloadKey}
+                />
               </div>
             )}
 
@@ -4535,6 +4584,20 @@ export default function ProjectBookingForm({
                     </p>
                   )}
                 </div>
+
+                {/* Renovation: the picked intake meeting */}
+                {isRenovationRfq && intakeSlot && (
+                  <div className='space-y-3'>
+                    <h3 className='font-semibold'>{t('intake.reviewTitle')}</h3>
+                    <div className='bg-gray-50 p-4 rounded'>
+                      <p className='text-sm'>
+                        {formatIntakeWindow(intakeSlot, intl) ||
+                          format(parseISO(intakeSlot.date), 'PPPP', { locale: dateFns })}
+                      </p>
+                      <p className='text-xs text-gray-500 mt-1'>{t('intake.reviewHint')}</p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Selected Date */}
                 {!isRfqPackage && (
