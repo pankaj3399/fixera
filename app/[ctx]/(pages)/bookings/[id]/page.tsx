@@ -1,5 +1,6 @@
 'use client'
 
+import { uploadFetch } from "@/lib/directUpload"
 import { apiErrorFromBody } from '@/lib/apiErrors'
 
 import { Suspense } from "react"
@@ -1049,7 +1050,7 @@ function BookingDetailContent() {
       formData.append("projectId", booking.project._id)
       formData.append("questionId", postBookingQuestions[index]?._id || postBookingQuestions[index]?.id || `post-booking-${index}`)
 
-      const response = await fetch(
+      const response = await uploadFetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/projects/upload/attachment`,
         {
           method: "POST",
@@ -1120,7 +1121,7 @@ function BookingDetailContent() {
       form.append("files", file)
     })
 
-    const response = await fetch(
+    const response = await uploadFetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/warranty-claims/${claimId}/evidence`,
       {
         method: "POST",
@@ -1372,7 +1373,7 @@ function BookingDetailContent() {
       if (warrantyResolutionFiles.length > 0) {
         const formData = new FormData()
         warrantyResolutionFiles.forEach((file) => formData.append("files", file))
-        const uploadResponse = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/warranty-claims/upload-evidence`, {
+        const uploadResponse = await uploadFetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/warranty-claims/upload-evidence`, {
           method: "POST",
           credentials: "include",
           headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -2084,7 +2085,7 @@ function BookingDetailContent() {
       const headers: Record<string, string> = {}
       if (token) headers['Authorization'] = `Bearer ${token}`
 
-      const response = await fetch(
+      const response = await uploadFetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/${bookingId}/professional-complete`,
         { method: "POST", headers, credentials: "include", body: formData }
       )
@@ -2238,7 +2239,7 @@ function BookingDetailContent() {
         disputeAttachments.forEach((file) => formData.append("files", file))
         const uploadHeaders: Record<string, string> = {}
         if (token) uploadHeaders.Authorization = `Bearer ${token}`
-        const uploadResponse = await fetch(
+        const uploadResponse = await uploadFetch(
           `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/${bookingId}/dispute-upload`,
           { method: "POST", headers: uploadHeaders, credentials: "include", body: formData }
         )
@@ -2317,7 +2318,7 @@ function BookingDetailContent() {
       if (token) headers.Authorization = `Bearer ${token}`
       const formData = new FormData()
       toUpload.forEach((file) => formData.append("files", file))
-      const response = await fetch(
+      const response = await uploadFetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/${bookingId}/dispute-upload`,
         { method: "POST", credentials: "include", headers, body: formData, signal: controller.signal }
       )

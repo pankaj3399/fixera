@@ -1,5 +1,6 @@
 import { authFetch } from "@/lib/utils";
 import { ApiRequestError, apiErrorFromBody } from "@/lib/apiErrors";
+import { uploadFetch } from "@/lib/directUpload";
 import type { ServerSupportReason, SupportReasonId } from "@/lib/support/reasons";
 import {
   adminSupportMeetingPath,
@@ -419,10 +420,10 @@ export async function createSupportItem(
     input.kind === "meeting"
       ? "We couldn't request that meeting. Please try again."
       : "We couldn't create your ticket. Please try again.";
-  const res = await authFetch(`${API}/api/support/items`, {
+  const res = await uploadFetch(`${API}/api/support/items`, {
     method: "POST",
     body: form,
-  });
+  }, { fetchImpl: authFetch });
   const { data, emailSent } = await parseEnvelope<SupportItem>(res, fallback);
   return { item: data, emailSent };
 }

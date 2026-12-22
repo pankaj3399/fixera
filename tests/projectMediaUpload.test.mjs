@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { PROJECT_MEDIA_UPLOAD_TIMEOUT_MS, isAllowedProjectImageType, pickProjectMediaUrl, uploadProjectMedia } from '../lib/projectMediaUpload.ts'
+import { register } from 'node:module'
 import { createProjectMediaQueue } from '../lib/projectMediaQueue.ts'
+
+register('./swc-loader.mjs', import.meta.url)
+const { PROJECT_MEDIA_UPLOAD_TIMEOUT_MS, isAllowedProjectImageType, pickProjectMediaUrl, uploadProjectMedia } = await import('../lib/projectMediaUpload.ts')
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'kitchen.png', { type: 'image/png' })

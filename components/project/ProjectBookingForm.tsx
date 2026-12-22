@@ -1,5 +1,6 @@
 'use client';
 
+import { uploadFetch } from '@/lib/directUpload';
 import { useContentText } from '@/components/i18n/ContentTranslationsProvider';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -2265,7 +2266,7 @@ export default function ProjectBookingForm({
       formData.append('projectId', project._id);
       formData.append('questionId', project.rfqQuestions[index]?.question || `rfq-${index}`);
 
-      const response = await fetch(
+      const response = await uploadFetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/projects/upload/attachment`,
         {
           method: 'POST',
@@ -2304,7 +2305,7 @@ export default function ProjectBookingForm({
       if (token) headers.Authorization = `Bearer ${token}`;
       const formData = new FormData();
       formData.append('file', file);
-      const response = await fetch(
+      const response = await uploadFetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/rfq-upload`,
         { method: 'POST', credentials: 'include', headers, body: formData }
       );

@@ -1,5 +1,6 @@
 'use client'
 
+import { uploadFetch } from '@/lib/directUpload'
 import { completedOnboardingRedirect } from '@/lib/auth/redirectResolver'
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1556,7 +1557,7 @@ function ProfessionalOnboardingContent() {
       const token = getAuthToken()
       const headers: Record<string, string> = {}
       if (token) headers['Authorization'] = `Bearer ${token}`
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/id-proof`, {
+      const response = await uploadFetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/id-proof`, {
         method: 'POST',
         credentials: 'include',
         headers,

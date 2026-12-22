@@ -1,7 +1,8 @@
 /**
  * Project wizard media upload (images/videos).
  *
- * Files are uploaded as multipart to the private project-media store instead
+ * Files are uploaded as multipart (straight to storage when large, see
+ * lib/directUpload) to the private project-media store instead
  * of being inlined as base64 data URLs in the draft JSON (which bloated the
  * project document and pushed draft saves past request-size limits).
  *
@@ -11,6 +12,8 @@
  * private object; the backend strips signatures again on save, so storing it
  * in the draft is safe. `url` alone is used only by backends that predate it.
  */
+
+import { uploadFetch } from '@/lib/directUpload'
 
 export type ProjectMediaKind = 'image' | 'video'
 
@@ -70,7 +73,7 @@ export async function uploadProjectMedia({
   const signal = AbortSignal.timeout(timeoutMs)
   let res: Response
   try {
-    res = await fetchImpl(`${apiBase}/api/user/projects/upload/${kind}`, { method: 'POST', body, signal })
+    res = await uploadFetch(`${apiBase}/api/user/projects/upload/${kind}`, { method: 'POST', body, signal }, { fetchImpl })
   } catch {
     return { ok: false, status: 0 }
   }

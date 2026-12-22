@@ -1,5 +1,6 @@
 import { authFetch, getAuthToken } from "@/lib/utils";
 import { ApiRequestError, apiErrorFromBody } from "@/lib/apiErrors";
+import { uploadFetch } from "@/lib/directUpload";
 import { PUBLIC_REVALIDATE_SECONDS } from "@/lib/publicCache";
 import { keepLocaleInUrl } from "@/lib/seo/localeUrls";
 
@@ -821,10 +822,10 @@ export async function adminDeleteCms(id: string): Promise<{ translationCleanup: 
 export async function adminUploadCmsImage(file: File): Promise<{ url: string; key: string }> {
   const form = new FormData();
   form.append("image", file);
-  const res = await authFetch(`${API}/api/admin/cms/upload-image`, {
+  const res = await uploadFetch(`${API}/api/admin/cms/upload-image`, {
     method: "POST",
     body: form,
-  });
+  }, { fetchImpl: authFetch });
   return parseJsonRequired<{ url: string; key: string }>(res);
 }
 

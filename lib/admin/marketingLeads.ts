@@ -6,6 +6,7 @@ import {
   readJsonResponse,
   type ApiErrorKind,
 } from "@/lib/apiErrors";
+import { uploadFetch } from "@/lib/directUpload";
 import { authFetch } from "@/lib/utils";
 import { parseFacetCounts, type FacetCounts, type ServiceOption } from "@/lib/admin/marketing";
 
@@ -707,10 +708,10 @@ export async function requestLeadImport(options: {
   const fetchImpl = options.fetchImpl || authFetch;
   const form = new FormData();
   form.append(LEAD_IMPORT_FILE_FIELD, options.file, options.file.name);
-  const response = await fetchImpl(`${options.apiBase}${LEAD_IMPORT_ENDPOINT}`, {
+  const response = await uploadFetch(`${options.apiBase}${LEAD_IMPORT_ENDPOINT}`, {
     method: "POST",
     body: form,
-  });
+  }, { fetchImpl: (url, init) => fetchImpl(url, init) });
   const json = await readJsonResponse<{ data?: unknown }>(response);
   if (!response.ok || !json.success) {
     const fallback = "The import failed. Please try again.";

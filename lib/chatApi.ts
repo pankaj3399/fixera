@@ -1,5 +1,6 @@
 import { getAuthToken } from "@/lib/utils";
 import { ApiRequestError, apiErrorFromBody } from "@/lib/apiErrors";
+import { uploadFetch } from "@/lib/directUpload";
 import type { ChatAttachment, ChatConversation, ConversationListResponse, MessageListResponse, ChatMessage, ConversationInfoStats, ChatFilter } from "@/types/chat";
 
 const getAuthHeaders = (headers?: Record<string, string>) => {
@@ -180,7 +181,7 @@ export const uploadChatImage = async (file: File, conversationId?: string) => {
     formData.append("conversationId", conversationId);
   }
 
-  const response = await fetch(`${API_BASE}/upload-image`, {
+  const response = await uploadFetch(`${API_BASE}/upload-image`, {
     method: "POST",
     credentials: "include",
     headers: getAuthHeaders(),
@@ -202,7 +203,7 @@ export const uploadChatFile = async (file: File, conversationId?: string) => {
     formData.append("conversationId", conversationId);
   }
 
-  const response = await fetch(`${API_BASE}/upload-file`, {
+  const response = await uploadFetch(`${API_BASE}/upload-file`, {
     method: "POST",
     credentials: "include",
     headers: getAuthHeaders(),
