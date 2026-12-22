@@ -1,5 +1,6 @@
 'use client'
 
+import { uploadFetch } from '@/lib/directUpload'
 import { messageFromApiBody } from '@/lib/apiErrors';
 import { buildDisputeOverview } from '@/lib/admin/disputeFilters';
 import {
@@ -591,7 +592,7 @@ export default function AdminDisputesPage() {
       const headers: Record<string, string> = {}
       if (token) headers['Authorization'] = `Bearer ${token}`
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/disputes/upload-attachment`, {
+      const res = await uploadFetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/disputes/upload-attachment`, {
         method: 'POST',
         credentials: 'include',
         headers,

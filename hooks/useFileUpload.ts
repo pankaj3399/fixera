@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ApiRequestError, apiErrorFromUploadResponse, getErrorMessage } from '@/lib/apiErrors';
+import { needsDirectUpload, uploadFetch } from '@/lib/directUpload';
 
 interface UploadProgress {
   uploading: boolean;
@@ -36,6 +37,7 @@ export const useFileUpload = () => {
         });
       }
 
+      const url = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/projects/upload/${type}`;
       const xhr = new XMLHttpRequest();
 
       // Progress tracking
@@ -48,7 +50,23 @@ export const useFileUpload = () => {
 
       // Response handling
       interface UploadEnvelope { success?: boolean; message?: string; msg?: string; data?: UploadResult }
-      const response = await new Promise<UploadEnvelope>((resolve, reject) => {
+      const sendLargeFile = async (): Promise<UploadEnvelope> => {
+        const res = await uploadFetch(
+          url,
+          { method: 'POST', credentials: 'include', body: formData },
+          { onProgress: (progress) => setState(prev => ({ ...prev, progress })) },
+        ).catch(() => {
+          throw new ApiRequestError('You appear to be offline. Check your connection and try again.', { kind: 'network' });
+        });
+        const text = await res.text();
+        if (!res.ok) throw apiErrorFromUploadResponse(res.status, text);
+        try {
+          return JSON.parse(text);
+        } catch {
+          throw new ApiRequestError('The server returned an unexpected response.', { kind: 'invalidResponse', status: res.status });
+        }
+      };
+      const response = needsDirectUpload(formData) ? await sendLargeFile() : await new Promise<UploadEnvelope>((resolve, reject) => {
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
             try {
@@ -65,7 +83,7 @@ export const useFileUpload = () => {
         };
         xhr.onerror = () => reject(new ApiRequestError('You appear to be offline. Check your connection and try again.', { kind: 'network' }));
 
-        xhr.open('POST', `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/projects/upload/${type}`);
+        xhr.open('POST', url);
         xhr.withCredentials = true;
         xhr.send(formData);
       });

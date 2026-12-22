@@ -11,6 +11,7 @@ const BACKEND = 'https://backend.test'
 process.env.NEXT_PUBLIC_BACKEND_URL = BACKEND
 
 const apiErrors = await import('@/lib/apiErrors')
+const directUpload = await import('@/lib/directUpload')
 const cancelReasons = await import('@/lib/constants/cancelReasons')
 const cancellationFilters = await import('@/lib/admin/cancellationRequestFilters')
 const dashboardBaselines = await import('@/lib/admin/dashboardBaselines')
@@ -56,6 +57,7 @@ function mount(relative, net, state) {
     '@/contexts/AuthContext': { useAuth: () => authValue },
     '@/lib/utils': { authFetch: net.send, getAuthToken: () => 'token' },
     '@/lib/apiErrors': apiErrors,
+    '@/lib/directUpload': directUpload,
     '@/lib/constants/cancelReasons': cancelReasons,
     '@/lib/admin/cancellationRequestFilters': cancellationFilters,
     '@/lib/admin/dashboardBaselines': dashboardBaselines,

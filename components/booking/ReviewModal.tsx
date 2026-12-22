@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react"
 import { useTranslations } from "next-intl"
+import { uploadFetch } from "@/lib/directUpload"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
 import { Star, ImagePlus, X } from "lucide-react"
 import {
@@ -153,7 +154,7 @@ export default function ReviewModal({ open, onClose, bookingId, role, onSubmitte
         if (comment.trim()) formData.append("comment", comment.trim())
         images.forEach((img) => formData.append("images", img))
 
-        const res = await fetch(
+        const res = await uploadFetch(
           `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/bookings/${bookingId}/${endpoint}`,
           {
             method: "POST",

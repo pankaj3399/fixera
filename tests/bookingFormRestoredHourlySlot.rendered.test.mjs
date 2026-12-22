@@ -47,6 +47,7 @@ const imports = {
   '@/lib/projectPricing': await lib('projectPricing.ts'),
   '@/lib/customerPricing': await lib('customerPricing.ts'),
   '@/lib/utils': { getAuthToken: () => null },
+  '@/lib/directUpload': await lib('directUpload.ts'),
   '@/hooks/useCustomerPricing': { useCustomerPricing: () => pricing },
   '@/lib/analytics': { trackBeginCheckout() {}, trackCompleteRfq() {}, trackEvent() {} },
   '@/lib/calendar/dayAvailability': await lib('calendar/dayAvailability.ts'),

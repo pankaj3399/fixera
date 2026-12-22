@@ -93,7 +93,7 @@ function hooks() {
   }
 }
 
-const REAL_PURE_MODULES = { '@/lib/dashboardOverview': dashboardOverview }
+const REAL_PURE_MODULES = { '@/lib/dashboardOverview': dashboardOverview, '@/lib/directUpload': await import('../lib/directUpload.ts') }
 
 function loadComponent(file, mocks, exportName = 'default') {
   const { code } = transformSync(readFileSync(new URL(file, import.meta.url), 'utf8'), {

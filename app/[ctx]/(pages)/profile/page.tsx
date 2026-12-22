@@ -2,6 +2,7 @@
 
 import { Suspense } from "react"
 import { useTranslations } from "next-intl"
+import { uploadFetch } from '@/lib/directUpload'
 import { useAuth } from "@/contexts/AuthContext"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -1069,7 +1070,7 @@ function ProfileContent() {
     try {
       const formData = new FormData()
       formData.append('profileImage', file)
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/profile-image`, {
+      const response = await uploadFetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/profile-image`, {
         method: 'POST',
         credentials: 'include',
         body: formData
@@ -1125,7 +1126,7 @@ function ProfileContent() {
 
     setUploading(true)
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/id-proof`, {
+      const response = await uploadFetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/id-proof`, {
         method: 'POST',
         credentials: 'include',
         body: formData
