@@ -5,7 +5,6 @@ import { apiErrorFromBody } from '@/lib/apiErrors'
 import { useAuth } from "@/contexts/AuthContext"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { User, Mail, Phone, Shield, Calendar, Crown, Settings, TrendingUp, Users, Award, CheckCircle, XCircle, Clock, AlertTriangle, Plus, Briefcase, Package, CreditCard, FileText, Star, Gift, MessageSquareWarning, EyeOff, Heart, LifeBuoy, Ticket, BarChart3, Ban, AlertOctagon, Link2, MessageSquare, Megaphone } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -16,6 +15,8 @@ import CustomerDashboard from "@/components/dashboard/CustomerDashboard"
 import FavoritesWidget from "@/components/dashboard/FavoritesWidget"
 import BackgroundChecksPanel, { useBackgroundCheckState } from "@/components/admin/BackgroundChecksPanel"
 import BenefitsProgramCard from "@/components/dashboard/BenefitsProgramCard"
+import ActionNeededRow, { PHONE_TABS_TRIGGER } from "@/components/dashboard/ActionNeededRow"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 import { type BookingStatus, getBookingStatusMeta, getBookingTitle, isProjectBooking } from "@/lib/dashboardBookingHelpers"
 import { getProfessionalActionItems, type ProfessionalActionItemKey } from "@/lib/actionNeededHelpers"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -135,6 +136,7 @@ type WarrantyActionLabelKey =
 interface WarrantyDashboardAction {
   id: string
   bookingId: string
+  bookingNumber?: string
   labelKey: WarrantyActionLabelKey
   severity: "warning" | "urgent"
 }
@@ -146,6 +148,7 @@ export default function DashboardPage() {
   const router = useRouter()
   const { can, canAccessPath, adminRole } = useAdminAccess()
   const t = useTranslations("dashboard")
+  const { serviceName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { intl } = useFormatLocale()
   const { formatMoney } = useCurrency()
@@ -248,12 +251,12 @@ export default function DashboardPage() {
     return warrantyClaims.flatMap<WarrantyDashboardAction>((claim) => {
       if (!claim.booking?._id) return []
       if (claim.status === "open") {
-        return [{ id: claim._id, bookingId: claim.booking._id, labelKey: "actionNeeded.acceptWarranty" as const, severity: "urgent" as const }]
+        return [{ id: claim._id, bookingId: claim.booking._id, bookingNumber: claim.booking.bookingNumber, labelKey: "actionNeeded.acceptWarranty" as const, severity: "urgent" as const }]
       }
       if (claim.status === "proposal_accepted") {
         const resolveAt = claim.proposal?.resolveByDate || claim.proposal?.proposedScheduleAt
         const overdue = resolveAt ? new Date(resolveAt).getTime() <= Date.now() : false
-        return [{ id: claim._id, bookingId: claim.booking._id, labelKey: overdue ? "actionNeeded.confirmWarrantyResolve" as const : "actionNeeded.trackWarrantyResolve" as const, severity: overdue ? "urgent" as const : "warning" as const }]
+        return [{ id: claim._id, bookingId: claim.booking._id, bookingNumber: claim.booking.bookingNumber, labelKey: overdue ? "actionNeeded.confirmWarrantyResolve" as const : "actionNeeded.trackWarrantyResolve" as const, severity: overdue ? "urgent" as const : "warning" as const }]
       }
       return []
     })
@@ -1689,9 +1692,9 @@ export default function DashboardPage() {
           </div>
 
           <Tabs defaultValue="quick_actions" className="space-y-3">
-            <TabsList className="inline-flex h-auto min-w-full w-max rounded-md bg-muted p-1">
-              <TabsTrigger value="quick_actions">{t("professional.tabs.quickActions")}</TabsTrigger>
-              <TabsTrigger value="action_needed">
+            <TabsList className="grid h-auto w-full grid-cols-2 rounded-md bg-muted p-1">
+              <TabsTrigger value="quick_actions" className={PHONE_TABS_TRIGGER}>{t("professional.tabs.quickActions")}</TabsTrigger>
+              <TabsTrigger value="action_needed" className={PHONE_TABS_TRIGGER}>
                 {(actionItems.length + warrantyActionItems.length) > 0
                   ? t("professional.tabs.actionNeededWithCount", { count: actionItems.length + warrantyActionItems.length })
                   : t("professional.tabs.actionNeeded")}
@@ -1778,15 +1781,15 @@ export default function DashboardPage() {
             </TabsContent>
 
             <TabsContent value="action_needed">
-              <Card>
-                <CardHeader>
+              <Card className="gap-4 py-4 sm:gap-6 sm:py-6">
+                <CardHeader className="px-4 sm:px-6">
                   <CardTitle className="flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 text-amber-500" />
                     {t("professional.tabs.actionNeeded")}
                   </CardTitle>
                   <CardDescription>{t("professional.actionNeeded.description")}</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-4 sm:px-6">
               {bookingsLoading && (
                 <div className="space-y-3 py-4">
                   {[1, 2, 3].map(i => (
@@ -1833,87 +1836,59 @@ export default function DashboardPage() {
                     const title = getBookingTitle(item.booking, t("common.bookingFallback"))
                     const { className: statusClasses } = getBookingStatusMeta(item.booking.status)
                     const statusLabel = bookingStatusLabel(item.booking.status)
-                    const severityClasses = item.severity === "urgent"
-                      ? "border-red-200 bg-red-50/50"
-                      : "border-amber-200 bg-amber-50/50"
 
                     return (
-                      <div
+                      <ActionNeededRow
                         key={item.booking._id}
-                        className={`border rounded-lg p-4 transition-colors ${severityClasses}`}
+                        severity={item.severity}
+                        icon={isProject ? <Package className="h-4 w-4 text-indigo-500" /> : <Briefcase className="h-4 w-4 text-indigo-500" />}
+                        title={serviceName(title)}
+                        details={[
+                          t("professional.actionNeeded.customer", { name: item.booking.customer?.name || t("common.unknown") }),
+                          item.booking.bookingNumber,
+                          item.booking.createdAt && new Date(item.booking.createdAt).toLocaleDateString(intl),
+                        ]}
+                        status={{ label: statusLabel, className: statusClasses }}
+                        action={actionItemLabel(item.labelKey)}
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              {isProject ? (
-                                <Package className="h-4 w-4 text-indigo-500" />
-                              ) : (
-                                <Briefcase className="h-4 w-4 text-indigo-500" />
-                              )}
-                              <h3 className="font-semibold text-sm">{title}</h3>
-                            </div>
-                            <div className="flex items-center gap-3 text-xs text-gray-600 mb-2">
-                              <span>{t("professional.actionNeeded.customer", { name: item.booking.customer?.name || t("common.unknown") })}</span>
-                              {item.booking.createdAt && (
-                                <span>• {new Date(item.booking.createdAt).toLocaleDateString(intl)}</span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Badge
-                                variant="outline"
-                                className={`text-xs capitalize ${statusClasses}`}
-                              >
-                                {statusLabel}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className={`text-xs ${item.severity === "urgent" ? "bg-red-100 text-red-700 border-red-200" : "bg-amber-100 text-amber-700 border-amber-200"}`}
-                              >
-                                {actionItemLabel(item.labelKey)}
-                              </Badge>
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => router.push(`/bookings/${item.booking._id}`)}
-                              className="text-xs"
-                            >
-                              {t("common.view")}
-                            </Button>
-                            {item.booking.status === 'rfq' && (
-                              <Button
-                                size="sm"
-                                onClick={() => router.push(`/bookings/${item.booking._id}?action=quote`)}
-                                className="text-xs bg-purple-600 hover:bg-purple-700 text-white"
-                              >
-                                <FileText className="h-3 w-3 mr-1" />
-                                {t("professional.actionNeeded.quote")}
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                  {!warrantyClaimsLoading && !warrantyClaimsError && warrantyActionItems.map((item) => (
-                    <div key={item.id} className={`border rounded-lg p-4 ${item.severity === "urgent" ? "border-red-200 bg-red-50/50" : "border-amber-200 bg-amber-50/50"}`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h3 className="font-semibold text-sm">{t(item.labelKey)}</h3>
-                          <p className="text-xs text-gray-600">{t("professional.actionNeeded.warrantyAction", { bookingId: item.bookingId })}</p>
-                        </div>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => router.push(`/bookings/${item.bookingId}`)}
-                          className="text-xs"
+                          onClick={() => router.push(`/bookings/${item.booking._id}`)}
+                          className="bg-white text-xs"
                         >
                           {t("common.view")}
                         </Button>
-                      </div>
-                    </div>
+                        {item.booking.status === 'rfq' && (
+                          <Button
+                            size="sm"
+                            onClick={() => router.push(`/bookings/${item.booking._id}?action=quote`)}
+                            className="text-xs bg-purple-600 hover:bg-purple-700 text-white"
+                          >
+                            <FileText className="h-3 w-3 mr-1" />
+                            {t("professional.actionNeeded.quote")}
+                          </Button>
+                        )}
+                      </ActionNeededRow>
+                    )
+                  })}
+                  {!warrantyClaimsLoading && !warrantyClaimsError && warrantyActionItems.map((item) => (
+                    <ActionNeededRow
+                      key={item.id}
+                      severity={item.severity}
+                      icon={<Shield className="h-4 w-4 text-indigo-500" />}
+                      title={t(item.labelKey)}
+                      details={[t("professional.actionNeeded.warrantyAction", { bookingId: item.bookingNumber || item.bookingId })]}
+                    >
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.push(`/bookings/${item.bookingId}`)}
+                        className="bg-white text-xs"
+                      >
+                        {t("common.view")}
+                      </Button>
+                    </ActionNeededRow>
                   ))}
                 </div>
               )}

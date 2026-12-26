@@ -312,7 +312,9 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
             <X className="w-6 h-6" />
           </button>
         </div>
-        <nav className="flex-grow p-4 space-y-2 overflow-y-auto">
+        {/* One scroll area: with the account buttons pinned below it, the links above had no room left on a phone. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <nav className="flex-grow p-4 space-y-2">
           {otherLinks.map((link) => (
             <Link
               key={link.key}
@@ -323,19 +325,6 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
               {t(link.key)}
             </Link>
           ))}
-          {isAuthenticated && user?.role === "customer" && (
-            <>
-              <hr className="my-2" />
-              <Link
-                href="/dashboard/favorites"
-                className="flex items-center gap-2 p-2 text-lg font-medium text-gray-800 hover:text-pink-600 rounded-lg hover:bg-gray-50 transition-colors"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Heart className="h-5 w-5" />
-                {t("favorites")}
-              </Link>
-            </>
-          )}
           {showChatIcon && (
             <>
               <hr className="my-2" />
@@ -414,6 +403,11 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
                       <Link href={bookingsHref} onClick={() => setIsMenuOpen(false)}><CalendarCheck className="mr-2 h-4 w-4" />{t("bookings")}</Link>
                     </Button>
                   )}
+                  {user?.role === "customer" && (
+                    <Button asChild variant="outline" className="w-full">
+                      <Link href="/dashboard/favorites" onClick={() => setIsMenuOpen(false)}><Heart className="mr-2 h-4 w-4" />{t("favorites")}</Link>
+                    </Button>
+                  )}
                   <Button asChild variant="outline" className="w-full">
                     <Link href="/profile" onClick={() => setIsMenuOpen(false)}><UserCog className="mr-2 h-4 w-4" />{t("profile")}</Link>
                   </Button>
@@ -444,6 +438,7 @@ const Navbar = ({ stacked = false }: { stacked?: boolean }) => {
               )}
             </>
           )}
+        </div>
         </div>
       </div>
           </>,
