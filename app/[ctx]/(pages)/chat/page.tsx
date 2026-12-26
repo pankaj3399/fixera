@@ -49,6 +49,9 @@ import ProfileImage from '@/components/ProfileImage';
 
 const isAllowedRole = (role?: string) => role === "customer" || role === "professional";
 
+/** Lower case without accents: "helene" finds "Hélène". */
+const plainText = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 export default function ChatPage() {
   return (
     <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-indigo-600" /></div>}>
@@ -193,7 +196,7 @@ function ChatContent() {
 
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
-    const q = searchQuery.toLowerCase();
+    const q = plainText(searchQuery.trim());
     return conversations.filter((c) => {
       const other = conversationCounterparty(c, userRole);
       // A tombstoned counterparty may still carry its old name or email. A
@@ -202,7 +205,7 @@ function ChatContent() {
       if (isAnonymizedIdentity(other)) return false;
       const name = other?.username || other?.name || "";
       const email = other?.email || "";
-      return name.toLowerCase().includes(q) || email.toLowerCase().includes(q);
+      return plainText(name).includes(q) || plainText(email).includes(q);
     });
   }, [conversations, searchQuery, userRole]);
 
