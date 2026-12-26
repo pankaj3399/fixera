@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { useCatalogNames } from '@/lib/catalog/catalogNames'
 
 interface ProjectData {
   customConfirmationMessage?: string
@@ -135,6 +136,7 @@ Best regards,
 
 export default function Step7CustomMessage({ data, onChange, onValidate }: Step7Props) {
   const t = useTranslations('projectWizardSteps')
+  const { serviceName } = useCatalogNames()
   const [customMessage, setCustomMessage] = useState<string>(data.customConfirmationMessage || '')
   const [isPreviewMode, setIsPreviewMode] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -157,8 +159,8 @@ export default function Step7CustomMessage({ data, onChange, onValidate }: Step7
       await new Promise(resolve => setTimeout(resolve, 1500))
 
       const template = getTemplate()
-      const serviceName = data.service?.charAt(0).toUpperCase() + (data.service?.slice(1) || '')
-      const projectTitle = data.title || `${serviceName} Service`
+      const plainServiceName = data.service?.charAt(0).toUpperCase() + (data.service?.slice(1) || '')
+      const projectTitle = data.title || `${plainServiceName} Service`
 
       // Personalize the template
       let personalizedMessage = template
@@ -247,7 +249,7 @@ ${personalizedMessage}`
                 <div className="flex items-center space-x-2">
                   <MapPin className="w-4 h-4" />
                   <span>
-                    {t('step7.previewService', { service: data.service || t('step7.fallbackService') })}
+                    {t('step7.previewService', { service: serviceName(data.service) || t('step7.fallbackService') })}
                   </span>
                 </div>
               </div>

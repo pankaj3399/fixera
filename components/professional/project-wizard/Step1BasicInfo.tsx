@@ -27,6 +27,8 @@ import {
 } from "@/lib/projectWizardValidation"
 import { buildProjectTitleSuggestions, normalizeProjectKeywords } from '@/lib/projectWizardContent'
 import { generateProjectCopy, ProjectCopyApiError } from '@/lib/projectCopyApi'
+import { useCatalogNames } from '@/lib/catalog/catalogNames'
+import { useFetchedContentText } from '@/hooks/useFetchedContentText'
 import { renovationPlanningForm, resolveRenovationPlanningMode, type RenovationPlanningForm } from '@/lib/renovationPlanningMode'
 
 interface IServiceSelection {
@@ -124,6 +126,9 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
   const t = useTranslations('projectWizard')
   const locale = useLocale() as 'en' | 'nl' | 'fr'
   const [formData, setFormData] = useState<ProjectData>(data)
+  const { serviceName, categoryName } = useCatalogNames()
+  // Names set up by the admin (areas of work, price models) in the page language; the value saved stays the original.
+  const { ct, addTranslations } = useFetchedContentText()
   const [keywordInput, setKeywordInput] = useState('')
   const [suggestedTitles, setSuggestedTitles] = useState<string[]>([])
   const [selectedTitleIndex, setSelectedTitleIndex] = useState(0)
@@ -270,6 +275,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
       if (response.ok) {
         const result = await response.json()
         setAreasOfWork(result.data || [])
+        addTranslations(result.contentTranslations)
       }
     } catch (error) {
       console.error('Failed to fetch areas of work:', error)
@@ -305,6 +311,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
       // still in progress and must not satisfy the submit gate.
       const loadedConfig: Step1ServiceConfig = result.data || {}
       setServiceConfig(loadedConfig)
+      addTranslations(result.contentTranslations)
       setServiceConfigLoaded(true)
       const nextPricingModels = Array.isArray(loadedConfig.pricingModels)
         ? loadedConfig.pricingModels
@@ -700,7 +707,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                 <SelectContent>
                   {categories.filter(category => category && category.trim()).map(category => (
                     <SelectItem key={category} value={category}>
-                      {category}
+                      {categoryName(category)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -730,7 +737,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                 <SelectContent>
                   {services.filter(service => service && service.trim()).map(service => (
                     <SelectItem key={service} value={service}>
-                      {service}
+                      {serviceName(service)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -763,7 +770,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                   <SelectContent>
                     {areasOfWork.filter(area => area && area.trim()).map(area => (
                       <SelectItem key={area} value={area}>
-                        {area}
+                        {ct(area)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -778,12 +785,12 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
               <div className="flex items-center space-x-2">
                 <Badge className="bg-green-500">{t('step1.service.selected')}</Badge>
                 <div>
-                  <div className="font-medium">{formData.service}</div>
+                  <div className="font-medium">{serviceName(formData.service)}</div>
                   <div className="text-sm text-gray-600">
-                    <span className="font-semibold">{t('step1.service.categoryInline')}</span> {formData.category}
+                    <span className="font-semibold">{t('step1.service.categoryInline')}</span> {categoryName(formData.category)}
                     {formData.areaOfWork && (
                       <span className="ml-3">
-                        <span className="font-semibold">{t('step1.service.areaInline')}</span> {formData.areaOfWork}
+                        <span className="font-semibold">{t('step1.service.areaInline')}</span> {ct(formData.areaOfWork)}
                       </span>
                     )}
                   </div>
@@ -895,7 +902,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
               return (
                 <div key={question.fieldName} className="space-y-2">
                   <Label htmlFor={`pvat-${question.fieldName}`}>
-                    {question.question}
+                    {ct(question.question)}
                     {question.isRequired !== false && <span className="text-red-500 ml-1">*</span>}
                   </Label>
                   {question.answerType === 'number' && (
@@ -909,7 +916,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                       />
                       {question.unit && (
                         <span className="flex items-center rounded-md border bg-gray-50 px-3 text-sm text-gray-600">
-                          {question.unit}
+                          {ct(question.unit)}
                         </span>
                       )}
                     </div>
@@ -946,7 +953,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                                 )
                               }}
                             />
-                            {option}
+                            {ct(option)}
                           </label>
                         )
                       })}
@@ -1011,7 +1018,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                         )}
                         {formData.category && (
                           <div className="mt-1">
-                            <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: formData.category })}</Badge>
+                            <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: categoryName(formData.category) })}</Badge>
                           </div>
                         )}
                       </div>
@@ -1066,7 +1073,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                         )}
                         {formData.category && (
                           <div className="mt-1">
-                            <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: formData.category })}</Badge>
+                            <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: categoryName(formData.category) })}</Badge>
                           </div>
                         )}
                       </div>
@@ -1135,7 +1142,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                             )}
                             {formData.category && (
                               <div className="mt-1">
-                                <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: formData.category })}</Badge>
+                                <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: categoryName(formData.category) })}</Badge>
                               </div>
                             )}
                           </div>
@@ -1177,7 +1184,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                             )}
                             {formData.category && (
                               <div className="mt-1">
-                                <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: formData.category })}</Badge>
+                                <Badge variant="outline" className="text-[10px]">{t('step1.execution.categoryBadge', { category: categoryName(formData.category) })}</Badge>
                               </div>
                             )}
                           </div>
@@ -1294,7 +1301,7 @@ const Step1BasicInfo = forwardRef<Step1Ref, Step1Props>(({ data, media: mediaPro
                   {pricingModels.length > 0 ? (
                     pricingModels.filter(model => model && model.trim()).map(model => (
                       <SelectItem key={model} value={model}>
-                        {model}
+                        {ct(model)}
                       </SelectItem>
                     ))
                   ) : (

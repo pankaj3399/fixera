@@ -24,6 +24,8 @@ import { useTranslations } from 'next-intl'
 import { getAuthToken } from '@/lib/utils'
 import { useCommissionRate } from '@/hooks/useCommissionRate'
 import { useCurrency } from '@/contexts/CurrencyContext'
+import { useFetchedContentText } from '@/hooks/useFetchedContentText'
+import { useWizardTemplateText } from './wizardTemplates'
 
 const parseNumericInput = (raw: string): number | undefined => {
   const trimmed = raw.trim();
@@ -155,6 +157,14 @@ const CUSTOMER_PRESENCE_OPTIONS = [
 export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3Props) {
   const t = useTranslations('projectWizardSteps')
   const { formatMoney } = useCurrency()
+  const { ct, addTranslations } = useFetchedContentText()
+  const templateText = useWizardTemplateText()
+  // Suggestions of the admin or the app in the page language; what the professional typed stays as written.
+  const shown = (text: string, isCustom = false) => {
+    if (isCustom) return text
+    const configured = ct(text)
+    return configured !== text ? configured : templateText(text)
+  }
   const [extraOptions, setExtraOptions] = useState<IExtraOption[]>(
     data.extraOptions || []
   )
@@ -202,6 +212,7 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
           const json = await res.json()
           setConfigExtraOptions(json?.data?.extraOptions || [])
           setConfigConditions(json?.data?.conditionsAndWarnings || [])
+          addTranslations(json?.contentTranslations)
         } else {
           setConfigExtraOptions([])
           setConfigConditions([])
@@ -219,7 +230,7 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
     return () => {
       controller.abort()
     }
-  }, [data.category, data.service, data.areaOfWork])
+  }, [data.category, data.service, data.areaOfWork, addTranslations])
 
   const latestDataRef = useRef(data)
   useEffect(() => {
@@ -505,13 +516,13 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                 <Button
                   key={index}
                   variant="outline"
-                  className="justify-between h-auto p-3"
+                  className="h-auto justify-between gap-3 whitespace-normal p-3"
                   onClick={() => addPredefinedExtraOption(option)}
                   disabled={extraOptions.some(opt => opt.name === option.name) || extraOptions.length >= 10}
                 >
                   <span className="text-left">
                     <div className="font-medium flex items-center gap-1.5">
-                      {option.name}
+                      {shown(option.name)}
                       {option.isCustomizable && (
                         <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-normal">{t('step3.extraOptions.customizable')}</span>
                       )}
@@ -564,10 +575,10 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
               <Label className="text-sm font-medium">{t('step3.extraOptions.current')}</Label>
               {extraOptions.map((option) => (
                 <div key={option.id} className="p-3 border rounded-lg bg-white space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-medium">{option.name}</span>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="min-w-0 break-words font-medium">{shown(option.name, option.isCustom)}</span>
                         {option.isCustom && (
                           <Badge variant="outline" className="text-xs">{t('step3.extraOptions.custom')}</Badge>
                         )}
@@ -576,11 +587,11 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                         )}
                       </div>
                       {option.description && !option.isCustomizable && (
-                        <p className="text-sm text-gray-600 mt-1">{option.description}</p>
+                        <p className="text-sm text-gray-600 mt-1">{shown(option.description, option.isCustom)}</p>
                       )}
                     </div>
-                    <div className="flex items-center space-x-3">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <span className="text-xs text-gray-500">€</span>
                         <Input
                           type="number"
@@ -588,7 +599,7 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                           step="0.01"
                           value={option.price}
                           onChange={(e) => updateExtraOption(option.id, { price: parseNumericInput(e.target.value) || 0 })}
-                          className="w-20 text-right"
+                          className="w-28 text-right"
                         />
                         {(commissionPercent ?? 0) > 0 && option.price > 0 && (
                           <span className="text-xs text-blue-600 whitespace-nowrap">
@@ -649,18 +660,18 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                 <Button
                   key={index}
                   variant="outline"
-                  className={`justify-between h-auto p-3 text-left ${term.type === 'warning' ? 'border-yellow-300 bg-yellow-50' : ''}`}
+                  className={`h-auto justify-between gap-3 whitespace-normal p-3 text-left ${term.type === 'warning' ? 'border-yellow-300 bg-yellow-50' : ''}`}
                   onClick={() => addPredefinedTerm(term)}
                   disabled={termsConditions.some(t => t.name === term.name) || termsConditions.length >= 5}
                 >
                   <div>
                     <div className="font-medium">
-                      {term.name}
+                      {shown(term.name)}
                       {term.type === 'warning' && <span className="ml-1 text-xs text-yellow-600">{t('step3.terms.warningSuffix')}</span>}
                     </div>
-                    <div className="text-sm text-gray-500">{term.description}</div>
+                    <div className="text-sm text-gray-500">{shown(term.description)}</div>
                   </div>
-                  <div className="text-right">
+                  <div className="flex shrink-0 flex-col items-end text-right">
                     {term.type !== 'warning' && term.cost > 0 && (
                       <div className="text-sm font-medium text-red-600">
                         {t('step3.terms.additionalCost', { amount: formatMoney(term.cost) })}
@@ -715,15 +726,15 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
               <Label className="text-sm font-medium">{t('step3.terms.current')}</Label>
               {termsConditions.map((term) => (
                 <div key={term.id} className="border rounded-lg p-4 bg-white">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <span className="font-medium">{term.name}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className="min-w-0 break-words font-medium">{shown(term.name, term.isCustom)}</span>
                         {term.isCustom && (
                           <Badge variant="outline" className="text-xs">{t('step3.extraOptions.custom')}</Badge>
                         )}
                       </div>
-                      <p className="text-sm text-gray-600 mb-3">{term.description}</p>
+                      <p className="text-sm text-gray-600 mb-3">{shown(term.description, term.isCustom)}</p>
                       {term.type === 'warning' && (
                         <Badge variant="outline" className="text-xs text-yellow-700 border-yellow-300 bg-yellow-50">{t('step3.terms.warning')}</Badge>
                       )}
@@ -736,7 +747,7 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                             step="0.01"
                             value={term.additionalCost ?? ''}
                             onChange={(e) => updateTerm(term.id, { additionalCost: parseNumericInput(e.target.value) })}
-                            className="w-24 text-sm"
+                            className="w-28 text-sm"
                             placeholder="0"
                           />
                         </div>
@@ -853,8 +864,8 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                 ) : (
                   <div className="space-y-2">
                     {extraOptions.map((option) => (
-                      <div key={option.id} className="flex justify-between text-sm">
-                        <span>{option.name}</span>
+                      <div key={option.id} className="flex justify-between gap-3 text-sm">
+                        <span>{shown(option.name, option.isCustom)}</span>
                         <span className="font-medium">
                           {formatMoney(option.price)}
                           {(commissionPercent ?? 0) > 0 && option.price > 0 && (
@@ -891,7 +902,7 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                       <div key={term.id} className="text-sm">
                         <div className="flex justify-between">
                           <span className="font-medium">
-                            {term.name}
+                            {shown(term.name, term.isCustom)}
                             {term.type === 'warning' && <span className="ml-1 text-xs text-yellow-600">{t('step3.terms.warningSuffix')}</span>}
                           </span>
                           {term.type !== 'warning' && term.additionalCost && term.additionalCost > 0 && (
@@ -900,7 +911,7 @@ export default function Step3ExtraOptions({ data, onChange, onValidate }: Step3P
                             </span>
                           )}
                         </div>
-                        <p className="text-gray-600 text-xs">{term.description}</p>
+                        <p className="text-gray-600 text-xs">{shown(term.description, term.isCustom)}</p>
                       </div>
                     ))}
                   </div>
