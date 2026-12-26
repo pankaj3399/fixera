@@ -11,13 +11,6 @@ import LocationAutocomplete, { type LocationData } from './search/LocationAutoco
 import { useSearchAutocomplete, type Suggestion } from '@/hooks/useSearchAutocomplete'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCatalogNames } from '@/lib/catalog/catalogNames'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 export default function HeroSearchForm({
   popularServices,
@@ -31,13 +24,10 @@ export default function HeroSearchForm({
   const [searchQuery, setSearchQuery] = useState('')
   const [location, setLocation] = useState('')
   const [locationCoordinates, setLocationCoordinates] = useState<{ lat: number; lng: number } | null>(null)
-  const [searchType, setSearchType] = useState('projects')
   const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false)
   const hasPrefilledLocation = useRef(false)
 
-  const { suggestions, isLoading } = useSearchAutocomplete(searchQuery, {
-    searchType: searchType as 'professionals' | 'projects',
-  })
+  const { suggestions, isLoading } = useSearchAutocomplete(searchQuery, { searchType: 'projects' })
 
   useEffect(() => {
     if (hasPrefilledLocation.current) return
@@ -65,7 +55,7 @@ export default function HeroSearchForm({
 
     if (searchQuery.trim()) {
       const params = new URLSearchParams()
-      params.set('type', searchType)
+      params.set('type', 'projects')
       params.set('q', searchQuery.trim())
       if (location.trim()) {
         params.set('loc', location.trim())
@@ -87,7 +77,7 @@ export default function HeroSearchForm({
     <form onSubmit={handleSearch} className="max-w-5xl mx-auto mb-5">
       <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-3 relative">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div className="lg:col-span-4 flex items-center px-2 relative">
+          <div className="lg:col-span-6 flex items-center px-2 relative">
             <label htmlFor="service-search" className="sr-only">{t('search.serviceLabel')}</label>
             <Search className="w-5 h-5 text-gray-400 mr-3 shrink-0" />
             <Input
@@ -103,7 +93,7 @@ export default function HeroSearchForm({
             />
           </div>
 
-          <div className="lg:col-span-3 px-2 lg:border-l lg:border-gray-200">
+          <div className="lg:col-span-4 px-2 lg:border-l lg:border-gray-200">
             <label htmlFor="location-search" className="sr-only">{t('search.locationLabel')}</label>
             <LocationAutocomplete
               value={location}
@@ -113,18 +103,6 @@ export default function HeroSearchForm({
               }}
               placeholder={t('search.locationPlaceholder')}
             />
-          </div>
-
-          <div className="lg:col-span-3 lg:border-l lg:border-gray-200">
-            <Select value={searchType} onValueChange={setSearchType}>
-              <SelectTrigger className="w-full h-full text-lg px-4 ml-2 mt-1 text-gray-500 border-0 focus-visible:ring-0 focus:ring-0">
-                <SelectValue placeholder={t('search.typePlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="projects">{t('search.typeProjects')}</SelectItem>
-                <SelectItem value="professionals">{t('search.typeProfessionals')}</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="lg:col-span-2">
@@ -156,7 +134,7 @@ export default function HeroSearchForm({
                 <button
                   type="button"
                   key={service}
-                  onClick={() => setSearchQuery(service)}
+                  onClick={() => setSearchQuery(serviceName(service))}
                   className="px-3 py-1 text-sm bg-white border border-gray-300 rounded-full text-gray-700 hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                 >
                   {serviceName(service)}

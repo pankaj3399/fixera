@@ -59,6 +59,8 @@ export function componentHarness(file, imports = {}) {
     if (name === '@/hooks/useVisiblePathname' && imports['next/navigation']) {
       return { useVisiblePathname: () => imports['next/navigation'].usePathname?.() ?? '' }
     }
+    // Service and category names are checked in catalogNames.test.mjs; here they stay as recorded.
+    if (name === '@/lib/catalog/catalogNames') return { useCatalogNames: () => ({ serviceName: value => value ?? '', categoryName: value => value ?? '' }) }
     throw new Error(`Missing component test import: ${name}`)
   }
   new Function('require', 'module', 'exports', source)(load, compiled, compiled.exports)

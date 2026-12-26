@@ -53,7 +53,7 @@ test('CA3-1: the category bar, popular chips, card tags, search filters and /ser
   assert.match(read('../components/SubNavbar.tsx'), /categoryName\(category\.name\)/)
   assert.match(read('../components/SubNavbar.tsx'), /serviceName\(service\.name\)/)
   assert.match(read('../components/HeroSearchForm.tsx'), /\{serviceName\(service\)\}/)
-  assert.match(read('../components/HeroSearchForm.tsx'), /onClick=\{\(\) => setSearchQuery\(service\)\}/, 'the search value stays the catalog name')
+  assert.match(read('../components/HeroSearchForm.tsx'), /onClick=\{\(\) => setSearchQuery\(serviceName\(service\)\)\}/, 'the field shows the word the visitor clicked')
   assert.match(read('../components/search/ProjectCard.tsx'), /categoryName\(project\.category\)/)
   const filters = read('../components/search/SearchFilters.tsx')
   assert.match(filters, /\{serviceName\(value\)\}/)

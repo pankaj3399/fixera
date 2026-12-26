@@ -50,6 +50,7 @@ import { QuestionAnswerList } from "./BookingDataPanel"
 import VatDeterminationPanel from "@/components/quotation/VatDeterminationPanel"
 import { recordedQuotationVatDetermination } from "@/lib/quotationVat"
 import { isCheckoutSnapshotLine, isCheckoutSnapshotQuote } from "@/lib/booking/checkoutQuote"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 interface QuotationPanelProps {
   viewerRole?: DetailViewerRole | null
@@ -112,6 +113,7 @@ function ActivityHistory({ items, timeZone }: { items: ActivityItem[]; timeZone:
 
 export function QuotationPanel({ booking, details, pathname, search, viewerRole }: QuotationPanelProps) {
   const t = useTranslations("bookings")
+  const { serviceName } = useCatalogNames()
   const dt = useDetailT()
   const { formatMoney } = useCurrency()
   const { intl } = useFormatLocale()
@@ -762,7 +764,7 @@ export function QuotationPanel({ booking, details, pathname, search, viewerRole 
       >
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DetailField label={dt("fields.serviceType", "Service type")} empty={!wizard?.rfq?.serviceType && !booking.rfqData?.serviceType}>
-            {wizard?.rfq?.serviceType || booking.rfqData?.serviceType}
+            {serviceName(wizard?.rfq?.serviceType || booking.rfqData?.serviceType)}
           </DetailField>
           <DetailField label={dt("fields.urgency", "Urgency")} empty={!wizard?.rfq?.urgency && !booking.rfqData?.urgency}>
             <EnumText prefix="urgency" value={wizard?.rfq?.urgency || booking.rfqData?.urgency} />

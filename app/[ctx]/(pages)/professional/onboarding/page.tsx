@@ -31,6 +31,7 @@ import { useOnboardingStepSync } from '@/lib/onboarding/useOnboardingStepSync'
 import Link from 'next/link'
 import { publicListPolicyLinks, PolicyLink } from '@/lib/cms'
 import TutorialVideoCard from '@/components/tutorial/TutorialVideoCard'
+import { useCatalogNames } from '@/lib/catalog/catalogNames'
 
 const STEPS = [
   { id: ONBOARDING_STEPS.ID_UPLOAD, titleKey: 'onboarding.steps.idUpload', icon: Shield, required: true, gradient: 'from-violet-200 via-purple-200 to-fuchsia-200' },
@@ -493,6 +494,7 @@ function BusinessDetailsStep({
   businessSaving: boolean
 }) {
   const t = useTranslations('proArea')
+  const { serviceName, categoryName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { intl } = useFormatLocale()
   const companyNameConflict = t('onboarding.business.usernameCompanyConflict')
@@ -751,7 +753,7 @@ function BusinessDetailsStep({
             <div className="space-y-4">
               {serviceCatalog.map((category) => (
                 <div key={category.slug} className="rounded-xl border border-gray-200 p-4 space-y-2">
-                  <h3 className="text-sm font-semibold text-gray-900">{category.name}</h3>
+                  <h3 className="text-sm font-semibold text-gray-900">{categoryName(category.name)}</h3>
                   <div className="flex flex-wrap gap-2">
                     {category.services.map((service) => {
                       const active = selectedServices.includes(service.name)
@@ -770,7 +772,7 @@ function BusinessDetailsStep({
                               : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
                           }`}
                         >
-                          {service.name}
+                          {serviceName(service.name)}
                         </button>
                       )
                     })}

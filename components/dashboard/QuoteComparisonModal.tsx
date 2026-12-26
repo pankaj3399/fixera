@@ -10,6 +10,7 @@ import { useCurrency } from '@/contexts/CurrencyContext'
 import { useFormatLocale } from '@/lib/i18n/useFormatLocale'
 import type { QuoteVersion } from '@/types/quotation'
 import { formatCalendarDate } from '@/lib/bookingDetails'
+import { useCatalogNames } from '@/lib/catalog/catalogNames'
 
 interface QuoteBookingSummary {
   _id: string
@@ -35,6 +36,7 @@ interface FetchedQuote {
 
 export default function QuoteComparisonModal({ open, onOpenChange, bookings }: QuoteComparisonModalProps) {
   const t = useTranslations('dashboardWidgets')
+  const { serviceName } = useCatalogNames()
   const { formatMoney } = useCurrency()
   const { intl } = useFormatLocale()
   const [quotes, setQuotes] = useState<FetchedQuote[]>([])
@@ -255,7 +257,7 @@ export default function QuoteComparisonModal({ open, onOpenChange, bookings }: Q
                     <th key={q.booking._id} className="text-left text-xs font-medium text-gray-900 py-3 px-3 min-w-[180px]">
                       <div>{getProfName(q.booking)}</div>
                       {q.booking.rfqData?.serviceType && (
-                        <span className="text-xs text-gray-500 font-normal">{q.booking.rfqData.serviceType}</span>
+                        <span className="text-xs text-gray-500 font-normal">{serviceName(q.booking.rfqData.serviceType)}</span>
                       )}
                     </th>
                   ))}

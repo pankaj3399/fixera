@@ -57,6 +57,7 @@ import {
   type Step1ValidationContext,
   type WizardStepError,
 } from '@/lib/projectWizardValidation'
+import { useCatalogNames } from '@/lib/catalog/catalogNames'
 
 /** Tutorial video shown at the top of a wizard step (create and edit). */
 const STEP_TUTORIAL_VIDEOS: Partial<Record<number, TutorialVideoId>> = {
@@ -262,6 +263,7 @@ function ProjectCreateContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const t = useTranslations('projects')
+  const { serviceName, categoryName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const tWizard = useTranslations('projectWizard')
   const { formatMoney } = useCurrency()
@@ -1004,10 +1006,10 @@ function ProjectCreateContent() {
               <h4 className="font-semibold mb-4">{t('create.projectSummary')}</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <strong>{t('create.categoryLabel')}</strong> {projectData.category || t('common.notSpecified')}
+                  <strong>{t('create.categoryLabel')}</strong> {categoryName(projectData.category) || t('common.notSpecified')}
                 </div>
                 <div>
-                  <strong>{t('create.serviceLabel')}</strong> {projectData.service || t('common.notSpecified')}
+                  <strong>{t('create.serviceLabel')}</strong> {serviceName(projectData.service) || t('common.notSpecified')}
                 </div>
                 <div>
                   <strong>{t('create.priceModelLabel')}</strong> {priceModelLabel(projectData.priceModel)}
