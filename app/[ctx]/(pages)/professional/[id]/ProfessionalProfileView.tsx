@@ -41,6 +41,7 @@ import { useCurrency } from "@/contexts/CurrencyContext"
 import { CurrencySymbol } from "@/components/currency/CurrencySymbol"
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 interface ReviewData {
   _id: string
@@ -154,6 +155,7 @@ export default function ProfessionalProfileView({ initialProfessional }: Profess
   const params = useParams()
   const router = useRouter()
   const t = useTranslations("professionalProfile")
+  const { serviceName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { formatPrice } = useCurrency()
   const { intl } = useFormatLocale()
@@ -520,7 +522,7 @@ export default function ProfessionalProfileView({ initialProfessional }: Profess
                       <div className="flex flex-wrap gap-2 mt-4">
                         {professional.serviceCategories.map((cat) => (
                           <Badge key={cat} variant="secondary" className="text-xs font-medium px-3 py-1 bg-indigo-50 text-indigo-700 border-indigo-100">
-                            {cat}
+                            {serviceName(cat)}
                           </Badge>
                         ))}
                       </div>

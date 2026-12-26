@@ -19,6 +19,7 @@ import { type WarrantyClaimStatus, STATUS_OPTIONS, STATUS_STYLES } from "@/lib/w
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
 import { facetCount, readFacetCounts } from "@/lib/dashboardOverview"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 interface ClaimRecord {
   _id: string
@@ -130,6 +131,7 @@ function WarrantyClaimsContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const t = useTranslations("dashboard")
+  const { serviceName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { intl } = useFormatLocale()
   const searchSuffix = searchParams.toString() ? `?${searchParams.toString()}` : ""
@@ -420,7 +422,7 @@ function WarrantyClaimsContent() {
                   <SelectContent>
                     <SelectItem value="all">{t("warranty.allServices")}</SelectItem>
                     {services.map((svc) => (
-                      <SelectItem key={svc} value={svc}>{serviceCounts ? `${svc} (${facetCount(serviceCounts, svc)})` : svc}</SelectItem>
+                      <SelectItem key={svc} value={svc}>{serviceCounts ? `${serviceName(svc)} (${facetCount(serviceCounts, svc)})` : serviceName(svc)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

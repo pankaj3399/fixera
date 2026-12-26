@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useCurrency } from "@/contexts/CurrencyContext"
 import ProjectCard from "@/components/dashboard/ProjectCard"
 import { facetCount, priceTokenKey, readFacetCounts } from "@/lib/dashboardOverview"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 interface Project {
   _id: string
@@ -189,6 +190,7 @@ export default function ManageProjectsPage() {
   const { user, isAuthenticated, loading } = useAuth()
   const router = useRouter()
   const t = useTranslations("proProjects")
+  const { serviceName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { intl } = useFormatLocale()
   const { formatMoney } = useCurrency()
@@ -227,7 +229,7 @@ export default function ManageProjectsPage() {
   }
 
   const cardLabels = {
-    service: (value: string) => t('manage.card.service', { value }),
+    service: (value: string) => t('manage.card.service', { value: serviceName(value) }),
     areaOfWork: (value: string) => t('manage.card.areaOfWork', { value }),
     team: (value: string) => t('manage.card.team', { value }),
     minMembers: (count: number, overlap: string) => t('manage.card.minMembers', { count, overlap }),
@@ -989,7 +991,7 @@ export default function ManageProjectsPage() {
                 <SelectContent>
                   <SelectItem value="all">{t('manage.allServices')}</SelectItem>
                   {uniqueServices.map(svc => (
-                    <SelectItem key={svc} value={svc}>{serviceCounts ? `${svc} (${facetCount(serviceCounts, svc)})` : svc}</SelectItem>
+                    <SelectItem key={svc} value={svc}>{serviceCounts ? `${serviceName(svc)} (${facetCount(serviceCounts, svc)})` : serviceName(svc)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

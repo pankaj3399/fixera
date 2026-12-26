@@ -18,6 +18,7 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { useFormatLocale } from '@/lib/i18n/useFormatLocale';
 import { useErrorMessage } from '@/lib/i18n/useErrorMessage';
 import { facetCount, readFacetCounts } from '@/lib/dashboardOverview';
+import { useCatalogNames } from '@/lib/catalog/catalogNames';
 
 // ─── Shared types ───────────────────────────────────────────────────────────
 
@@ -180,6 +181,7 @@ export default function PaymentsDashboard() {
 
 function CustomerPaymentsView() {
   const t = useTranslations('dashboard');
+  const { serviceName } = useCatalogNames();
   const getErrorText = useErrorMessage();
   const { intl } = useFormatLocale();
   const { formatMoney } = useCurrency();
@@ -340,7 +342,7 @@ function CustomerPaymentsView() {
                   <SelectContent>
                     <SelectItem value="all">{t('payments.table.allServices')}</SelectItem>
                     {services.map((svc) => (
-                      <SelectItem key={svc} value={svc}>{withFacetCount(svc, serviceCounts, svc)}</SelectItem>
+                      <SelectItem key={svc} value={svc}>{withFacetCount(serviceName(svc), serviceCounts, svc)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -461,6 +463,7 @@ function CustomerPaymentsView() {
 function ProfessionalPaymentsView() {
   const router = useRouter();
   const t = useTranslations('dashboard');
+  const { serviceName } = useCatalogNames();
   const { intl } = useFormatLocale();
   const { formatMoney } = useCurrency();
   const statusLabel = usePaymentStatusLabel();
@@ -787,7 +790,7 @@ function ProfessionalPaymentsView() {
                 <SelectContent>
                   <SelectItem value="all">{t('payments.table.allServices')}</SelectItem>
                   {txServices.map((svc) => (
-                    <SelectItem key={svc} value={svc}>{withFacetCount(svc, txServiceCounts, svc)}</SelectItem>
+                    <SelectItem key={svc} value={svc}>{withFacetCount(serviceName(svc), txServiceCounts, svc)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

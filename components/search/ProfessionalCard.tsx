@@ -12,6 +12,7 @@ import FavoriteButton from '@/components/favorites/FavoriteButton';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { CurrencySymbol } from '@/components/currency/CurrencySymbol';
 import ProfileImage from '@/components/ProfileImage';
+import { useCatalogNames } from '@/lib/catalog/catalogNames';
 
 interface ProfessionalCardProps {
   professional: {
@@ -37,6 +38,7 @@ interface ProfessionalCardProps {
 
 const ProfessionalCard = ({ professional, initialFavorited, onFavoriteToggled }: ProfessionalCardProps) => {
   const t = useTranslations('search');
+  const { serviceName } = useCatalogNames();
   const { formatPrice } = useCurrency();
   const displayName = professional.username || professional.name;
   const location = [professional.businessInfo?.city, professional.businessInfo?.country]
@@ -117,7 +119,7 @@ const ProfessionalCard = ({ professional, initialFavorited, onFavoriteToggled }:
             <div className="flex flex-wrap gap-2 mb-4">
               {professional.serviceCategories.slice(0, 3).map((service, idx) => (
                 <Badge key={idx} variant="secondary" className="text-xs">
-                  {service}
+                  {serviceName(service)}
                 </Badge>
               ))}
               {professional.serviceCategories.length > 3 && (
