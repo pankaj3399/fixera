@@ -527,7 +527,6 @@ export default function AdminKpiDashboard() {
         { key: 'quotationConversionRate', label: 'Convert %', numeric: true, format: fmtPct },
         { key: 'quoteResponseRate', label: 'Quote resp %', numeric: true, format: fmtPct },
         { key: 'avgTtfqHours', label: 'Avg TTFQ (h)', numeric: true },
-        { key: 'bookingRate', label: 'Book rate %', numeric: true, format: fmtPct },
         { key: 'disputeRate', label: 'Dispute %', numeric: true, format: fmtPct },
         { key: 'noShowRate', label: 'No-show %', numeric: true, format: fmtPct },
         { key: 'warrantyClaimRate', label: 'Warranty %', numeric: true, format: fmtPct },
@@ -903,8 +902,8 @@ export default function AdminKpiDashboard() {
         </div>
 
         <p className="text-xs text-gray-500">
-          The cards above count money on the date it was paid or refunded. The tables below show the bookings created in the period, with everything paid for them.
-          All rates are a share of the bookings created in the period, so they never exceed 100%. The booking rate stays empty until project page views are recorded.
+          The revenue and VAT cards count what customers paid in the period; a later refund or payout is taken off the period of that payment. Refunds count on the date of the refund. The tables below show the bookings created in the period, with everything paid for them.
+          All rates are a share of the bookings created in the period, so they never exceed 100%. The booking rate stays empty until project page views are recorded, and when a country is selected, because visitors who are not signed in have no country.
         </p>
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)} className="w-full">
