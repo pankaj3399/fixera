@@ -45,16 +45,10 @@ import {
 import { cn, getAuthToken } from "@/lib/utils";
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale";
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage";
+import { plainText } from "@/lib/search/plainText";
 import ProfileImage from '@/components/ProfileImage';
 
 const isAllowedRole = (role?: string) => role === "customer" || role === "professional";
-
-/** Letters Unicode does not split into letter and accent, and curly apostrophes. */
-const PLAIN_LETTERS: Record<string, string> = { "’": "'", "‘": "'", ł: "l", ø: "o", đ: "d", ı: "i", œ: "oe", æ: "ae", ß: "ss" };
-
-/** Lower case without accents: "helene" finds "Hélène", "lukasz" finds "Łukasz". */
-const plainText = (value: string) =>
-  value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[’‘łøđıœæß]/g, (letter) => PLAIN_LETTERS[letter]);
 
 export default function ChatPage() {
   return (

@@ -90,3 +90,10 @@ test('the ready-made confirmation message of the wizard is in the selected langu
     assert.equal(step7.templateMessage.split('\n').length, english.templateMessage.split('\n').length, locale)
   }
 })
+
+test('the chat search ignores accents, special letters and the kind of apostrophe', async () => {
+  const { plainText } = await import('../lib/search/plainText.ts')
+  for (const [name, typed] of [['Hélène', 'helene'], ['Łukasz', 'lukasz'], ['Yılmaz', 'yilmaz'], ['İbrahim', 'ibrahim'], ['D’Haene', "d'haene"], ['Gros Œuvre', 'gros oeuvre'], ['Guðmundur Þór', 'gudmundur thor']]) {
+    assert.equal(plainText(name), typed)
+  }
+})
