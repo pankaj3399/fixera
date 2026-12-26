@@ -237,6 +237,8 @@
     "fallbackService": "Service professionnel",
     "fallbackTitle": "Votre service",
     "fallbackMessageTitle": "notre service",
+    "generatedTitle": "🎉 Réservation confirmée : {title}",
+    "templateMessage": "Merci pour votre réservation ! 🌟\n\nNous avons hâte de travailler avec vous sur votre projet. Voici la suite :\n\n📞 Nous vous contactons sous 24 heures pour confirmer les détails\n📅 Un planning flexible, adapté à vos besoins\n👷 Une équipe professionnelle et expérimentée\n✅ Un travail de qualité garanti\n\nÀ noter :\n• Veillez à ce qu'une personne soit présente à l'heure convenue\n• Nous confirmons tous les détails avant de commencer\n• N'hésitez pas à nous contacter pour toute question\n\nAu plaisir de vous servir !\n\nBien cordialement,\n[Nom de votre entreprise]",
     "generatedSuccess": "Message de confirmation généré !",
     "generateFailed": "Impossible de générer le message",
     "templateApplied": "Modèle appliqué !",

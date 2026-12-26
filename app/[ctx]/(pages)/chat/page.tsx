@@ -49,8 +49,8 @@ import ProfileImage from '@/components/ProfileImage';
 
 const isAllowedRole = (role?: string) => role === "customer" || role === "professional";
 
-/** Lower case without accents: "helene" finds "Hélène". */
-const plainText = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Lower case without accents and with straight apostrophes: "helene" finds "Hélène". */
+const plainText = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").replace(/[’‘]/g, "'").toLowerCase();
 
 export default function ChatPage() {
   return (

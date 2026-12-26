@@ -35,105 +35,6 @@ interface Step7Props {
   onValidate: (isValid: boolean) => void
 }
 
-// Message templates by service category
-const MESSAGE_TEMPLATES = {
-  'plumber': `Thank you for booking our plumbing service! 🔧
-
-We're excited to help solve your plumbing needs. Here's what happens next:
-
-📅 We'll contact you within 24 hours to confirm your appointment time
-🛠️ Our licensed plumber will arrive with all necessary tools and materials
-📋 We'll provide a detailed assessment before starting any work
-✅ All work comes with our satisfaction guarantee
-
-Important reminders:
-• Please ensure someone 18+ is present during the appointment
-• Clear access to the work area helps us work efficiently
-• We'll call 30 minutes before arrival
-
-Questions? Reply to this email or call us at [Your Phone Number].
-
-Looking forward to serving you!
-[Your Company Name]`,
-
-  'electrician': `Thank you for choosing our electrical services! ⚡
-
-Your booking has been confirmed. Here's what to expect:
-
-🔌 A certified electrician will handle your project
-📞 We'll call within 24 hours to schedule your appointment
-🛡️ All work meets local electrical codes and safety standards
-📄 You'll receive proper documentation and certificates
-
-Safety first:
-• Do not attempt any electrical work yourself
-• Keep the electrical panel area clear
-• Inform us of any existing electrical issues
-
-We're committed to providing safe, reliable electrical solutions.
-
-Best regards,
-[Your Company Name]
-📧 [Your Email] | 📱 [Your Phone]`,
-
-  'painter': `Thank you for booking our painting service! 🎨
-
-We're thrilled to transform your space! Here's what comes next:
-
-🏠 We'll schedule a brief pre-work consultation
-📅 Flexible scheduling to fit your timeline
-🖌️ Professional-grade materials and techniques
-🧹 Complete cleanup included in our service
-
-Preparation tips:
-• Move valuable items from the work area
-• We'll handle furniture protection and floor covering
-• Let us know about any color preferences or concerns
-
-Ready to bring your vision to life!
-
-Warm regards,
-[Your Company Name]`,
-
-  'cleaning': `Thank you for booking our cleaning service! ✨
-
-Your space is about to sparkle! Here's what happens next:
-
-🧽 Professional cleaning team will be assigned
-📋 We'll confirm your cleaning preferences and schedule
-🏡 Eco-friendly products used (unless you specify otherwise)
-🔒 Fully insured and bonded team members
-
-For the best results:
-• Please secure valuable or fragile items
-• Let us know about any specific areas of focus
-• We appreciate access to cleaning supplies storage
-
-We can't wait to exceed your expectations!
-
-[Your Company Name]
-Making your space shine! ✨`,
-
-  'default': `Thank you for your booking! 🌟
-
-We're excited to work with you on your project. Here's what happens next:
-
-📞 We'll contact you within 24 hours to confirm details
-📅 Flexible scheduling to meet your needs
-👷 Professional and experienced team
-✅ Quality work guaranteed
-
-Important notes:
-• Please ensure someone is available during the scheduled time
-• We'll confirm all details before starting work
-• Feel free to contact us with any questions
-
-Looking forward to serving you!
-
-Best regards,
-[Your Company Name]`
-}
-
 export default function Step7CustomMessage({ data, onChange, onValidate }: Step7Props) {
   const t = useTranslations('projectWizardSteps')
   const { serviceName } = useCatalogNames()
@@ -147,34 +48,14 @@ export default function Step7CustomMessage({ data, onChange, onValidate }: Step7
     onValidate(true)
   }, [customMessage])
 
-  const getTemplate = () => {
-    const service = data.service || 'default'
-    return MESSAGE_TEMPLATES[service as keyof typeof MESSAGE_TEMPLATES] || MESSAGE_TEMPLATES.default
-  }
-
   const generateMessage = async () => {
     setIsGenerating(true)
     try {
       // Simulate AI generation - in real app, call AI API
       await new Promise(resolve => setTimeout(resolve, 1500))
 
-      const template = getTemplate()
-      const plainServiceName = data.service?.charAt(0).toUpperCase() + (data.service?.slice(1) || '')
-      const projectTitle = data.title || `${plainServiceName} Service`
-
-      // Personalize the template
-      let personalizedMessage = template
-        .replace('[Your Company Name]', 'Your Company')
-        .replace('[Your Phone Number]', 'Your Phone Number')
-        .replace('[Your Email]', 'your@email.com')
-        .replace('[Your Phone]', 'Your Phone Number')
-
-      // Add project-specific intro
-      personalizedMessage = `🎉 Booking Confirmed: ${projectTitle}
-
-${personalizedMessage}`
-
-      setCustomMessage(personalizedMessage)
+      const title = data.title || serviceName(data.service) || t('step7.fallbackTitle')
+      setCustomMessage(`${t('step7.generatedTitle', { title })}\n\n${t('step7.templateMessage')}`)
       toast.success(t('step7.generatedSuccess'))
     } catch {
       toast.error(t('step7.generateFailed'))
@@ -183,8 +64,7 @@ ${personalizedMessage}`
   }
 
   const useTemplate = () => {
-    const template = getTemplate()
-    setCustomMessage(template)
+    setCustomMessage(t('step7.templateMessage'))
     toast.success(t('step7.templateApplied'))
   }
 

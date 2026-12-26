@@ -79,3 +79,14 @@ test('fetched catalogue translations change the label only, and a Dutch map neve
   assert.equal(translateContentText(mergeContentTranslations(undefined, nl), 'New build'), 'Nieuwbouw')
   assert.equal(translateContentText(mergeContentTranslations(nl, { locale: 'fr', texts: {} }), 'New build'), 'New build')
 })
+
+test('the ready-made confirmation message of the wizard is in the selected language', () => {
+  const source = read('components/professional/project-wizard/Step7CustomMessage.tsx')
+  assert.doesNotMatch(source, /Thank you for|Booking Confirmed/)
+  const { step7: english } = messages('en', 'projectWizardSteps')
+  for (const locale of LOCALES) {
+    const { step7 } = messages(locale, 'projectWizardSteps')
+    for (const key of ['generatedTitle', 'templateMessage']) assert.notEqual(step7[key], english[key], `${locale} ${key}`)
+    assert.equal(step7.templateMessage.split('\n').length, english.templateMessage.split('\n').length, locale)
+  }
+})

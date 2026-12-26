@@ -237,6 +237,8 @@
     "fallbackService": "Professionele dienst",
     "fallbackTitle": "Je dienst",
     "fallbackMessageTitle": "onze dienst",
+    "generatedTitle": "🎉 Boeking bevestigd: {title}",
+    "templateMessage": "Bedankt voor je boeking! 🌟\n\nWe kijken ernaar uit om met je aan je project te werken. Dit gebeurt er nu:\n\n📞 We nemen binnen 24 uur contact met je op om de details te bevestigen\n📅 Flexibele planning die bij je past\n👷 Professioneel en ervaren team\n✅ Kwaliteit gegarandeerd\n\nBelangrijk:\n• Zorg dat er iemand aanwezig is op het afgesproken moment\n• We bevestigen alle details voordat we beginnen\n• Neem gerust contact met ons op als je vragen hebt\n\nTot binnenkort!\n\nMet vriendelijke groet,\n[Je bedrijfsnaam]",
     "generatedSuccess": "Bevestigingsbericht gegenereerd!",
     "generateFailed": "Bericht genereren mislukt",
     "templateApplied": "Sjabloon toegepast!",
