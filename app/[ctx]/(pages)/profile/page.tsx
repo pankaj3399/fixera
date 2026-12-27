@@ -50,6 +50,7 @@ import { bookingCalendarEventType, isBookingAttendedBy, isRetainedPartialRefundB
 import { renovationCalendarEntries, type RenovationWindow } from "@/lib/calendar/renovationEvents"
 import { loadAllBookingPages } from "@/lib/calendar/allBookingPages"
 import ProfileImage from '@/components/ProfileImage';
+import { useCatalogNames } from "@/lib/catalog/catalogNames";
 
 
 function normalizeCountryCode(raw: string): string {
@@ -100,6 +101,7 @@ export default function ProfilePage() {
 
 function ProfileContent() {
   const t = useTranslations('account')
+  const { serviceName, categoryName } = useCatalogNames();
   const tCalendar = useTranslations('calendar')
   const getErrorText = useErrorMessage()
   const requestErrorText = (result: { errorCode?: string; error?: string; msg?: string }, fallback: string) =>
@@ -2456,7 +2458,7 @@ function ProfileContent() {
                         <div className="space-y-4">
                           {serviceCatalog.map((category) => (
                             <div key={category.name} className="space-y-2">
-                              <div className="text-sm font-semibold text-slate-700">{category.name}</div>
+                              <div className="text-sm font-semibold text-slate-700">{categoryName(category.name)}</div>
                               <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                                 {category.services.map((service) => (
                                   <Button
@@ -2466,7 +2468,7 @@ function ProfileContent() {
                                     size="sm"
                                     onClick={() => handleServiceCategoryToggle(service.name)}
                                   >
-                                    {service.name}
+                                    {serviceName(service.name)}
                                   </Button>
                                 ))}
                               </div>

@@ -16,11 +16,11 @@ test('FT2 #10a/#10b: payments pages send the service filter and render server fa
   // Customer view: counts from my-payments.
   assert.match(src, /setStatusCounts\(readFacetCounts\(payload\.data\.statusCounts\)\)/)
   assert.match(src, /setServiceCounts\(readFacetCounts\(payload\.data\.serviceCounts\)\)/)
-  assert.match(src, /withFacetCount\(svc, serviceCounts, svc\)/)
+  assert.match(src, /withFacetCount\(serviceName\(svc\), serviceCounts, svc\)/)
   // Professional view: service filter goes to the API and has its own counts.
   assert.match(src, /if \(service !== 'all'\) params\.set\('service', service\)/)
   assert.match(src, /setTxServices\(/)
-  assert.match(src, /withFacetCount\(svc, txServiceCounts, svc\)/)
+  assert.match(src, /withFacetCount\(serviceName\(svc\), txServiceCounts, svc\)/)
   assert.match(src, /withFacetCount\(t\('payments\.professional\.transferPending'\), txStatusCounts, 'transfer_pending'\)/)
   // A failed request never keeps another query's counts.
   assert.match(src, /setTxStatusCounts\(null\); setTxServiceCounts\(null\)/)

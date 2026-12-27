@@ -41,6 +41,7 @@ import {
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { resolveRenovationPlanningMode } from '@/lib/renovationPlanningMode'
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || ''
 const MAX_BOOKINGS = 100
@@ -229,6 +230,7 @@ export default function ProjectDetailPage() {
   const router = useRouter()
   const params = useParams()
   const t = useTranslations("proProjects")
+  const { serviceName, categoryName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { formatMoney } = useCurrency()
   const { intl } = useFormatLocale()
@@ -710,11 +712,11 @@ export default function ProjectDetailPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
                   <div>
                     <span className="font-medium text-gray-600">{t('detail.basicInfo.category')}</span>
-                    <p className="capitalize">{project.category}</p>
+                    <p className="capitalize">{categoryName(project.category)}</p>
                   </div>
                   <div>
                     <span className="font-medium text-gray-600">{t('detail.basicInfo.service')}</span>
-                    <p className="capitalize">{project.service}</p>
+                    <p className="capitalize">{serviceName(project.service)}</p>
                   </div>
                   {project.areaOfWork && (
                     <div>
@@ -1388,12 +1390,12 @@ export default function ProjectDetailPage() {
               <CardContent className="px-4 md:px-6 space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-600">{t('detail.info.category')}</span>
-                  <span className="font-medium capitalize">{project.category}</span>
+                  <span className="font-medium capitalize">{categoryName(project.category)}</span>
                 </div>
 
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-600">{t('detail.info.service')}</span>
-                  <span className="font-medium capitalize">{project.service}</span>
+                  <span className="font-medium capitalize">{serviceName(project.service)}</span>
                 </div>
 
                 <div className="flex items-center justify-between text-sm">

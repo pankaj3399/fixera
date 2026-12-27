@@ -93,7 +93,11 @@ function hooks() {
   }
 }
 
-const REAL_PURE_MODULES = { '@/lib/dashboardOverview': dashboardOverview, '@/lib/directUpload': await import('../lib/directUpload.ts') }
+// Service and category names are checked in catalogNames.test.mjs; here they stay as recorded.
+const CATALOG_NAMES = { useCatalogNames: () => ({ serviceName: value => value ?? '', categoryName: value => value ?? '' }) }
+// Rows are elements whose props the assertions read.
+const ACTION_ROW = { __esModule: true, default: function ActionNeededRow() { return null }, PHONE_TABS_TRIGGER: '' }
+const REAL_PURE_MODULES = { '@/lib/catalog/catalogNames': CATALOG_NAMES, '@/components/dashboard/ActionNeededRow': ACTION_ROW, '@/lib/dashboardOverview': dashboardOverview, '@/lib/directUpload': await import('../lib/directUpload.ts') }
 
 function loadComponent(file, mocks, exportName = 'default') {
   const { code } = transformSync(readFileSync(new URL(file, import.meta.url), 'utf8'), {
@@ -903,6 +907,7 @@ test('quotation tab: picking a historical version announces the hash change the 
       '@/lib/booking/usePinnedQuoteVersion': loadPinnedVersionModule(state.api, bookingDetails),
       './DetailPrimitives': detailPrimitives,
       './BookingDataPanel': ui,
+      '@/lib/catalog/catalogNames': CATALOG_NAMES,
       // FT3-18b / C11-1 additions to the panel.
       '@/components/quotation/VatDeterminationPanel': { __esModule: true, default: () => null },
       '@/lib/quotationVat': await import('../lib/quotationVat.ts'),
@@ -2156,8 +2161,8 @@ test('customer action query follows every page and retries after an outage with 
     findAll(tree, node => node.type === m.Button && textOf(node) === 'common.retry')[0].props.onClick()
     await settle(); tree = render()
     assert.deepEqual(pages, [1, 1, 2])
-    assert.ok(textOf(tree).includes('BK-ACTION-1'))
-    assert.ok(textOf(tree).includes('BK-ACTION-2'))
+    const rows = findAll(tree, node => node.type === ACTION_ROW.default)
+    assert.deepEqual(rows.map(row => row.props.details[0]), ['BK-ACTION-1', 'BK-ACTION-2'])
     assert.ok(!textOf(tree).includes('Offline actions'))
     state.unmount()
   } finally { globalThis.fetch = previousFetch }

@@ -47,6 +47,9 @@ interface Summary {
   completedBookings: number
   grossRevenue: number
   platformRevenue: number
+  platformVat: number
+  vatReceived: number
+  vatPaidOut: number
   disputeRate: number | null
   warrantyClaimRate: number | null
   refundRate: number | null
@@ -54,6 +57,7 @@ interface Summary {
   avgTimeToFirstQuoteHours: number | null
   quotedBookingsCount: number
   views: number
+  projectViews: number
   noShowRate: number | null
   rfqCount: number
   quotationResponseRate: number | null
@@ -108,14 +112,14 @@ const computePreset = (preset: Preset): { from: string; to: string } => {
   return { from: toISODateInput(from), to }
 }
 
-const ScalarCard = ({ icon: Icon, label, value, suffix, loading }: { icon: LucideIcon; label: string; value: string | number | null; suffix?: string; loading: boolean }) => (
+const ScalarCard = ({ icon: Icon, label, hint, value, suffix, loading }: { icon: LucideIcon; label: string; hint?: string; value: string | number | null; suffix?: string; loading: boolean }) => (
   <Card>
     <CardContent className="p-4 flex items-center gap-3">
       <div className="rounded-full bg-blue-50 p-2 text-blue-600">
         <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <div className="text-xs text-gray-500 uppercase tracking-wide truncate">{label}</div>
+        <div className="text-xs text-gray-500 uppercase tracking-wide">{label}</div>
         {loading ? (
           <Skeleton className="h-6 w-20 mt-1" />
         ) : (
@@ -124,6 +128,7 @@ const ScalarCard = ({ icon: Icon, label, value, suffix, loading }: { icon: Lucid
             {suffix && value != null && value !== '' ? <span className="text-sm text-gray-500 ml-1">{suffix}</span> : null}
           </div>
         )}
+        {hint && !loading && <div className="text-xs text-gray-500">{hint}</div>}
       </div>
     </CardContent>
   </Card>
@@ -509,19 +514,19 @@ export default function AdminKpiDashboard() {
       city: [
         { key: 'city', label: 'City' },
         { key: 'signUps', label: 'Sign-ups', numeric: true },
-        { key: 'views', label: 'Views', numeric: true },
+        { key: 'views', label: 'Service views', numeric: true },
+        { key: 'projectViews', label: 'Project views', numeric: true },
         { key: 'totalBookings', label: 'Bookings', numeric: true },
         { key: 'completedBookings', label: 'Completed', numeric: true },
-        { key: 'bookedValue', label: 'Booked €', numeric: true, format: fmtMoney },
         { key: 'grossRevenue', label: 'Gross €', numeric: true, format: fmtMoney },
         { key: 'platformRevenue', label: 'Platform €', numeric: true, format: fmtMoney },
+        { key: 'platformVat', label: 'Platform VAT €', numeric: true, format: fmtMoney },
         { key: 'refundAmount', label: 'Refund €', numeric: true, format: fmtMoney },
         { key: 'totalRfqs', label: 'RFQs', numeric: true },
         { key: 'quotedCount', label: 'Quotes', numeric: true },
         { key: 'quotationConversionRate', label: 'Convert %', numeric: true, format: fmtPct },
         { key: 'quoteResponseRate', label: 'Quote resp %', numeric: true, format: fmtPct },
         { key: 'avgTtfqHours', label: 'Avg TTFQ (h)', numeric: true },
-        { key: 'bookingRate', label: 'Book rate %', numeric: true, format: fmtPct },
         { key: 'disputeRate', label: 'Dispute %', numeric: true, format: fmtPct },
         { key: 'noShowRate', label: 'No-show %', numeric: true, format: fmtPct },
         { key: 'warrantyClaimRate', label: 'Warranty %', numeric: true, format: fmtPct },
@@ -538,7 +543,8 @@ export default function AdminKpiDashboard() {
       ],
       service: [
         { key: 'serviceType', label: 'Service' },
-        { key: 'views', label: 'Views', numeric: true },
+        { key: 'views', label: 'Service views', numeric: true },
+        { key: 'projectViews', label: 'Project views', numeric: true },
         { key: 'totalRfqs', label: 'RFQs', numeric: true },
         { key: 'quotedCount', label: 'Quotes', numeric: true },
         { key: 'bookingsCount', label: 'Bookings', numeric: true },
@@ -546,6 +552,7 @@ export default function AdminKpiDashboard() {
         { key: 'bookingRate', label: 'Book rate %', numeric: true, format: fmtPct },
         { key: 'grossRevenue', label: 'Gross €', numeric: true, format: fmtMoney },
         { key: 'platformRevenue', label: 'Platform €', numeric: true, format: fmtMoney },
+        { key: 'platformVat', label: 'Platform VAT €', numeric: true, format: fmtMoney },
         { key: 'refundAmount', label: 'Refund €', numeric: true, format: fmtMoney },
         { key: 'quotationConversionRate', label: 'Convert %', numeric: true, format: fmtPct },
         { key: 'quoteResponseRate', label: 'Quote resp %', numeric: true, format: fmtPct },
@@ -574,6 +581,7 @@ export default function AdminKpiDashboard() {
         { key: 'completedCount', label: 'Completed', numeric: true },
         { key: 'grossRevenue', label: 'Gross €', numeric: true, format: fmtMoney },
         { key: 'platformRevenue', label: 'Platform €', numeric: true, format: fmtMoney },
+        { key: 'platformVat', label: 'Platform VAT €', numeric: true, format: fmtMoney },
         { key: 'refundAmount', label: 'Refund €', numeric: true, format: fmtMoney },
         { key: 'price', label: 'Price', numeric: true, format: fmtMoney },
         { key: 'quotationConversionRate', label: 'Convert %', numeric: true, format: fmtPct },
@@ -607,6 +615,7 @@ export default function AdminKpiDashboard() {
         { key: 'completedCount', label: 'Completed', numeric: true },
         { key: 'grossRevenue', label: 'Gross €', numeric: true, format: fmtMoney },
         { key: 'platformRevenue', label: 'Platform €', numeric: true, format: fmtMoney },
+        { key: 'platformVat', label: 'Platform VAT €', numeric: true, format: fmtMoney },
         { key: 'refundAmount', label: 'Refund €', numeric: true, format: fmtMoney },
         { key: 'quotationConversionRate', label: 'Convert %', numeric: true, format: fmtPct },
         { key: 'quoteResponseRate', label: 'Quote resp %', numeric: true, format: fmtPct },
@@ -639,6 +648,7 @@ export default function AdminKpiDashboard() {
         { key: 'completedCount', label: 'Completed', numeric: true },
         { key: 'grossSpend', label: 'Gross spend €', numeric: true, format: fmtMoney },
         { key: 'platformRevenue', label: 'Platform €', numeric: true, format: fmtMoney },
+        { key: 'platformVat', label: 'Platform VAT €', numeric: true, format: fmtMoney },
         { key: 'refundAmount', label: 'Refund €', numeric: true, format: fmtMoney },
         { key: 'avgPaymentTimeHours', label: 'Avg pay (h)', numeric: true },
         { key: 'quotationConversionRate', label: 'Convert %', numeric: true, format: fmtPct },
@@ -864,16 +874,18 @@ export default function AdminKpiDashboard() {
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           <ScalarCard icon={Users} label="Sign-ups" value={summary?.signUps ?? null} loading={loading} />
-          <ScalarCard icon={Eye} label="Views" value={summary?.views ?? null} loading={loading} />
+          <ScalarCard icon={Eye} label="Service page views" value={summary?.views ?? null} loading={loading} />
+          <ScalarCard icon={Eye} label="Project page views" value={summary?.projectViews ?? null} loading={loading} />
           <ScalarCard icon={Calendar} label="Bookings" value={summary?.totalBookings ?? null} loading={loading} />
           <ScalarCard icon={Activity} label="# RFQs" value={summary?.rfqCount ?? null} loading={loading} />
-          <ScalarCard icon={TrendingUp} label="Gross revenue" value={summary?.grossRevenue?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
-          <ScalarCard icon={TrendingUp} label="Platform revenue" value={summary?.platformRevenue?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
-          <ScalarCard icon={RotateCcw} label="Refund amount" value={summary?.refundAmount?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
+          <ScalarCard icon={TrendingUp} label="Gross revenue (excl. VAT)" value={summary?.grossRevenue?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
+          <ScalarCard icon={TrendingUp} label="Platform revenue (excl. VAT)" value={summary?.platformRevenue?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
+          <ScalarCard icon={TrendingUp} label="Platform VAT" hint={summary?.vatReceived != null ? `${summary.vatReceived.toFixed(2)} received, ${summary.vatPaidOut.toFixed(2)} paid out` : undefined} value={summary?.platformVat?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
+          <ScalarCard icon={RotateCcw} label="Refunds (incl. VAT)" value={summary?.refundAmount?.toFixed(2) ?? null} suffix="EUR" loading={loading} />
           <ScalarCard icon={Clock} label="Avg time to first quote" value={summary?.avgTimeToFirstQuoteHours ?? null} suffix="h" loading={loading} />
           <ScalarCard icon={Clock} label="Quote response rate" value={summary?.quotationResponseRate ?? null} suffix="%" loading={loading} />
           <ScalarCard icon={Clock} label="Quote conversion rate" value={summary?.quotationConversionRate ?? null} suffix="%" loading={loading} />
-          <ScalarCard icon={Clock} label="Booking rate (view→booking)" value={summary?.bookingRate ?? null} suffix="%" loading={loading} />
+          <ScalarCard icon={Clock} label="Booking rate (projects booked / viewed)" value={summary?.bookingRate ?? null} suffix="%" loading={loading} />
           <ScalarCard icon={AlertTriangle} label="Dispute rate" value={summary?.disputeRate ?? null} suffix="%" loading={loading} />
           <ScalarCard icon={AlertTriangle} label="No-show rate" value={summary?.noShowRate ?? null} suffix="%" loading={loading} />
           <ScalarCard icon={Shield} label="Warranty claim rate" value={summary?.warrantyClaimRate ?? null} suffix="%" loading={loading} />
@@ -888,6 +900,11 @@ export default function AdminKpiDashboard() {
           <ScalarCard icon={Clock} label="Completion overdue rate" value={summary?.completionOverdueRate ?? null} suffix="%" loading={loading} />
           <ScalarCard icon={Clock} label="Avg completion overdue" value={summary?.avgCompletionOverdueDays ?? null} suffix="d" loading={loading} />
         </div>
+
+        <p className="text-xs text-gray-500">
+          The revenue and VAT cards count what customers paid in the period; a later refund or payout is taken off the period of that payment. Refunds count on the date of the refund. The tables below show the bookings created in the period, with everything paid for them.
+          All rates are a share of the bookings created in the period, so they never exceed 100%. The booking rate stays empty until project page views are recorded, and when a country is selected, because visitors who are not signed in have no country.
+        </p>
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)} className="w-full">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-1 h-auto">

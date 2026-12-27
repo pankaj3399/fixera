@@ -40,6 +40,7 @@ import {
   useDetailDisplayTimeZone,
   useDetailT,
 } from "./DetailPrimitives"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 interface BookingPanelProps {
   booking: RawBookingRecord
@@ -124,6 +125,7 @@ export function QuestionAnswerList({
 
 export function BookingPanel({ booking, details }: BookingPanelProps) {
   const t = useTranslations("bookings")
+  const { serviceName, categoryName } = useCatalogNames()
   const dt = useDetailT()
   const { formatMoney } = useCurrency()
   const { intl } = useFormatLocale()
@@ -271,8 +273,8 @@ export function BookingPanel({ booking, details }: BookingPanelProps) {
           <>
             <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DetailField label={dt("fields.projectTitle", "Project")} empty={!project?.title}>{project?.title}</DetailField>
-              <DetailField label={dt("fields.category", "Category")} empty={!project?.category}>{project?.category}</DetailField>
-              <DetailField label={dt("fields.service", "Service")} empty={!project?.service}>{project?.service}</DetailField>
+              <DetailField label={dt("fields.category", "Category")} empty={!project?.category}>{categoryName(project?.category)}</DetailField>
+              <DetailField label={dt("fields.service", "Service")} empty={!project?.service}>{serviceName(project?.service)}</DetailField>
               <DetailField label={dt("fields.areaOfWork", "Area of work")} empty={!project?.areaOfWork}>{project?.areaOfWork}</DetailField>
               <DetailField label={dt("fields.selectedSubproject", "Selected package")} empty={!subproject?.name}>{subproject?.name}</DetailField>
               <DetailField label={dt("fields.capturedSource", "Capture source")} empty={!snapshot?.capturedBySource}>
@@ -685,7 +687,7 @@ export function BookingPanel({ booking, details }: BookingPanelProps) {
       >
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DetailField label={dt("fields.serviceType", "Service type")} empty={!wizard?.rfq?.serviceType && !booking.rfqData?.serviceType}>
-            {wizard?.rfq?.serviceType || booking.rfqData?.serviceType}
+            {serviceName(wizard?.rfq?.serviceType || booking.rfqData?.serviceType)}
           </DetailField>
           <DetailField label={dt("fields.urgency", "Urgency")} empty={!wizard?.rfq?.urgency && !booking.rfqData?.urgency}>
             <EnumText prefix="urgency" value={wizard?.rfq?.urgency || booking.rfqData?.urgency} />

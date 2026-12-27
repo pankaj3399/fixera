@@ -85,6 +85,8 @@ function loadComponent(file, mocks, exportName = 'default') {
     if (name === '@/hooks/useVisiblePathname' && mocks['next/navigation']) {
       return { useVisiblePathname: () => mocks['next/navigation'].usePathname?.() ?? '' }
     }
+    // Service and category names are checked in catalogNames.test.mjs; here they stay as recorded.
+    if (name === '@/lib/catalog/catalogNames') return { useCatalogNames: () => ({ serviceName: value => value ?? '', categoryName: value => value ?? '' }) }
     if (name.startsWith('@/')) throw new Error(`unmocked import ${name}`)
     return require(name)
   }, exports)

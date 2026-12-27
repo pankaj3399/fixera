@@ -32,9 +32,6 @@
     "servicePlaceholder": "De quel service avez-vous besoin ?",
     "locationLabel": "Localisation",
     "locationPlaceholder": "Ville, pays",
-    "typePlaceholder": "Rechercher...",
-    "typeProjects": "Rechercher des projets",
-    "typeProfessionals": "Rechercher des professionnels",
     "submit": "Rechercher",
     "popular": "Populaire :"
   },

@@ -29,6 +29,7 @@ import {
   BOOKING_FINISHED_STATUSES,
   PROFESSIONAL_BOOKING_MODE_STATUSES,
 } from "@/lib/dashboardBookingHelpers"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 type ManagerMode = "bookings" | "quotes"
 
@@ -175,6 +176,7 @@ export default function ProfessionalBookingsQuotesManager({ mode }: Professional
   const router = useRouter()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const t = useTranslations("dashboardWidgets")
+  const { serviceName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { intl } = useFormatLocale()
   const { formatMoney } = useCurrency()
@@ -892,7 +894,7 @@ export default function ProfessionalBookingsQuotesManager({ mode }: Professional
               <SelectContent>
                 <SelectItem value="all">{t("common.allServices")}</SelectItem>
                 {uniqueServices.map(svc => (
-                  <SelectItem key={svc} value={svc}>{svc}{serviceCounts === null ? "" : ` (${facetCount(serviceCounts, svc)})`}</SelectItem>
+                  <SelectItem key={svc} value={svc}>{serviceName(svc)}{serviceCounts === null ? "" : ` (${facetCount(serviceCounts, svc)})`}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

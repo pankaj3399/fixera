@@ -20,6 +20,7 @@ import {
   Calendar, Users, TrendingUp, Heart, ShieldAlert, Wallet, RefreshCcw, ArrowLeft, Eye, Clock, Download, ArrowUpDown, FileDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useCatalogNames } from '@/lib/catalog/catalogNames';
 
 const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
 
@@ -39,7 +40,10 @@ interface Kpis {
   warrantyClaims: number;
   favorites: number;
   views: number;
-  bookingRate: number;
+  /** Visits to the pages of this professional's projects. */
+  projectViews: number;
+  /** Null until project page views are recorded. */
+  bookingRate: number | null;
   overdueRate: number;
   avgOverdueDays: number;
 }
@@ -112,6 +116,7 @@ const RANGE_OPTIONS: RangeKey[] = ['month', '3months', '12months', 'all'];
 export default function ProfessionalEarningsDashboard() {
   const router = useRouter();
   const t = useTranslations('proArea');
+  const { serviceName } = useCatalogNames();
   const getErrorText = useErrorMessage();
   const { intl } = useFormatLocale();
   const { formatMoney } = useCurrency();
@@ -352,9 +357,10 @@ export default function ProfessionalEarningsDashboard() {
     { label: t('earnings.kpi.netRevenue'), value: formatMoney(kpis?.revenueNet ?? 0), icon: Wallet, accent: 'text-emerald-700', gradient: 'from-emerald-200 via-teal-200 to-green-200' },
     { label: t('earnings.kpi.completedBookings'), value: kpis?.completedBookings ?? 0, icon: TrendingUp, accent: 'text-sky-700', gradient: 'from-sky-200 via-blue-200 to-cyan-200' },
     { label: t('earnings.kpi.profileViews'), value: kpis?.views ?? 0, icon: Eye, accent: 'text-indigo-700', gradient: 'from-indigo-200 via-violet-200 to-purple-200' },
+    { label: t('earnings.kpi.projectViews'), value: kpis?.projectViews ?? 0, icon: Eye, accent: 'text-violet-700', gradient: 'from-violet-200 via-purple-200 to-fuchsia-200' },
     { label: t('earnings.kpi.favorites'), value: kpis?.favorites ?? 0, icon: Heart, accent: 'text-pink-600', gradient: 'from-pink-200 via-rose-200 to-fuchsia-200' },
     { label: t('earnings.kpi.quoteConversion'), value: t('earnings.percentValue', { value: numberFormat.format(kpis?.conversionRate ?? 0) }), icon: Users, accent: 'text-blue-700', gradient: 'from-blue-200 via-sky-200 to-indigo-200' },
-    { label: t('earnings.kpi.viewToBooking'), value: t('earnings.percentValue', { value: numberFormat.format(kpis?.bookingRate ?? 0) }), icon: TrendingUp, accent: 'text-teal-700', gradient: 'from-teal-200 via-emerald-200 to-cyan-200' },
+    { label: t('earnings.kpi.viewToBooking'), value: kpis?.bookingRate == null ? '–' : t('earnings.percentValue', { value: numberFormat.format(kpis.bookingRate) }), icon: TrendingUp, accent: 'text-teal-700', gradient: 'from-teal-200 via-emerald-200 to-cyan-200' },
     { label: t('earnings.kpi.overdueRate'), value: t('earnings.percentValue', { value: numberFormat.format(kpis?.overdueRate ?? 0) }), icon: Clock, accent: 'text-amber-700', gradient: 'from-amber-200 via-yellow-200 to-orange-200' },
     { label: t('earnings.kpi.avgOverdueDays'), value: numberFormat.format(kpis?.avgOverdueDays ?? 0), icon: Clock, accent: 'text-orange-700', gradient: 'from-orange-200 via-amber-200 to-yellow-200' },
     { label: t('earnings.kpi.warrantyClaims'), value: kpis?.warrantyClaims ?? 0, icon: ShieldAlert, accent: 'text-orange-700', gradient: 'from-orange-200 via-red-200 to-rose-200' },
@@ -557,7 +563,7 @@ export default function ProfessionalEarningsDashboard() {
                   <tbody>
                     {data!.serviceBreakdown.map((s) => (
                       <tr key={s.service} className="border-b last:border-0">
-                        <td className="py-2 text-gray-900">{s.service}</td>
+                        <td className="py-2 text-gray-900">{serviceName(s.service)}</td>
                         <td className="py-2 text-right text-gray-700">{s.bookings}</td>
                         <td className="py-2 text-right font-medium text-green-700">{formatMoney(s.revenue)}</td>
                       </tr>
@@ -656,7 +662,7 @@ export default function ProfessionalEarningsDashboard() {
                           {new Date(b.createdAt).toLocaleDateString(intl)}
                         </td>
                         <td className="py-2 text-gray-900 font-mono text-xs">{b.bookingNumber}</td>
-                        <td className="py-2 text-gray-700">{b.service || '—'}</td>
+                        <td className="py-2 text-gray-700">{serviceName(b.service) || '—'}</td>
                         <td className="py-2 text-gray-700 max-w-[200px] truncate" title={b.project}>{b.project || '—'}</td>
                         <td className="py-2">
                           <span className="inline-flex items-center gap-1">

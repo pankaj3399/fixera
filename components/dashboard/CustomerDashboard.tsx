@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -23,6 +22,7 @@ import { getAuthToken } from "@/lib/utils"
 import {
   type BookingStatus,
   getBookingStatusMeta,
+  getBookingTitle,
   CUSTOMER_QUOTE_STATUSES,
   CUSTOMER_BOOKING_STATUSES,
   CUSTOMER_QUOTE_STATUS_FILTERS,
@@ -32,10 +32,12 @@ import {
 } from "@/lib/dashboardBookingHelpers"
 import { facetCount, readFacetCounts, readServerCount, statusOptionCount } from "@/lib/dashboardOverview"
 import { getCustomerActionItems, type ActionItem, type ActionNeededBooking, type CustomerActionItemKey } from "@/lib/actionNeededHelpers"
+import ActionNeededRow, { PHONE_TABS_TRIGGER } from "@/components/dashboard/ActionNeededRow"
 import QuoteComparisonModal from "@/components/dashboard/QuoteComparisonModal"
 import SharedBookingsTable, { type SharedBookingRow } from "@/components/dashboard/SharedBookingsTable"
 import SharedQuotesTable from "@/components/dashboard/SharedQuotesTable"
 import CustomerBookingTimeline from "@/components/dashboard/CustomerBookingTimeline"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 type Booking = SharedBookingRow & {
   bookingType: "professional" | "project"
@@ -65,6 +67,7 @@ interface WarrantyClaimAction {
 interface WarrantyDashboardAction {
   id: string
   bookingId: string
+  bookingNumber?: string
   label: string
   severity: "warning" | "urgent"
 }
@@ -183,6 +186,7 @@ export default function CustomerDashboard() {
     }
   }, [])
   const t = useTranslations("dashboardWidgets")
+  const { serviceName } = useCatalogNames()
   const getErrorText = useErrorMessage()
   const { formatMoney } = useCurrency()
   const { intl } = useFormatLocale()
@@ -432,10 +436,10 @@ export default function CustomerDashboard() {
     return warrantyClaims.reduce<WarrantyDashboardAction[]>((acc, claim) => {
       if (!claim.booking?._id) return acc
       if (claim.status === "proposal_sent") {
-        acc.push({ id: claim._id, bookingId: claim.booking._id, label: t("customerDashboard.warrantyAction.proposal"), severity: "warning" })
+        acc.push({ id: claim._id, bookingId: claim.booking._id, bookingNumber: claim.booking.bookingNumber, label: t("customerDashboard.warrantyAction.proposal"), severity: "warning" })
       }
       if (claim.status === "resolved") {
-        acc.push({ id: claim._id, bookingId: claim.booking._id, label: t("customerDashboard.warrantyAction.resolved"), severity: "urgent" })
+        acc.push({ id: claim._id, bookingId: claim.booking._id, bookingNumber: claim.booking.bookingNumber, label: t("customerDashboard.warrantyAction.resolved"), severity: "urgent" })
       }
       return acc
     }, [])
@@ -528,7 +532,7 @@ export default function CustomerDashboard() {
           <SelectContent>
             <SelectItem value="all">{t("common.allServices")}</SelectItem>
             {services.map(svc => (
-              <SelectItem key={svc} value={svc}>{serviceCounts ? `${svc} (${facetCount(serviceCounts, svc)})` : svc}</SelectItem>
+              <SelectItem key={svc} value={svc}>{serviceCounts ? `${serviceName(svc)} (${facetCount(serviceCounts, svc)})` : serviceName(svc)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -567,52 +571,38 @@ export default function CustomerDashboard() {
     const booking = item.booking
     const actionLabelKey = CUSTOMER_ACTION_ITEM_KEYS[item.labelKey]
     const { className: statusClasses } = getBookingStatusMeta(booking.status)
-    const severityClasses = item.severity === "urgent"
-      ? "border-red-200 bg-red-50/50"
-      : "border-amber-200 bg-amber-50/50"
 
     return (
-      <div
+      <ActionNeededRow
         key={booking._id}
-        className={`border rounded-lg p-4 transition-colors ${severityClasses}`}
+        severity={item.severity}
+        title={serviceName(getBookingTitle(booking, booking.bookingNumber || booking._id))}
+        details={[
+          booking.bookingNumber,
+          booking.professional?.businessInfo?.companyName || booking.professional?.name,
+        ]}
+        status={{ label: statusLabel(booking.status), className: statusClasses }}
+        action={t(actionLabelKey)}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1">
-            <p className="mb-1 text-sm font-semibold">{booking.bookingNumber || booking._id}</p>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className={`text-xs capitalize ${statusClasses}`}>
-                {statusLabel(booking.status)}
-              </Badge>
-              <Badge
-                variant="outline"
-                className={`text-xs ${item.severity === "urgent" ? "bg-red-100 text-red-700 border-red-200" : "bg-amber-100 text-amber-700 border-amber-200"}`}
-              >
-                {t(actionLabelKey)}
-              </Badge>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push(`/bookings/${booking._id}`)}
-              className="text-xs"
-            >
-              {t("common.view")}
-            </Button>
-            {(booking.status === 'quote_accepted' || booking.status === 'payment_pending') && (
-              <Button
-                size="sm"
-                onClick={() => router.push(`/bookings/${booking._id}/payment`)}
-                className="text-xs bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <CreditCard className="h-3 w-3 mr-1" />
-                {t("customerDashboard.payNow")}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => router.push(`/bookings/${booking._id}`)}
+          className="bg-white text-xs"
+        >
+          {t("common.view")}
+        </Button>
+        {(booking.status === 'quote_accepted' || booking.status === 'payment_pending') && (
+          <Button
+            size="sm"
+            onClick={() => router.push(`/bookings/${booking._id}/payment`)}
+            className="text-xs bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            <CreditCard className="h-3 w-3 mr-1" />
+            {t("customerDashboard.payNow")}
+          </Button>
+        )}
+      </ActionNeededRow>
     )
   }
 
@@ -664,15 +654,15 @@ export default function CustomerDashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={selectDashboardTab} className="space-y-6">
-          <div className="w-full overflow-x-auto">
-            <TabsList className="inline-flex h-auto min-w-full w-max p-1 bg-muted rounded-md">
-              <TabsTrigger value="my_bookings" className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3 py-1.5">
+          <div className="w-full">
+            <TabsList className="grid h-auto w-full grid-cols-3 p-1 bg-muted rounded-md">
+              <TabsTrigger value="my_bookings" className={PHONE_TABS_TRIGGER}>
                 {t("customerDashboard.tabs.myBookings")} {bookings.total != null && bookings.total > 0 && `(${bookings.total})`}
               </TabsTrigger>
-              <TabsTrigger value="my_quotes" className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3 py-1.5">
+              <TabsTrigger value="my_quotes" className={PHONE_TABS_TRIGGER}>
                 {t("customerDashboard.tabs.myQuotes")} {quotes.total != null && quotes.total > 0 && `(${quotes.total})`}
               </TabsTrigger>
-              <TabsTrigger value="action_needed" className="whitespace-nowrap text-xs sm:text-sm px-2 sm:px-3 py-1.5">
+              <TabsTrigger value="action_needed" className={PHONE_TABS_TRIGGER}>
                 {t("customerDashboard.tabs.actionNeeded")} {(actionItems.length + warrantyActionItems.length) > 0 && `(${actionItems.length + warrantyActionItems.length})`}
               </TabsTrigger>
             </TabsList>
@@ -861,15 +851,16 @@ export default function CustomerDashboard() {
               <div className="space-y-3">
                 {actionItems.map(renderActionItem)}
                 {warrantyActionItems.map((item) => (
-                  <div key={item.id} className={`border rounded-lg p-4 ${item.severity === "urgent" ? "border-red-200 bg-red-50/50" : "border-amber-200 bg-amber-50/50"}`}>
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-sm text-slate-900">{item.label}</p>
-                        <p className="text-xs text-slate-600">{t("customerDashboard.warrantyFlow", { id: item.bookingId })}</p>
-                      </div>
-                      <Button variant="outline" size="sm" onClick={() => router.push(`/bookings/${item.bookingId}`)}>{t("common.view")}</Button>
-                    </div>
-                  </div>
+                  <ActionNeededRow
+                    key={item.id}
+                    severity={item.severity}
+                    title={item.label}
+                    details={[t("customerDashboard.warrantyFlow", { id: item.bookingNumber || item.bookingId })]}
+                  >
+                    <Button variant="outline" size="sm" onClick={() => router.push(`/bookings/${item.bookingId}`)} className="bg-white text-xs">
+                      {t("common.view")}
+                    </Button>
+                  </ActionNeededRow>
                 ))}
               </div>
             )}

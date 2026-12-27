@@ -37,6 +37,7 @@ import {
 import { toast } from 'sonner';
 import { useCommissionRate } from '@/hooks/useCommissionRate';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useFetchedContentText } from '@/hooks/useFetchedContentText';
 import {
   isLegacyPerBookingUnitPackage,
   packageDurationMode,
@@ -325,12 +326,14 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
 }: Step2Props, ref) {
   const t = useTranslations('projectWizard');
   const { formatMoney } = useCurrency();
+  // Service parameters, project types and included items set up by the admin, in the page language.
+  const { ct, addTranslations } = useFetchedContentText();
   // Determine if this is a total price model or unit-based model
   const unitLabel = getUnitLabel(data.selectedPricingOption, data.priceModel);
 
   const unitDisplay = (unit: string) => {
     const key = UNIT_KEYS[unit.toLowerCase() as keyof typeof UNIT_KEYS];
-    return key ? t(key) : unit;
+    return key ? t(key) : ct(unit);
   };
   // Translated unit word for display only — `unitLabel` itself stays raw because
   // it can be persisted as the subproject's pricing unit.
@@ -350,13 +353,13 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
 
     // If we have a selected structured option and it matches this pricing type, use its name
     if (selectedPricingOption && configTypeKey === selectedPricingOption.pricingType) {
-      return selectedPricingOption.name;
+      return ct(selectedPricingOption.name);
     }
 
     // Try matching from all config options
     if (configTypeKey) {
       const match = configPricingOptions.find(o => o.pricingType === configTypeKey);
-      if (match) return match.name;
+      if (match) return ct(match.name);
     }
 
     // Defaults
@@ -453,6 +456,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
           ...f,
           isSingleNumber: f.isSingleNumber || false,
         }));
+        addTranslations(result.contentTranslations);
         setDynamicFields(inputs);
         setProjectTypes(result.data.projectTypes || []);
       }
@@ -498,6 +502,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
         setConfigIncludedItems(
           items.filter((i: { name?: string }) => Boolean(i?.name))
         );
+        addTranslations(result?.contentTranslations);
         // Store pricing options from service config
         setConfigPricingOptions(result?.data?.pricingOptions || []);
       } else {
@@ -527,7 +532,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
   useEffect(() => {
     const requiredProfessionalFields = dynamicFields
       .filter((field) => field.isRequired)
-      .map((field) => ({ fieldName: field.fieldName, label: field.label }));
+      .map((field) => ({ fieldName: field.fieldName, label: ct(field.label) }));
     onChange({ ...data, subprojects, requiredProfessionalFields });
     validateForm(requiredProfessionalFields);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -590,7 +595,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
   const validateForm = useCallback((
     requiredFields: Array<{ fieldName: string; label?: string }> = dynamicFields
       .filter((field) => field.isRequired)
-      .map((field) => ({ fieldName: field.fieldName, label: field.label })),
+      .map((field) => ({ fieldName: field.fieldName, label: ct(field.label) })),
   ) => {
     const awaitingConfiguration = Boolean(data.category && data.service && (!dynamicFieldsLoaded || dynamicFieldsError));
     const isValid =
@@ -602,7 +607,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
   }, [data.category, data.service, dynamicFieldsLoaded, dynamicFieldsError, subprojects, dynamicFields, onValidate, t]);
 
   useImperativeHandle(ref, () => ({
-    getCurrentData: () => ({ ...data, subprojects, requiredProfessionalFields: dynamicFields.filter(field => field.isRequired).map(field => ({ fieldName: field.fieldName, label: field.label })) }),
+    getCurrentData: () => ({ ...data, subprojects, requiredProfessionalFields: dynamicFields.filter(field => field.isRequired).map(field => ({ fieldName: field.fieldName, label: ct(field.label) })) }),
     validateNow: () => validateForm(),
     getConfigurationStatus: () => dynamicFieldsError ? 'failed' : data.category && data.service && !dynamicFieldsLoaded ? 'loading' : null,
   }), [data, subprojects, dynamicFields, dynamicFieldsLoaded, dynamicFieldsError, validateForm]);
@@ -744,7 +749,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
 
   const getQuickAddItems = (): {
     name: string;
-    /** Translated chip label; absent for admin-configured data. */
+    /** Chip label in the page language. */
     label?: string;
     fieldName?: string;
     predefined?: boolean;
@@ -752,7 +757,9 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
     // Prefer admin-configured included items (their names are data, not app copy)
     if (configIncludedItems.length > 0) {
       // Show only static included items here to avoid duplicating parameters
-      return configIncludedItems.filter((i) => !i?.isDynamic && !i?.fieldName);
+      return configIncludedItems
+        .filter((i) => !i?.isDynamic && !i?.fieldName)
+        .map((i) => ({ ...i, label: ct(i.name) }));
     }
     // Fallback to the app's predefined items: render the active locale, save the
     // canonical English label so projects stay language-independent.
@@ -768,8 +775,13 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
     }));
   };
 
+  // Text the professional typed is shown as written; every other item came
+  // from the admin's configuration or the app's own list (also after a reload,
+  // when the client-only `predefined` mark is gone).
   const getIncludedItemLabel = (item: IIncludedItem) => {
-    if (!item.predefined) return item.name;
+    if (item.isCustom) return item.name;
+    const configured = ct(item.name);
+    if (configured !== item.name) return configured;
     const key = PREDEFINED_ITEM_KEY_BY_ENGLISH_NAME.get(item.name);
     return key ? t(`step2.predefinedItems.${key}`) : item.name;
   };
@@ -817,7 +829,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className='flex items-center justify-between'>
+          <div className='flex flex-wrap items-center justify-between gap-3'>
             <div className='text-sm text-gray-600'>
               {t('step2.header.packagesCreated', { count: subprojects.length })}
             </div>
@@ -862,9 +874,9 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
         <div className='space-y-6'>
           {subprojects.map((subproject, index) => (
             <Card key={subproject.id} className='border-2'>
-              <CardHeader>
-                <div className='flex items-center justify-between'>
-                  <CardTitle className='text-lg'>
+              <CardHeader className='px-3 sm:px-6'>
+                <div className='flex items-center justify-between gap-3'>
+                  <CardTitle className='min-w-0 break-words text-lg leading-snug'>
                     {subproject.name
                       ? t('step2.packageTitleNamed', { index: index + 1, name: subproject.name })
                       : t('step2.packageTitle', { index: index + 1 })}
@@ -880,7 +892,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                 </div>
               </CardHeader>
 
-              <CardContent className='space-y-6'>
+              <CardContent className='space-y-6 px-3 sm:px-6'>
                 {/* Basic Info */}
                 <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                   <div>
@@ -982,12 +994,12 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
 
                 {/* NEW: Project Types */}
                 {projectTypes.length > 0 && (
-                  <div className='border rounded-lg p-4 bg-green-50'>
+                  <div className='rounded-lg border bg-green-50 p-3 sm:p-4'>
                     <h4 className='font-semibold mb-3'>{t('step2.projectTypes.title')}</h4>
                     <p className='text-sm text-gray-600 mb-3'>
                       {t('step2.projectTypes.description')}
                     </p>
-                    <div className='grid grid-cols-2 md:grid-cols-3 gap-3'>
+                    <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3'>
                       {projectTypes.map((type) => (
                         <div key={type} className='flex items-center space-x-2'>
                           <Checkbox
@@ -1003,7 +1015,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                             htmlFor={`type-${subproject.id}-${type}`}
                             className='text-sm'
                           >
-                            {type}
+                            {ct(type)}
                           </Label>
                         </div>
                       ))}
@@ -1052,13 +1064,13 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                 {/* MERGED: Dynamic Professional Input Fields now inside What's Included */}
 
                 {/* Pricing */}
-                <div className='border rounded-lg p-4 bg-blue-50'>
+                <div className='rounded-lg border bg-blue-50 p-3 sm:p-4'>
                   <h4 className='font-semibold mb-4 flex items-center'>
                     <DollarSign className='w-4 h-4 mr-2' />
                     {t('step2.pricing.title')}
                   </h4>
 
-                  <div className='w-full flex gap-4'>
+                  <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
                     <div>
                       <Label>{t('step2.pricing.typeLabel')}</Label>
                       <Select
@@ -1070,7 +1082,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                           );
                         }}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className='w-full min-w-0'>
                           <SelectValue placeholder={t('step2.pricing.typePlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -1177,9 +1189,9 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
 
                     {subproject.pricing.type === 'rfq' && (
                       <>
-                        <div className='md:col-span-2'>
+                        <div className='min-w-0 lg:col-span-2'>
                           <Label>{t('step2.pricing.rangeLabel')}</Label>
-                          <div className='flex space-x-2'>
+                          <div className='flex gap-2'>
                             <Input
                               type='number'
                               min='0'
@@ -1283,7 +1295,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                 </div>
 
                 {/* What's Included */}
-                <div className='border rounded-lg p-4'>
+                <div className='rounded-lg border p-3 sm:p-4'>
                   <div className='mb-4'>
                     <h4 className='font-semibold flex items-center mb-4'>
                       <Shield className='w-4 h-4 mr-2' />
@@ -1348,11 +1360,11 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                         </div>
 
                         {/* Add Material Form */}
-                        <div className='grid grid-cols-12 gap-2 mb-4'>
+                        <div className='mb-4 grid grid-cols-2 gap-2 md:grid-cols-12'>
                           <Input
                             id={`material-name-${subproject.id}`}
                             placeholder={t('step2.included.materialNamePlaceholder')}
-                            className='col-span-4'
+                            className='col-span-2 md:col-span-4'
                             onKeyPress={(e) => {
                               if (e.key === 'Enter') {
                                 e.preventDefault();
@@ -1424,22 +1436,23 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                           <Input
                             id={`material-qty-${subproject.id}`}
                             placeholder={t('step2.included.quantityPlaceholder')}
-                            className='col-span-2'
+                            className='md:col-span-2'
                           />
                           <Input
                             id={`material-unit-${subproject.id}`}
                             placeholder={t('step2.included.unitPlaceholder')}
-                            className='col-span-2'
+                            className='md:col-span-2'
                           />
                           <Input
                             id={`material-desc-${subproject.id}`}
                             placeholder={t('step2.included.descriptionPlaceholder')}
-                            className='col-span-3'
+                            className='col-span-2 md:col-span-3'
                           />
                           <Button
                             variant='outline'
                             size='sm'
-                            className='col-span-1'
+                            className='col-span-2 h-9 md:col-span-1'
+                            aria-label={t('common.add')}
                             onClick={() => {
                               const name = (
                                 document.getElementById(
@@ -1561,6 +1574,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                             key={field.fieldName}
                             variant='outline'
                             size='sm'
+                            className='h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left'
                             onClick={() =>
                               addIncludedItem(
                                 subproject.id,
@@ -1576,10 +1590,10 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                               (inc) => inc.fieldName === field.fieldName
                             )}
                           >
-                            {field.label}
+                            {ct(field.label)}
                             {field.unit && (
                               <span className='text-gray-500 text-xs ml-1'>
-                                ({field.unit})
+                                ({unitDisplay(field.unit)})
                               </span>
                             )}
                           </Button>
@@ -1599,6 +1613,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                           key={index}
                           variant='outline'
                           size='sm'
+                          className='h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left'
                           onClick={() =>
                             item.fieldName
                               ? addIncludedItem(
@@ -1698,14 +1713,14 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                               : 'bg-gray-50 border-gray-200'
                               }`}
                           >
-                            <div className='flex items-center justify-between mb-2'>
-                              <span className='text-sm font-medium'>
+                            <div className='mb-2 flex items-center justify-between gap-2'>
+                              <span className='min-w-0 break-words text-sm font-medium'>
                                 {getIncludedItemLabel(item)}
                                 {dynamicField?.isRequired && (
                                   <span className='text-red-500 ml-1'>*</span>
                                 )}
                               </span>
-                              <div className='flex items-center space-x-2'>
+                              <div className='flex shrink-0 items-center space-x-2'>
                                 {item.isCustom && (
                                   <Badge variant='outline' className='text-xs'>
                                     {t('step2.included.customBadge')}
@@ -1749,8 +1764,8 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                     <SelectTrigger className='h-8'>
                                       <SelectValue
                                         placeholder={
-                                          dynamicField.placeholder ||
-                                          t('step2.included.selectFieldPlaceholder', { field: dynamicField.label })
+                                          ct(dynamicField.placeholder) ||
+                                          t('step2.included.selectFieldPlaceholder', { field: ct(dynamicField.label) })
                                         }
                                       />
                                     </SelectTrigger>
@@ -1764,7 +1779,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                             key={option}
                                             value={option}
                                           >
-                                            {option}
+                                            {ct(option)}
                                           </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -1787,8 +1802,8 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                         );
                                       }}
                                       placeholder={
-                                        dynamicField.placeholder ||
-                                        t('step2.included.enterFieldPlaceholder', { field: dynamicField.label })
+                                        ct(dynamicField.placeholder) ||
+                                        t('step2.included.enterFieldPlaceholder', { field: ct(dynamicField.label) })
                                       }
                                       className='h-8'
                                     />
@@ -1899,8 +1914,8 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                       );
                                     }}
                                     placeholder={
-                                      dynamicField.placeholder ||
-                                      t('step2.included.enterFieldPlaceholder', { field: dynamicField.label })
+                                      ct(dynamicField.placeholder) ||
+                                      t('step2.included.enterFieldPlaceholder', { field: ct(dynamicField.label) })
                                     }
                                     className='h-8'
                                   />
@@ -1918,8 +1933,8 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                       )
                                     }
                                     placeholder={
-                                      dynamicField.placeholder ||
-                                      t('step2.included.enterFieldPlaceholder', { field: dynamicField.label })
+                                      ct(dynamicField.placeholder) ||
+                                      t('step2.included.enterFieldPlaceholder', { field: ct(dynamicField.label) })
                                     }
                                     className='h-8'
                                   />
@@ -1943,13 +1958,13 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                 </div>
 
                 {/* Timing */}
-                <div className='border rounded-lg p-4 bg-green-50'>
+                <div className='rounded-lg border bg-green-50 p-3 sm:p-4'>
                   <h4 className='font-semibold mb-4 flex items-center'>
                     <Clock className='w-4 h-4 mr-2' />
                     {t('step2.timing.title')}
                   </h4>
 
-                  <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+                  <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                     <div>
                       <Label className={subproject.preparationDuration?.value === undefined ? 'text-red-500' : ''}>{t('step2.timing.preparationLabel')}</Label>
                       <div className='flex space-x-2'>
@@ -1981,7 +1996,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                             })
                           }
                         >
-                          <SelectTrigger className='w-24'>
+                          <SelectTrigger className='w-24 shrink-0'>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1999,7 +2014,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                       <>
                         <div>
                           <Label>{t('step2.timing.executionRangeLabel')}</Label>
-                          <div className='flex space-x-2'>
+                          <div className='flex flex-wrap gap-2'>
                             <Input
                               type='number'
                               min='1'
@@ -2042,7 +2057,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 });
                               }}
                               placeholder={t('step2.included.minPlaceholder')}
-                              className={`w-20 ${subproject.errors?.executionDurationRange
+                              className={`w-auto min-w-20 flex-1 basis-20 ${subproject.errors?.executionDurationRange
                                 ? 'border-red-500'
                                 : ''
                                 }`}
@@ -2092,7 +2107,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 });
                               }}
                               placeholder={t('step2.included.maxPlaceholder')}
-                              className={`w-20 ${subproject.errors?.executionDurationRange
+                              className={`w-auto min-w-20 flex-1 basis-20 ${subproject.errors?.executionDurationRange
                                 ? 'border-red-500'
                                 : ''
                                 }`}
@@ -2108,7 +2123,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 })
                               }
                             >
-                              <SelectTrigger className='w-24'>
+                              <SelectTrigger className='w-24 shrink-0'>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -2161,7 +2176,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 })
                               }
                             >
-                              <SelectTrigger className='w-24'>
+                              <SelectTrigger className='w-24 shrink-0'>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -2223,7 +2238,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 })
                               }
                             >
-                              <SelectTrigger className='w-24'>
+                              <SelectTrigger className='w-24 shrink-0'>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -2294,7 +2309,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 })
                               }
                             >
-                              <SelectTrigger className='w-24'>
+                              <SelectTrigger className='w-24 shrink-0'>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -2351,7 +2366,7 @@ const Step2Subprojects = forwardRef<Step2Ref, Step2Props>(function Step2Subproje
                                 })
                               }
                             >
-                              <SelectTrigger className='w-24'>
+                              <SelectTrigger className='w-24 shrink-0'>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>

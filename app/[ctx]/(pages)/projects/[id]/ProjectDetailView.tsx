@@ -71,6 +71,7 @@ import TierBadge from '@/components/dashboard/TierBadge';
 import { useTierColors } from '@/lib/tierColors';
 import { trackBeginRfq, trackEvent, trackProfessionalContact, trackProjectView } from '@/lib/analytics';
 import { translateContentText, translatedLabel } from '@/lib/contentTranslations';
+import { useCatalogNames } from '@/lib/catalog/catalogNames';
 import { durationCount } from '@/lib/packageDuration';
 import { ContentTranslationsProvider } from '@/components/i18n/ContentTranslationsProvider';
 import ProfileImage from '@/components/ProfileImage';
@@ -176,13 +177,14 @@ const RatingSummary = ({ ratingsSummary, size = 'md' }: RatingSummaryProps) => {
 };
 
 type ProvidedByCardProps = {
+  className?: string;
   pro: Project['professionalId'];
   stats?: Project['professionalStats'];
   /** Explicit zone, so the server and the first client render show the same month. */
   timeZone: string;
 };
 
-const ProvidedByCard = ({ pro, stats, timeZone }: ProvidedByCardProps) => {
+const ProvidedByCard = ({ className, pro, stats, timeZone }: ProvidedByCardProps) => {
   const t = useTranslations('projects');
   const { levelColor } = useTierColors();
   const { intl } = useFormatLocale();
@@ -199,7 +201,7 @@ const ProvidedByCard = ({ pro, stats, timeZone }: ProvidedByCardProps) => {
     : undefined;
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>{t('providedBy.title')}</CardTitle>
       </CardHeader>
@@ -321,6 +323,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
   const { intl } = useFormatLocale();
   const { formatPrice } = useCurrency();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const { serviceName, categoryName } = useCatalogNames();
   const [project, setProject] = useState<Project | null>(initialProject);
   // Machine translations of the professional's text in the page language (shown, never submitted).
   const ct = <T extends string | null | undefined>(value: T) =>
@@ -391,6 +394,17 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
     }
     fetchProject();
   }, [projectId]);
+
+  // Counts the visit for the booking rate (projects booked / viewed). The server keeps one per visitor and day.
+  const viewedProjectId = project?._id;
+  const isOwnProject = Boolean(user?._id && project?.professionalId?._id === user._id);
+  useEffect(() => {
+    if (authLoading || !viewedProjectId || isOwnProject) return;
+    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/public/projects/${viewedProjectId}/view`, {
+      method: 'POST',
+      credentials: 'include',
+    }).catch(() => { /* best effort */ });
+  }, [authLoading, viewedProjectId, isOwnProject]);
 
   useEffect(() => {
     setInitialFavorited(null);
@@ -831,12 +845,13 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
           </Button>
         </Link>
 
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>
+        {/* One column below lg, where both columns dissolve and `order-*` sets the reading order. */}
+        <div className='flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:gap-8'>
           {/* Main Content */}
-          <div className='lg:col-span-2 space-y-6'>
+          <div className='contents lg:col-span-2 lg:block lg:space-y-6'>
             {/* Image Gallery with Carousel */}
             {project.media.images.length > 0 && (
-              <Card>
+              <Card className='order-1 lg:order-none'>
                 <CardContent className='p-0'>
                   <div className='relative h-96 w-full group'>
                     <Image
@@ -914,7 +929,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
             )}
 
             {/* Project Details */}
-            <Card>
+            <Card className='order-2 lg:order-none'>
               <CardHeader>
                 <div className='flex items-start justify-between gap-3'>
                   <div>
@@ -925,9 +940,9 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
                       <RatingSummary ratingsSummary={ratingsSummary} size='md' />
                     )}
                     <CardDescription className='text-base flex flex-wrap gap-2'>
-                      <Badge className='mb-2'>{project.category}</Badge>
+                      <Badge className='mb-2'>{categoryName(project.category)}</Badge>
                       <Badge className='mb-2' variant='outline'>
-                        {project.service}
+                        {serviceName(project.service)}
                       </Badge>
                       {priceModelLabel && (
                         <Badge className='mb-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-0'>
@@ -1072,7 +1087,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
             </Card>
 
             {hasQualityHighlights && (
-              <Card>
+              <Card className='order-7 lg:order-none'>
                 <CardHeader>
                   <CardTitle className='flex items-center gap-2'>
                     <Shield className='h-5 w-5 text-green-600' />
@@ -1133,7 +1148,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
 
             {/* Customer Presence, Conditions & Warnings */}
             {hasPresenceConditionsSection && (
-              <Card>
+              <Card className='order-8 lg:order-none'>
                 <CardHeader>
                   <CardTitle className='flex items-center gap-2'>
                     <FileText className='h-5 w-5 text-blue-600' />
@@ -1225,7 +1240,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
 
             {/* FAQ */}
             {(project.faq?.length || 0) > 0 && (
-              <Card>
+              <Card className='order-9 lg:order-none'>
                 <CardHeader>
                   <CardTitle>{t('page.faqTitle')}</CardTitle>
                 </CardHeader>
@@ -1240,7 +1255,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
               </Card>
             )}
 
-            <Card>
+            <Card className='order-10 lg:order-none'>
               <CardHeader>
                 <div className='flex items-center justify-between'>
                   <CardTitle>{t('page.reviewsTitle')}</CardTitle>
@@ -1380,10 +1395,10 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
           </div>
 
           {/* Sidebar */}
-          <div className='space-y-6'>
+          <div className='contents lg:block lg:space-y-6'>
 
             {project.subprojects.length > 0 && (
-              <div className='bg-white rounded-lg shadow-sm p-4'>
+              <div className='order-3 min-w-0 rounded-lg bg-white p-4 shadow-sm lg:order-none'>
                 <SubprojectComparisonTable
                   subprojects={project.subprojects}
                   onSelectPackage={handleSelectPackage}
@@ -1403,12 +1418,12 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
             )}
 
             {project.professionalId && (
-              <ProvidedByCard pro={project.professionalId} stats={project.professionalStats} timeZone={viewerTimeZone} />
+              <ProvidedByCard className='order-5 lg:order-none' pro={project.professionalId} stats={project.professionalStats} timeZone={viewerTimeZone} />
             )}
 
             {/* Extra Options */}
             {project.extraOptions.length > 0 && (
-              <Card>
+              <Card className='order-4 lg:order-none'>
                 <CardHeader>
                   <CardTitle>{t('page.addOnOptions')}</CardTitle>
                 </CardHeader>
@@ -1437,7 +1452,7 @@ export default function ProjectDetailView({ initialProject, serverNow }: Project
 
             {/* Company Working Hours & Availability */}
             {project.professionalId.companyAvailability && (
-              <Card>
+              <Card className='order-6 lg:order-none'>
                 <CardHeader>
                   <CardTitle className='flex items-center gap-2'>
                     <Clock className='h-5 w-5' />

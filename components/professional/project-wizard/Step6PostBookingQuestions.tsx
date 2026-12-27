@@ -22,7 +22,9 @@ import {
 } from "lucide-react"
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 import ProfessionalAttachments from "./ProfessionalAttachments"
+import { useWizardTemplateText } from "./wizardTemplates"
 
 interface IPostBookingQuestion {
   id: string
@@ -128,6 +130,8 @@ const QUESTION_TYPES = [
 
 export default function Step6PostBookingQuestions({ data, onChange, onValidate }: Step6Props) {
   const t = useTranslations('projectWizardSteps')
+  const { serviceName } = useCatalogNames()
+  const templateText = useWizardTemplateText()
   // Same stable ids as the RFQ step: saved questions come back without one.
   const [postBookingQuestions, setPostBookingQuestions] = useState<IPostBookingQuestion[]>(
     () => withQuestionIds(data.postBookingQuestions || [])
@@ -270,7 +274,7 @@ export default function Step6PostBookingQuestions({ data, onChange, onValidate }
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm text-gray-600">
               {t('step6.createdCount', { count: postBookingQuestions.length })}
             </div>
@@ -303,7 +307,7 @@ export default function Step6PostBookingQuestions({ data, onChange, onValidate }
           <CardTitle className="text-lg">{t('common.quickAddTemplates')}</CardTitle>
           <CardDescription>
             {data.service
-              ? t('step6.templatesDescription', { service: data.service })
+              ? t('step6.templatesDescription', { service: serviceName(data.service) })
               : t('step6.templatesDescriptionFallback')}
           </CardDescription>
         </CardHeader>
@@ -314,10 +318,10 @@ export default function Step6PostBookingQuestions({ data, onChange, onValidate }
               return (
                 <div key={index} className="border rounded-lg p-4 hover:bg-gray-50">
                   <div className="flex justify-between items-start">
-                    <div className="flex-1 pr-4">
-                      <div className="flex items-center space-x-2 mb-2">
+                    <div className="min-w-0 flex-1 pr-4">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
                         <IconComponent className="w-4 h-4 text-gray-500" />
-                        <span className="font-medium text-sm">{template.question}</span>
+                        <span className="font-medium text-sm">{templateText(template.question)}</span>
                         {template.isRequired && (
                           <Badge variant="destructive" className="text-xs">{t('common.required')}</Badge>
                         )}
@@ -332,7 +336,7 @@ export default function Step6PostBookingQuestions({ data, onChange, onValidate }
                         <div className="flex flex-wrap gap-1 mt-2">
                           {template.options.slice(0, 3).map((option, i) => (
                             <Badge key={i} variant="outline" className="text-xs">
-                              {option}
+                              {templateText(option)}
                             </Badge>
                           ))}
                           {template.options.length > 3 && (
@@ -498,13 +502,13 @@ export default function Step6PostBookingQuestions({ data, onChange, onValidate }
                 return (
                   <div key={question.id} className="border rounded-lg p-4">
                     <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium text-green-600">
                             {t('common.questionIndex', { index: index + 1 })}
                           </span>
                           <IconComponent className="w-4 h-4 text-gray-500" />
-                          <span className="font-medium">{question.question}</span>
+                          <span className="font-medium">{templateText(question.question)}</span>
                           {question.isRequired && (
                             <Badge variant="destructive" className="text-xs">{t('common.required')}</Badge>
                           )}
@@ -521,7 +525,7 @@ export default function Step6PostBookingQuestions({ data, onChange, onValidate }
                           <div className="flex flex-wrap gap-1 mb-3">
                             {question.options.map((option, i) => (
                               <Badge key={i} variant="outline" className="text-xs">
-                                {option}
+                                {templateText(option)}
                               </Badge>
                             ))}
                           </div>

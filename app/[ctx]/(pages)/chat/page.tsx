@@ -45,6 +45,7 @@ import {
 import { cn, getAuthToken } from "@/lib/utils";
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale";
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage";
+import { plainText } from "@/lib/search/plainText";
 import ProfileImage from '@/components/ProfileImage';
 
 const isAllowedRole = (role?: string) => role === "customer" || role === "professional";
@@ -193,7 +194,7 @@ function ChatContent() {
 
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
-    const q = searchQuery.toLowerCase();
+    const q = plainText(searchQuery.trim());
     return conversations.filter((c) => {
       const other = conversationCounterparty(c, userRole);
       // A tombstoned counterparty may still carry its old name or email. A
@@ -202,7 +203,7 @@ function ChatContent() {
       if (isAnonymizedIdentity(other)) return false;
       const name = other?.username || other?.name || "";
       const email = other?.email || "";
-      return name.toLowerCase().includes(q) || email.toLowerCase().includes(q);
+      return plainText(name).includes(q) || plainText(email).includes(q);
     });
   }, [conversations, searchQuery, userRole]);
 

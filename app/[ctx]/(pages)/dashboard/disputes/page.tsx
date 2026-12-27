@@ -16,6 +16,7 @@ import { useFormatLocale } from "@/lib/i18n/useFormatLocale"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { facetCount, readFacetCounts } from "@/lib/dashboardOverview"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 type DisputeStatusFilter = "all" | "open" | "resolved"
 
@@ -52,6 +53,7 @@ export default function DashboardDisputesPage() {
   const router = useRouter()
   const pathname = useVisiblePathname()
   const t = useTranslations("dashboard")
+  const { serviceName } = useCatalogNames()
   const { intl } = useFormatLocale()
 
   const [items, setItems] = useState<DisputeRecord[]>([])
@@ -123,7 +125,7 @@ export default function DashboardDisputesPage() {
   const serviceOptions = Array.from(new Set([
     ...Object.keys(serviceCounts ?? {}),
     ...(serviceFilter !== "all" ? [serviceFilter] : []),
-  ])).sort((a, b) => a.localeCompare(b))
+  ])).sort((a, b) => serviceName(a).localeCompare(serviceName(b)))
   const statusOptions: Array<{ value: DisputeStatusFilter; label: string }> = [
     { value: "all", label: t("disputes.allStatuses") },
     { value: "open", label: t("disputes.statusOpen") },
@@ -163,7 +165,7 @@ export default function DashboardDisputesPage() {
               <SelectItem value="all">{t("disputes.allServices")}</SelectItem>
               {serviceOptions.map((service) => (
                 <SelectItem key={service} value={service}>
-                  {serviceCounts ? `${service} (${facetCount(serviceCounts, service)})` : service}
+                  {serviceCounts ? `${serviceName(service)} (${facetCount(serviceCounts, service)})` : serviceName(service)}
                 </SelectItem>
               ))}
             </SelectContent>

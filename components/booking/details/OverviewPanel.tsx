@@ -41,6 +41,7 @@ import {
   useDetailDisplayTimeZone,
   useDetailT,
 } from "./DetailPrimitives"
+import { useCatalogNames } from "@/lib/catalog/catalogNames"
 
 interface OverviewPanelProps {
   booking: RawBookingRecord
@@ -84,6 +85,7 @@ export function OverviewPanel({
 }: OverviewPanelProps) {
   const tabAvailable = (tab: DetailTab) => !unavailableTabs?.[tab]
   const t = useTranslations("bookings")
+  const { serviceName, categoryName } = useCatalogNames()
   const dt = useDetailT()
   const { formatMoney } = useCurrency()
   const { intl } = useFormatLocale()
@@ -300,9 +302,9 @@ export function OverviewPanel({
           <DetailField label={dt("fields.priceModel", "Price model")} empty={!details?.booking?.priceModel}>
             <EnumText prefix="details.enums.pricingType" value={priceModelKey(details?.booking?.priceModel) ?? details?.booking?.priceModel} />
           </DetailField>
-          <DetailField label={dt("fields.serviceType", "Service type")} empty={!serviceType}>{serviceType}</DetailField>
-          <DetailField label={dt("fields.category", "Category")} empty={!category}>{category}</DetailField>
-          <DetailField label={dt("fields.service", "Service")} empty={!service}>{service}</DetailField>
+          <DetailField label={dt("fields.serviceType", "Service type")} empty={!serviceType}>{serviceName(serviceType)}</DetailField>
+          <DetailField label={dt("fields.category", "Category")} empty={!category}>{categoryName(category)}</DetailField>
+          <DetailField label={dt("fields.service", "Service")} empty={!service}>{serviceName(service)}</DetailField>
           <DetailField label={dt("fields.createdAt", "Requested / created")} empty={!createdAt}>
             {formatInstant(createdAt, intl, displayTimeZone.timeZone)}
           </DetailField>
@@ -743,8 +745,8 @@ export function OverviewPanel({
             <p className="mt-0.5">{dt("overview.liveProjectWarning", "This is today's project data and may differ from the original booking. It is not the recorded agreement.")}</p>
             <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <DetailField label={dt("fields.title", "Title")} empty={!liveProject.title}>{liveProject.title}</DetailField>
-              <DetailField label={dt("fields.category", "Category")} empty={!liveProject.category}>{liveProject.category}</DetailField>
-              <DetailField label={dt("fields.service", "Service")} empty={!liveProject.service}>{liveProject.service}</DetailField>
+              <DetailField label={dt("fields.category", "Category")} empty={!liveProject.category}>{categoryName(liveProject.category)}</DetailField>
+              <DetailField label={dt("fields.service", "Service")} empty={!liveProject.service}>{serviceName(liveProject.service)}</DetailField>
             </dl>
             {booking.project?._id && tabAvailable("booking") ? (
               <button
