@@ -1047,6 +1047,18 @@ export function slugify(input: string): string {
 
 // ---------- Site-wide auto-translation (admin) ----------
 
+/** Which part of the existing content a site-wide run covers; `all` also refreshes outdated translations. */
+export type TranslationRunScope = "all" | "missing" | "failed";
+
+/** One cause of untranslated content, with the first few items it applies to. */
+export interface TranslationFailureGroup {
+  code: string;
+  reason: string;
+  count: number;
+  /** `id` opens a CMS item in the editor; `locale` is the language concerned. */
+  examples: Array<{ label: string; id?: string; locale?: string }>;
+}
+
 /** CMS translation coverage (`GET /api/admin/cms/translation-backfill`). */
 export interface CmsTranslationOverview {
   /** False when AZURE_TRANSLATOR_KEY is not set on the API server. */
@@ -1054,8 +1066,11 @@ export interface CmsTranslationOverview {
   disabledReason?: string;
   /** Originals (content written by an admin, any language). */
   sources: number;
-  /** Originals without a translation in at least one other language. */
+  /** Originals without a translation in at least one other language, other than by a failure. */
   missing: number;
+  /** Originals whose last run failed for a language. Absent on an API older than this page. */
+  failed?: number;
+  failures?: TranslationFailureGroup[];
   queued: number;
   running: number;
 }
@@ -1068,6 +1083,11 @@ export interface ContentTranslationStatus {
   done: number;
   failed: number;
   running: number;
+  /** Why texts failed, and why waiting texts are not being translated. Absent on an older API. */
+  failures?: TranslationFailureGroup[];
+  waitingReasons?: TranslationFailureGroup[];
+  /** Answer to a run only: how many texts it put in the queue. */
+  queued?: number;
 }
 
 export async function adminGetCmsTranslationOverview(): Promise<CmsTranslationOverview> {
@@ -1075,9 +1095,13 @@ export async function adminGetCmsTranslationOverview(): Promise<CmsTranslationOv
   return parseJsonRequired<CmsTranslationOverview>(res);
 }
 
-/** Super admin: machine-translate every existing original that misses a language. */
-export async function adminRunCmsTranslationBackfill(): Promise<CmsTranslationOverview> {
-  const res = await authFetch(`${API}/api/admin/cms/translation-backfill`, { method: "POST" });
+/** Super admin: machine-translate the existing originals in `scope`. */
+export async function adminRunCmsTranslationBackfill(scope: TranslationRunScope): Promise<CmsTranslationOverview> {
+  const res = await authFetch(`${API}/api/admin/cms/translation-backfill`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scope }),
+  });
   return parseJsonRequired<CmsTranslationOverview>(res);
 }
 
@@ -1086,14 +1110,12 @@ export async function adminGetContentTranslationStatus(): Promise<ContentTransla
   return parseJsonRequired<ContentTranslationStatus>(res);
 }
 
-/** Super admin: queue the service catalogue and every visible project for translation. */
-export async function adminRunContentTranslationBackfill(
-  options: { retryFailed?: boolean } = {}
-): Promise<ContentTranslationStatus> {
+/** Super admin: translate the texts in `scope` of the service catalogue and every visible project. */
+export async function adminRunContentTranslationBackfill(scope: TranslationRunScope): Promise<ContentTranslationStatus> {
   const res = await authFetch(`${API}/api/admin/content-translations/backfill`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ retryFailed: options.retryFailed === true }),
+    body: JSON.stringify({ scope }),
   });
   return parseJsonRequired<ContentTranslationStatus>(res);
 }
