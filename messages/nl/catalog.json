@@ -101,7 +101,7 @@
         "description": "Visualiseer je project voordat het begint."
       },
       "plumbing-services": {
-        "name": "Loodgieterswerk",
+        "name": "Loodgieter",
         "description": "Lekkende kranen, nieuwe installaties en meer."
       },
       "electrical-work": {
@@ -181,7 +181,7 @@
         "name": "Vloerinstallatie"
       },
       "demolition-services": {
-        "name": "Sloopwerkzaamheden"
+        "name": "Afbraakwerken"
       },
       "architectural-design": {
         "name": "Architecturaal ontwerp"
@@ -271,7 +271,7 @@
         "name": "Grondige huisschoonmaak"
       },
       "window-cleaning": {
-        "name": "Ramen wassen"
+        "name": "Ruitenwasser"
       },
       "gutter-cleaning": {
         "name": "Goten reinigen"
