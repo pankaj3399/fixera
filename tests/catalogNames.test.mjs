@@ -27,7 +27,17 @@ test('CA3-1: category and service names are shown in the visitor language', () =
   const fr = translator('fr')
   assert.equal(translateCatalogName(nl, 'categories', 'Small tasks'), 'Kleine klussen')
   assert.equal(translateCatalogName(fr, 'categories', 'Outdoor work'), 'Travaux extérieurs')
-  assert.equal(translateCatalogName(nl, 'services', 'Plumbing'), 'Loodgieterswerk')
+  assert.equal(translateCatalogName(nl, 'services', 'Plumbing'), 'Loodgieter')
+  // The names the live catalogue uses, as the client worded them (27 December).
+  for (const [stored, dutch] of Object.entries({
+    Organizer: 'Opruimcoach & Ordener',
+    'Window Cleaning': 'Ruitenwasser',
+    'Smart Home': 'Slimme Woning Domotica',
+    'Demolition Service': 'Afbraakwerken',
+    'Solar Panel & Battery': 'Zonnepanelen & Batterij',
+    'Structural Works': 'Ruwbouw',
+    'Home Survey': 'Woninginspectie: EPC & Asbest',
+  })) assert.equal(translateCatalogName(nl, 'services', stored), dutch)
   assert.equal(translateCatalogName(fr, 'services', 'Painter & Wallpaperer'), 'Peintre-tapissier')
   assert.equal(translateCatalogName(nl, 'services', 'painter-wallpaperer'), 'Schilder en behanger', 'a slug works too')
   // Unknown names and translators without has() keep the recorded name.
