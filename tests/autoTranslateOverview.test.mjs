@@ -8,7 +8,7 @@ register('./swc-loader.mjs', import.meta.url)
 const cms = await import('@/lib/cms.ts')
 const React = await import('react')
 const { renderToStaticMarkup } = await import('react-dom/server')
-const { TranslationReasons, TranslationRunButtons } = await import('@/components/cms/AutoTranslateOverview.tsx')
+const { CmsTranslationSummary, TranslationReasons, TranslationRunButtons } = await import('@/components/cms/AutoTranslateOverview.tsx')
 
 const buttons = (props) => {
   const html = renderToStaticMarkup(
@@ -59,6 +59,29 @@ test('each cause of a failure is shown once with its items; CMS items open in th
   for (const groups of [undefined, []]) {
     assert.equal(renderToStaticMarkup(React.createElement(TranslationReasons, { title: 'x', tone: 'failed', groups })), '')
   }
+})
+
+test('texts that wait for the translation service get their own box', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(TranslationReasons, {
+      title: 'Why texts are still waiting',
+      tone: 'waiting',
+      groups: [{ code: 'rate_limited', reason: 'Too many requests.', count: 1200, examples: [{ label: 'Wall preparation' }] }],
+    }),
+  )
+  assert.match(html, /amber/)
+  assert.match(html, /<strong>1200×<\/strong> Too many requests\./)
+  assert.match(html, /and 1199 more/)
+})
+
+test('the summary never calls failed items complete or says that 0 are missing', () => {
+  const summary = (missing, failed) =>
+    renderToStaticMarkup(React.createElement(CmsTranslationSummary, { sources: 7, missing, failed })).replace(/<[^>]+>/g, '').trim()
+  assert.equal(summary(0, 0), 'All 7 items have every language.')
+  assert.equal(summary(0, 7), '7 of 7 items have a failed translation.')
+  assert.equal(summary(0, 1), '1 of 7 items has a failed translation.')
+  assert.equal(summary(3, 2), '3 of 7 items are missing a translation, 2 failed.')
+  assert.equal(summary(1, 0), '1 of 7 items is missing a translation.')
 })
 
 test('a run tells the API which part to translate', async () => {

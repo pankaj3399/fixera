@@ -22,7 +22,7 @@ import {
 const POLL_MS = 5_000
 
 const RUN_STARTED: Record<TranslationRunScope, string> = {
-  all: "Translating everything that is missing, outdated or failed, in the background.",
+  all: "Checking everything and translating what is missing, outdated or failed, in the background.",
   missing: "Translating what is missing, in the background.",
   failed: "Retrying the failed translations in the background.",
 }
@@ -95,6 +95,30 @@ function languageName(locale: string): string {
   } catch {
     return locale
   }
+}
+
+/** How many items lack a translation, in one sentence. */
+export function CmsTranslationSummary({ sources, missing, failed }: { sources: number; missing: number; failed: number }) {
+  if (missing === 0 && failed === 0) {
+    return (
+      <span className="inline-flex items-center gap-1 text-emerald-700">
+        <CheckCircle2 size={14} /> All {sources} items have every language.
+      </span>
+    )
+  }
+  if (missing === 0) {
+    return (
+      <span className="text-red-700">
+        <strong>{failed}</strong> of {sources} items {failed === 1 ? "has" : "have"} a failed translation.
+      </span>
+    )
+  }
+  return (
+    <>
+      <strong>{missing}</strong> of {sources} items {missing === 1 ? "is" : "are"} missing a translation
+      {failed > 0 && <span className="text-red-700">, {failed} failed</span>}.
+    </>
+  )
 }
 
 /** "Translate all", and the two runs that do only part of that. */
@@ -289,16 +313,7 @@ export default function AutoTranslateOverview({ canRun }: { canRun: boolean }) {
           <div className="text-xs font-semibold uppercase tracking-wide text-rose-400">Blogs, news, FAQ &amp; pages</div>
           {cms ? (
             <p className="mt-1 text-sm text-rose-900">
-              {cms.missing === 0 && !cms.failed ? (
-                <span className="inline-flex items-center gap-1 text-emerald-700">
-                  <CheckCircle2 size={14} /> All {cms.sources} items have every language.
-                </span>
-              ) : (
-                <>
-                  <strong>{cms.missing}</strong> of {cms.sources} items {cms.missing === 1 ? "is" : "are"} missing a translation
-                  {cms.failed ? <span className="text-red-700">, {cms.failed} failed</span> : null}.
-                </>
-              )}
+              <CmsTranslationSummary sources={cms.sources} missing={cms.missing} failed={cms.failed ?? 0} />
               {cmsBackfillActive(cms) && (
                 <span className="ml-2 inline-flex items-center gap-1 text-xs text-rose-500">
                   <Loader2 size={12} className="animate-spin" /> translating ({cms.queued} queued)
