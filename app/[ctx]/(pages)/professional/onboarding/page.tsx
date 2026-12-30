@@ -21,7 +21,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import AddressAutocomplete, { PlaceData } from '@/components/professional/project-wizard/AddressAutocomplete'
 import EmployeeManagement from '@/components/TeamManagement'
 import DualVerificationComponent from '@/components/DualVerificationComponent'
-import { EU_COUNTRIES } from '@/lib/countries'
+import { EU_COUNTRIES, findCountry } from '@/lib/countries'
+import BusinessCountrySelect from '@/components/BusinessCountrySelect'
 import { getAuthToken, buildUsernameSuggestionParams } from '@/lib/utils'
 import { formatVATNumber, getVATCountryName, isEUVatNumber, validateVATFormat, validateVATWithAPI, updateProfessionalBusinessProfile, submitForVerification, COUNTRY_NAMES } from '@/lib/vatValidation'
 import { CompanyAvailability, DayAvailability, DEFAULT_COMPANY_AVAILABILITY } from '@/lib/defaults/companyAvailability'
@@ -202,14 +203,7 @@ const VAT_ERROR_KEYS = {
   network: 'onboarding.vatFormat.network',
 } as const
 
-const toCountryCode = (value?: string) => {
-  if (!value) return 'BE'
-  const trimmed = value.trim()
-  const byCode = EU_COUNTRIES.find((country) => country.code.toLowerCase() === trimmed.toLowerCase())
-  if (byCode) return byCode.code
-  const byName = EU_COUNTRIES.find((country) => country.name.toLowerCase() === trimmed.toLowerCase())
-  return byName?.code || 'BE'
-}
+const toCountryCode = (value?: string) => findCountry(value)?.code ?? 'BE'
 
 const timeToMinutes = (value: string): number | null => {
   const match = /^(\d{2}):(\d{2})$/.exec(value)
@@ -730,11 +724,13 @@ function BusinessDetailsStep({
         </div>
 
         <div className="space-y-2">
-          <Label className="text-sm font-medium text-gray-700">{t('onboarding.business.country')}</Label>
-          <Input
+          <Label htmlFor="business-country" className="text-sm font-medium text-gray-700">{t('onboarding.business.country')}</Label>
+          <BusinessCountrySelect
+            id="business-country"
             value={businessInfo.country}
-            onChange={(e) => setBusinessInfo(prev => ({ ...prev, country: e.target.value }))}
-            className="rounded-xl"
+            onChange={(country) => setBusinessInfo(prev => ({ ...prev, country }))}
+            placeholder={t('onboarding.idUpload.selectCountry')}
+            className="w-full rounded-xl"
           />
         </div>
 
@@ -1365,7 +1361,7 @@ function ProfessionalOnboardingContent() {
         companyName: user.businessInfo?.companyName || '',
         address: user.businessInfo?.address || '',
         city: user.businessInfo?.city || '',
-        country: user.businessInfo?.country || '',
+        country: findCountry(user.businessInfo?.country)?.name ?? user.businessInfo?.country ?? '',
         postalCode: user.businessInfo?.postalCode || '',
         username: user.username || '',
       }))
@@ -1498,7 +1494,11 @@ function ProfessionalOnboardingContent() {
       setBusinessInfo(prev => ({
         ...prev,
         city: cityComponent?.long_name || prev.city,
-        country: countryComponent?.long_name || prev.country,
+        // Google names the country in the site language ("België"); store ours.
+        // A country we do not offer is left for the user to choose.
+        country: countryComponent
+          ? (findCountry(countryComponent.short_name) ?? findCountry(countryComponent.long_name))?.name ?? ''
+          : prev.country,
         postalCode: postalComponent?.long_name || prev.postalCode,
       }))
     }

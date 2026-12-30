@@ -28,7 +28,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getAuthToken, buildUsernameSuggestionParams, usernameCheckResult } from "@/lib/utils"
-import { EU_COUNTRIES } from "@/lib/countries"
+import { EU_COUNTRIES, findCountry } from "@/lib/countries"
+import BusinessCountrySelect from "@/components/BusinessCountrySelect"
 import { useFormatLocale } from "@/lib/i18n/useFormatLocale"
 import { useErrorMessage } from "@/lib/i18n/useErrorMessage"
 import { CompanyAvailability, DEFAULT_COMPANY_AVAILABILITY } from "@/lib/defaults/companyAvailability"
@@ -55,7 +56,7 @@ import { useCatalogNames } from "@/lib/catalog/catalogNames";
 
 function normalizeCountryCode(raw: string): string {
   if (raw.length === 2) return raw.toUpperCase()
-  return EU_COUNTRIES.find((c) => c.name.toLowerCase() === raw.toLowerCase())?.code || raw
+  return findCountry(raw)?.code || raw
 }
 
 const VAT_ERROR_KEYS = {
@@ -2383,11 +2384,12 @@ function ProfileContent() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="country">{t('common.country')}</Label>
-                      <Input
+                      <BusinessCountrySelect
                         id="country"
                         value={businessInfo.country}
-                        onChange={(e) => setBusinessInfo(prev => ({ ...prev, country: e.target.value }))}
-                        placeholder={t('common.country')}
+                        onChange={(country) => setBusinessInfo(prev => ({ ...prev, country }))}
+                        placeholder={t('documents.selectCountry')}
+                        className="w-full"
                       />
                     </div>
                     <div className="space-y-2">
