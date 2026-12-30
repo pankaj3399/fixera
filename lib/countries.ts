@@ -45,3 +45,31 @@ export function getCountryByDialCode(dialCode: string): Country | undefined {
 export function getCountryByCode(code: string): Country | undefined {
   return EU_COUNTRIES.find(c => c.code === code);
 }
+
+/** Lower-case, accent-free form so "België", "Belgie" and "BELGIË" compare equal. */
+const foldCountryName = (value: string): string =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+const NAME_LOCALES = ['en', 'nl', 'fr', 'de'];
+let countriesByFoldedName: Map<string, Country> | null = null;
+
+/**
+ * Finds a country by ISO code or by its name in any site language. Google
+ * Places and older free-text profiles hold localized names such as "België".
+ */
+export function findCountry(value: string | null | undefined): Country | undefined {
+  const folded = foldCountryName(value ?? '');
+  if (!folded) return undefined;
+  if (!countriesByFoldedName) {
+    countriesByFoldedName = new Map();
+    for (const country of EU_COUNTRIES) {
+      countriesByFoldedName.set(foldCountryName(country.code), country);
+      countriesByFoldedName.set(foldCountryName(country.name), country);
+      for (const locale of NAME_LOCALES) {
+        const name = new Intl.DisplayNames([locale], { type: 'region' }).of(country.code);
+        if (name) countriesByFoldedName.set(foldCountryName(name), country);
+      }
+    }
+  }
+  return countriesByFoldedName.get(folded);
+}
