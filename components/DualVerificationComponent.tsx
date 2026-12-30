@@ -128,15 +128,20 @@ const DualVerificationComponent: React.FC<DualVerificationProps> = ({
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   }, []);
 
+  // Parents pass an inline callback and re-render when it updates the session
+  // user, so the latest one is kept in a ref: success is reported only once.
+  const onVerificationSuccessRef = useRef(onVerificationSuccess);
+  useEffect(() => {
+    onVerificationSuccessRef.current = onVerificationSuccess;
+  }, [onVerificationSuccess]);
+
   // Check if both verifications are complete
   useEffect(() => {
-    if (verificationState.emailVerified && verificationState.phoneVerified) {
-      toast.success(t("dualVerification.bothVerifiedToast"));
-      setTimeout(() => {
-        onVerificationSuccess();
-      }, 1500);
-    }
-  }, [verificationState.emailVerified, verificationState.phoneVerified, onVerificationSuccess, t]);
+    if (!verificationState.emailVerified || !verificationState.phoneVerified) return;
+    toast.success(t("dualVerification.bothVerifiedToast"));
+    const timer = setTimeout(() => onVerificationSuccessRef.current(), 1500);
+    return () => clearTimeout(timer);
+  }, [verificationState.emailVerified, verificationState.phoneVerified, t]);
 
   const sendEmailOTP = async () => {
     setVerificationState(prev => ({ ...prev, emailResendLoading: true }));

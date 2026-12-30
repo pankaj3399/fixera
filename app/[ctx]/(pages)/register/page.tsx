@@ -73,7 +73,7 @@ function RegisterForm() {
   const [loading, setLoading] = useState(false)
   const [referralValid, setReferralValid] = useState<boolean | null>(null)
   const [referralReferrer, setReferralReferrer] = useState<string>('')
-  const { signup, checkAuth } = useAuth()
+  const { signup, checkAuth, updateUser } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
   const editMode = editDetails !== null
@@ -253,6 +253,9 @@ function RegisterForm() {
   }
   const handleVerificationSuccess = () => {
     toast.success(t('register.verifiedToast'))
+    // The session user still dates from signup: without this, onboarding sees
+    // an unverified account and asks for both codes again.
+    updateUser({ isEmailVerified: true, isPhoneVerified: true })
     router.push('/professional/onboarding?welcome=true')
   }
 
