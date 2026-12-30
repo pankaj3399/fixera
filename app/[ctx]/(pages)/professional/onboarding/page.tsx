@@ -1858,6 +1858,8 @@ function ProfessionalOnboardingContent() {
       <DualVerificationComponent
         email={user.email}
         phone={user.phone}
+        // A verified channel rejects a new code, so never ask for it again.
+        initialVerified={{ email: user.isEmailVerified, phone: user.isPhoneVerified }}
         onVerificationSuccess={() => {
           void checkAuth()
         }}

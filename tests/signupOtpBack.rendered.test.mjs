@@ -98,12 +98,13 @@ function signupPageHarness(file, { search = '', extraImports = {} } = {}) {
   const toasts = []
   const requests = []
   const authCalls = { signup: [], checkAuth: 0 }
+  const navigation = []
   const params = new URLSearchParams(search)
   const t = (key) => key
   let serverDetails
   let patchResponse
   const ui = componentHarness(new URL(file, import.meta.url), {
-    'next/navigation': { useRouter: () => ({ push() {}, replace() {} }), useSearchParams: () => params },
+    'next/navigation': { useRouter: () => ({ push: (url) => navigation.push(['push', url]), replace() {} }), useSearchParams: () => params },
     'next-intl': { useTranslations: () => t },
     sonner: { toast: { success: (m) => toasts.push(['success', m]), warning: (m) => toasts.push(['warning', m]), error: (m) => toasts.push(['error', m])} },
     '@/lib/i18n/useErrorMessage': { useErrorMessage: () => (error, fallback) => error?.msg ?? fallback },
@@ -111,6 +112,7 @@ function signupPageHarness(file, { search = '', extraImports = {} } = {}) {
       useAuth: () => ({
         signup: async (data) => { authCalls.signup.push(data); return true },
         checkAuth: async () => { authCalls.checkAuth++; return null },
+        updateUser: (patch) => navigation.push(['updateUser', patch]),
       }),
     },
     '@/components/DualVerificationComponent': { __esModule: true, default: 'DualVerificationComponent' },
@@ -132,7 +134,7 @@ function signupPageHarness(file, { search = '', extraImports = {} } = {}) {
   }
   const byId = (id) => ui.findAll((node) => node.props.id === id)[0]
   return {
-    ui, toasts, requests, authCalls, fetchMock, byId,
+    ui, toasts, requests, authCalls, navigation, fetchMock, byId,
     setServerDetails(value) { serverDetails = value },
     onPatch(handler) { patchResponse = handler },
     verification: () => ui.findAll((node) => node.type === 'DualVerificationComponent')[0],
@@ -330,4 +332,88 @@ test('FT2-6C: the professional onboarding code step goes back to the signup form
   const source = readFileSync(new URL('../app/[ctx]/(pages)/professional/onboarding/page.tsx', import.meta.url), 'utf8')
   assert.match(source, /onBack=\{\(\) => router\.push\('\/register\?edit=1'\)\}/)
   assert.doesNotMatch(source, /onBack=\{\(\) => router\.push\('\/login'\)\}/)
+})
+
+test('/register: the session user is marked verified before onboarding opens, so it does not ask for the codes again', async () => {
+  await withClock(1_700_000_000_000, async () => {
+    const page = signupPageHarness('../app/[ctx]/(pages)/register/page.tsx')
+    globalThis.fetch = page.fetchMock
+    page.ui.render(); await page.ui.settle()
+    page.type('name', 'Pro Person')
+    page.type('email', 'pro@example.com')
+    page.type('phone', '470123456')
+    page.type('password', 'secret123')
+    page.type('confirmPassword', 'secret123')
+    await page.submit()
+    page.verification().props.onVerificationSuccess()
+    assert.deepEqual(page.navigation, [
+      ['updateUser', { isEmailVerified: true, isPhoneVerified: true }],
+      ['push', '/professional/onboarding?welcome=true'],
+    ])
+    page.ui.unmount()
+  })
+})
+
+test('/signup/customer: the session user is marked verified before the dashboard opens', async () => {
+  await withClock(1_700_000_000_000, async () => {
+    const page = signupPageHarness('../app/[ctx]/(pages)/signup/customer/page.tsx', {
+      search: 'edit=1',
+      extraImports: {
+        '@/lib/i18n/useFormatLocale': { useFormatLocale: () => ({ intl: 'en-GB' }) },
+        '@/lib/logger': { logError() {} },
+        '@/lib/vatValidation': vatValidation,
+        '@/components/professional/project-wizard/AddressAutocomplete': { __esModule: true, default: 'AddressAutocomplete' },
+      },
+    })
+    globalThis.fetch = page.fetchMock
+    const details = {
+      role: 'customer', name: 'Jane', email: 'jane@example.com', phone: '+32470123456', isEmailVerified: false, isPhoneVerified: false,
+      customerType: 'individual', companyName: '', vatNumber: '', isVatVerified: false,
+      location: { address: 'Meir 10', city: 'Antwerp', country: 'Belgium', postalCode: '2000', latitude: 51.2, longitude: 4.4 },
+      marketingOptIn: false, marketingOptInEditable: true,
+    }
+    page.setServerDetails(details)
+    page.onPatch(() => ({ ...details, emailChanged: false, phoneChanged: false, passwordChanged: false, emailOtpSent: false, phoneOtpSent: false }))
+    page.ui.render(); await page.ui.settle()
+    await page.submit()
+    page.verification().props.onVerificationSuccess()
+    assert.deepEqual(page.navigation, [
+      ['updateUser', { isEmailVerified: true, isPhoneVerified: true }],
+      ['push', '/dashboard?welcome=true'],
+    ])
+    page.ui.unmount()
+  })
+})
+
+test('the code step reports success once, even when the parent re-renders with a new callback', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  await withClock(1_700_000_000_000, async () => {
+    const t = (key) => key
+    const toasts = []
+    const ui = componentHarness(new URL('../components/DualVerificationComponent.tsx', import.meta.url), {
+      'next-intl': { useTranslations: () => t },
+      sonner: { toast: { error() {}, success: (message) => toasts.push(message) } },
+      '@/lib/i18n/useErrorMessage': { useErrorMessage: () => (_error, fallback) => fallback },
+      '@/lib/auth/signupOtpCooldown': cooldown,
+      '@/lib/auth/signupContact': signupContact,
+    })
+    const calls = []
+    const props = (name) => ({
+      email: 'a@b.co', phone: '+32470123456', initialVerified: { email: true, phone: true },
+      onVerificationSuccess: () => calls.push(name),
+    })
+    ui.render(props('first')); await ui.settle()
+    ui.render(props('second')); await ui.settle()
+    context.mock.timers.tick(1500)
+    ui.render(props('third')); await ui.settle()
+    context.mock.timers.tick(5000)
+    assert.deepEqual(calls, ['second'], 'the latest callback, once')
+    assert.deepEqual(toasts, ['dualVerification.bothVerifiedToast'])
+    ui.unmount()
+  })
+})
+
+test('the onboarding code step keeps a channel that was verified earlier', () => {
+  const source = readFileSync(new URL('../app/[ctx]/(pages)/professional/onboarding/page.tsx', import.meta.url), 'utf8')
+  assert.match(source, /initialVerified=\{\{ email: user\.isEmailVerified, phone: user\.isPhoneVerified \}\}/)
 })

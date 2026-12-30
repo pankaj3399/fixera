@@ -179,7 +179,7 @@ function CustomerSignupForm() {
   const [referralReferrer, setReferralReferrer] = useState<string>('');
   // Bumped whenever location fields change so in-flight geocode results are ignored
   const geocodeRequestIdRef = useRef(0);
-  const { signup, checkAuth } = useAuth();
+  const { signup, checkAuth, updateUser } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editMode = editDetails !== null;
@@ -759,6 +759,8 @@ function CustomerSignupForm() {
 
   const handleVerificationSuccess = () => {
     toast.success(t('customerSignup.verifiedToast'));
+    // The session user still dates from signup, when nothing was verified.
+    updateUser({ isEmailVerified: true, isPhoneVerified: true });
     router.push('/dashboard?welcome=true');
   };
 
