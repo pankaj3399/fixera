@@ -9,6 +9,8 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/lib/seo/jsonLd";
 import { routeContext, type RouteContextParams } from "@/lib/server/routeContext";
+import { listingQueryString, type RouteListing } from "@/lib/routeContext";
+import ContentFilters from "@/components/cms/ContentFilters";
 
 export const revalidate = 21600;
 
@@ -27,15 +29,16 @@ interface PageProps {
 }
 
 export default async function BlogIndexPage({ params }: PageProps) {
-  // `?page=&tag=` arrive in the route context (middleware), not as searchParams,
+  // `?page=&tag=&q=…` arrive in the route context (middleware), not as searchParams,
   // so every listing page is cached like the index itself.
   const { listing } = await routeContext(params);
   const t = await getTranslations("content");
   const page = listing?.page ?? 1;
   const tag = listing?.tag;
+  const filtered = Boolean(listing?.query || listing?.service || listing?.year);
   let res: Awaited<ReturnType<typeof publicListCms>>;
   try {
-    res = await publicListCms("blog", { page, limit: 12, tag });
+    res = await publicListCms("blog", { page, limit: 12, tag, serviceSlug: listing?.service, year: listing?.year, q: listing?.query });
   } catch {
     // CA4: a localized outage state, never Next's bare 500 page.
     await shortenCmsUnavailableCache();
@@ -55,6 +58,13 @@ export default async function BlogIndexPage({ params }: PageProps) {
       <div className="mx-auto max-w-6xl px-6">
         <Header title={t("blog.title")} subtitle={t("blog.subtitle")} />
 
+        <ContentFilters
+          key={JSON.stringify(listing)}
+          listing={listing}
+          services={res.filters?.services}
+          years={res.filters?.years}
+        />
+
         {tag && (
           <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-100 to-pink-100 px-4 py-1.5 text-sm text-rose-700">
             {t("blog.filteredBy")} <span className="font-semibold">#{tag}</span>
@@ -64,7 +74,7 @@ export default async function BlogIndexPage({ params }: PageProps) {
 
         <div className="mt-10">
           {items.length === 0 ? (
-            <EmptyBlog />
+            <EmptyBlog filtered={filtered} />
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => (
@@ -79,7 +89,7 @@ export default async function BlogIndexPage({ params }: PageProps) {
             page={pagination.page}
             totalPages={pagination.totalPages}
             basePath="/blog"
-            tag={tag}
+            listing={listing}
           />
         )}
       </div>
@@ -93,7 +103,7 @@ function Header({ title, subtitle }: { title: string; subtitle: string }) {
       <div className="relative rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-white via-rose-50/50 to-pink-50/50 px-8 py-12">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br from-rose-300/30 to-pink-300/30 blur-2xl" />
         <div className="absolute -left-6 bottom-0 h-32 w-32 rounded-full bg-gradient-to-br from-orange-300/30 to-rose-300/30 blur-2xl" />
-        <h1 className="relative bg-gradient-to-r from-rose-600 via-pink-500 to-orange-500 bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
+        <h1 className="relative bg-gradient-to-r from-rose-600 via-pink-500 to-orange-500 bg-clip-text pb-[0.2em] text-4xl font-bold text-transparent md:text-5xl">
           {title}
         </h1>
         <p className="relative mt-3 max-w-xl text-rose-600/80">{subtitle}</p>
@@ -102,24 +112,20 @@ function Header({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-async function EmptyBlog() {
+async function EmptyBlog({ filtered }: { filtered: boolean }) {
   const t = await getTranslations("content");
 
   return (
     <div className="rounded-3xl border border-dashed border-pink-300 bg-gradient-to-br from-rose-50 via-pink-50 to-white py-20 text-center">
-      <h2 className="text-xl font-semibold text-rose-900">{t("blog.emptyTitle")}</h2>
-      <p className="mt-2 text-sm text-rose-500">{t("blog.emptyDescription")}</p>
+      <h2 className="text-xl font-semibold text-rose-900">{t(filtered ? "filters.noResultsTitle" : "blog.emptyTitle")}</h2>
+      <p className="mt-2 text-sm text-rose-500">{t(filtered ? "filters.noResultsDescription" : "blog.emptyDescription")}</p>
     </div>
   );
 }
 
-async function Pagination({ page, totalPages, basePath, tag }: { page: number; totalPages: number; basePath: string; tag?: string }) {
+async function Pagination({ page, totalPages, basePath, listing }: { page: number; totalPages: number; basePath: string; listing?: RouteListing }) {
   const t = await getTranslations("content");
-  const link = (p: number) => {
-    const qs = new URLSearchParams({ page: String(p) });
-    if (tag) qs.set("tag", tag);
-    return `${basePath}?${qs.toString()}`;
-  };
+  const link = (p: number) => `${basePath}?${listingQueryString({ ...listing, page: p })}`;
   return (
     <div className="mt-10 flex items-center justify-center gap-2">
       {page > 1 && (

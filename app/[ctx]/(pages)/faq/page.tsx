@@ -10,6 +10,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbSchema, faqSchema } from "@/lib/seo/jsonLd";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { routeContext, type RouteContextParams } from "@/lib/server/routeContext";
+import ContentFilters from "@/components/cms/ContentFilters";
 
 export const revalidate = 21600;
 
@@ -46,12 +47,13 @@ function stripHtml(html: string): string {
 }
 
 export default async function FaqPage({ params }: { params: RouteContextParams }) {
-  await routeContext(params);
+  const { listing } = await routeContext(params);
+  const query = listing?.query;
   const t = await getTranslations("content");
 
   let groups: FaqGroup[];
   try {
-    const res = await publicGetFaq();
+    const res = await publicGetFaq({ q: query });
     groups = res.groups;
   } catch (error) {
     if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) throw error;
@@ -80,12 +82,14 @@ export default async function FaqPage({ params }: { params: RouteContextParams }
             <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-lg shadow-rose-200">
               <HelpCircle size={22} />
             </div>
-            <h1 className="bg-gradient-to-r from-rose-600 via-pink-500 to-orange-500 bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
+            <h1 className="bg-gradient-to-r from-rose-600 via-pink-500 to-orange-500 bg-clip-text pb-[0.2em] text-4xl font-bold text-transparent md:text-5xl">
               {t("faq.title")}
             </h1>
             <p className="mt-3 text-rose-600/80">{t("faq.subtitle")}</p>
           </div>
         </div>
+
+        <ContentFilters key={query} listing={query ? { page: 1, query } : undefined} />
 
         {groups.length > 0 && (
           <nav className="mt-8 flex flex-wrap items-center justify-center gap-2">
@@ -107,8 +111,8 @@ export default async function FaqPage({ params }: { params: RouteContextParams }
         <div className="mt-10">
           {groups.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-pink-300 bg-gradient-to-br from-rose-50 via-pink-50 to-white py-20 text-center">
-              <h2 className="text-xl font-semibold text-rose-900">{t("faq.emptyTitle")}</h2>
-              <p className="mt-2 text-sm text-rose-500">{t("faq.emptyDescription")}</p>
+              <h2 className="text-xl font-semibold text-rose-900">{t(query ? "filters.noResultsTitle" : "faq.emptyTitle")}</h2>
+              <p className="mt-2 text-sm text-rose-500">{t(query ? "filters.noResultsDescription" : "faq.emptyDescription")}</p>
             </div>
           ) : (
             <FaqAccordion groups={groups} />

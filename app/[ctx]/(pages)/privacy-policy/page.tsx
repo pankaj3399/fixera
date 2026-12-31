@@ -54,7 +54,7 @@ export default async function PrivacyPolicyPage({ params }: { params: RouteConte
             <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-lg shadow-rose-200">
               <Shield size={22} />
             </div>
-            <h1 className="bg-gradient-to-r from-rose-600 via-pink-500 to-orange-500 bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
+            <h1 className="bg-gradient-to-r from-rose-600 via-pink-500 to-orange-500 bg-clip-text pb-[0.2em] text-4xl font-bold text-transparent md:text-5xl">
               {content?.title || t("privacyPolicy.metaTitle")}
             </h1>
             {content?.excerpt && (

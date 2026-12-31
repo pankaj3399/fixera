@@ -63,8 +63,8 @@ import {
 
 const GEO_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 
-/** Index pages whose `?page=&tag=` listing travels in the route context. */
-const LISTING_PATHS: ReadonlySet<string> = new Set(["/blog", "/news"]);
+/** Index pages whose `?page=&tag=&service=&year=&q=` listing travels in the route context. */
+const LISTING_PATHS: ReadonlySet<string> = new Set(["/blog", "/news", "/faq"]);
 
 /** Static files served next to the pages (public/, metadata routes). */
 const FILE_EXTENSION = /\.(?:js|mjs|css|map|txt|xml|json|html|webmanifest|ico|pdf|woff2?|vtt)$/i;

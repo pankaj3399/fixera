@@ -68,13 +68,15 @@ async function resolveContentLocale(explicit?: string): Promise<string> {
 
 export async function publicListCms(
   type: CmsContentType,
-  params: { page?: number; limit?: number; tag?: string; serviceSlug?: string; locale?: string } = {}
+  params: { page?: number; limit?: number; tag?: string; serviceSlug?: string; year?: number; q?: string; locale?: string } = {}
 ): Promise<CmsListResponse> {
   const qs = new URLSearchParams();
   if (params.page) qs.set("page", String(params.page));
   if (params.limit) qs.set("limit", String(params.limit));
   if (params.tag) qs.set("tag", params.tag);
   if (params.serviceSlug) qs.set("serviceSlug", params.serviceSlug);
+  if (params.year) qs.set("year", String(params.year));
+  if (params.q) qs.set("q", params.q);
   qs.set("locale", await resolveContentLocale(params.locale));
   const res = await fetch(`${API}/api/public/cms/${type}?${qs.toString()}`, {
     headers: cmsFetchHeaders(),
@@ -135,9 +137,10 @@ export async function fetchCmsPostWithError(
 }
 
 export async function publicGetFaq(
-  params: { locale?: string } = {}
+  params: { locale?: string; q?: string } = {}
 ): Promise<{ groups: FaqGroup[]; categories: FaqCategory[] }> {
   const qs = new URLSearchParams({ locale: await resolveContentLocale(params.locale) });
+  if (params.q) qs.set("q", params.q);
   const res = await fetch(`${API}/api/public/cms/faq?${qs.toString()}`, {
     headers: cmsFetchHeaders(),
     next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: ["cms", "cms:faq"] },

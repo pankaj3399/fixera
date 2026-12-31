@@ -124,5 +124,17 @@
     "title": "Deze inhoud is tijdelijk niet beschikbaar",
     "description": "We konden deze pagina nu niet laden. Probeer het zo meteen opnieuw.",
     "retry": "Opnieuw proberen"
+  },
+  "filters": {
+    "searchLabel": "Zoeken",
+    "searchPlaceholder": "Zoek in elke taal…",
+    "search": "Zoeken",
+    "serviceLabel": "Filter op dienst",
+    "allServices": "Alle diensten",
+    "yearLabel": "Filter op jaar",
+    "allYears": "Alle jaren",
+    "clear": "Filters wissen",
+    "noResultsTitle": "Geen resultaten gevonden",
+    "noResultsDescription": "Probeer een ander woord of wis de filters."
   }
 }

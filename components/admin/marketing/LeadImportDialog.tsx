@@ -140,10 +140,10 @@ export function LeadImportDialogBody({
 
       <ul className="space-y-1 text-xs text-muted-foreground">
         <li>Accepted formats: .xlsx and .xls.</li>
-        <li>Maximum size: 5 MB. Maximum data rows: 5,000.</li>
+        <li>Maximum size: 20 MB. Maximum data rows: 100,000. Maximum columns: 5.</li>
         <li>
           The first non-empty worksheet is used. The first non-empty row is the header row.
-          Extra columns are ignored.
+          A fifth column is ignored.
         </li>
       </ul>
 
