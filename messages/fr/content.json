@@ -124,5 +124,17 @@
     "title": "Ce contenu est temporairement indisponible",
     "description": "Nous n'avons pas pu charger cette page pour le moment. Veuillez réessayer dans un instant.",
     "retry": "Réessayer"
+  },
+  "filters": {
+    "searchLabel": "Rechercher",
+    "searchPlaceholder": "Rechercher dans toutes les langues…",
+    "search": "Rechercher",
+    "serviceLabel": "Filtrer par service",
+    "allServices": "Tous les services",
+    "yearLabel": "Filtrer par année",
+    "allYears": "Toutes les années",
+    "clear": "Effacer les filtres",
+    "noResultsTitle": "Aucun résultat trouvé",
+    "noResultsDescription": "Essayez un autre mot ou effacez les filtres."
   }
 }

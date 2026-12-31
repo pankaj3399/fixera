@@ -114,7 +114,7 @@ export default async function NewsDetailPage({ params }: Props) {
         </div>
       )}
       <div className="mx-auto mt-10 max-w-3xl px-6">
-        <h1 className="bg-gradient-to-r from-rose-700 via-pink-600 to-rose-500 bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
+        <h1 className="bg-gradient-to-r from-rose-700 via-pink-600 to-rose-500 bg-clip-text pb-[0.2em] text-4xl font-bold text-transparent md:text-5xl">
           {post.title}
         </h1>
         <div className="mt-4 flex items-center gap-3 text-sm text-rose-500">

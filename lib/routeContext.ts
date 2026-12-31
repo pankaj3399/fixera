@@ -10,7 +10,7 @@ import { localizedPath } from "@/lib/seo/localeUrls";
  * instead of request headers or cookies, so a public page renders the same HTML
  * for everyone with the same context and can be cached (ISR) per context.
  *
- * Format: `<locale>-<country>-<mode>[~<page>[~<tag>]]`, e.g. `nl-BE-p`.
+ * Format: `<locale>-<country>-<mode>[~<page>[~<tag>|~~<filters>]]`, e.g. `nl-BE-p`.
  * - locale:  en | nl | fr (the rendered language)
  * - country: content country (ISO 3166-1 alpha-2), or `00` when unknown
  * - mode:    `p` = the visible URL has a language prefix (`/nl/about`; affects the
@@ -18,6 +18,8 @@ import { localizedPath } from "@/lib/seo/localeUrls";
  *            language English)
  * - `~<page>~<tag>`: blog/news index pagination and tag filter (base64url), which
  *   would otherwise be `searchParams` and make the index dynamic.
+ * - `~<page>~~<filters>`: the same with a search, service or year filter
+ *   (base64url JSON array: tag, service, year, query).
  *
  * Pure: shared by middleware (edge runtime), server code and client hooks.
  */
@@ -29,6 +31,12 @@ export interface RouteListing {
   page: number;
   /** Tag filter, if any. */
   tag?: string;
+  /** Service filter (catalog slug). */
+  service?: string;
+  /** Publication year filter. */
+  year?: number;
+  /** Search text. */
+  query?: string;
 }
 
 export interface RouteContext {
@@ -44,7 +52,49 @@ const UNKNOWN_COUNTRY = "00";
 /** Keeps the encoded segment well below file-name limits of the ISR cache. */
 export const MAX_LISTING_TAG_BYTES = 150;
 const ROUTE_CONTEXT_PATTERN =
-  /^(en|nl|fr)-([A-Z]{2}|00)-([pua])(?:~([1-9][0-9]{0,5})(?:~([A-Za-z0-9_-]{1,200}))?)?$/;
+  /^(en|nl|fr)-([A-Z]{2}|00)-([pua])(?:~([1-9][0-9]{0,5})(?:(~~?)([A-Za-z0-9_-]{1,200}))?)?$/;
+export const MAX_LISTING_QUERY_LENGTH = 60;
+const LISTING_SERVICE_PATTERN = /^[a-z0-9_-]{1,60}$/;
+
+const byteLength = (value: string): number => new TextEncoder().encode(value).length;
+const hasFilters = (listing: RouteListing): boolean =>
+  Boolean(listing.service || listing.year || listing.query);
+const filtersPayload = ({ tag, service, year, query }: RouteListing): string =>
+  JSON.stringify([tag ?? "", service ?? "", year ?? 0, query ?? ""]);
+
+/** Keeps the filters within the segment size: the tag goes first, then the end of the search. */
+function fitFilters(listing: RouteListing): RouteListing {
+  const fitted = { ...listing };
+  if (byteLength(filtersPayload(fitted)) > MAX_LISTING_TAG_BYTES) fitted.tag = undefined;
+  while (fitted.query && byteLength(filtersPayload(fitted)) > MAX_LISTING_TAG_BYTES) {
+    fitted.query = [...fitted.query].slice(0, -1).join("").trimEnd() || undefined;
+  }
+  return fitted;
+}
+
+function parseFilters(payload: string): Omit<RouteListing, "page"> | undefined {
+  try {
+    const [tag, service, year, query] = JSON.parse(payload) as [string, string, number, string];
+    return {
+      tag: tag || undefined,
+      service: service || undefined,
+      year: year || undefined,
+      query: query || undefined,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** `?page=…` and the active filters, for links between the pages of a listing. */
+export function listingQueryString(listing: RouteListing): string {
+  const params = new URLSearchParams({ page: String(listing.page) });
+  if (listing.tag) params.set("tag", listing.tag);
+  if (listing.service) params.set("service", listing.service);
+  if (listing.year) params.set("year", String(listing.year));
+  if (listing.query) params.set("q", listing.query);
+  return params.toString();
+}
 
 function encodeTag(tag: string): string {
   const bytes = new TextEncoder().encode(tag);
@@ -64,12 +114,26 @@ function decodeTag(encoded: string): string | undefined {
   }
 }
 
-/** Blog/news listing from `?page=&tag=`, with the index page's own parsing rules. */
+/** Blog/news/FAQ listing from `?page=&tag=&service=&year=&q=`, with the index page's own parsing rules. */
 export function listingFromSearchParams(searchParams: URLSearchParams): RouteListing | undefined {
   const page = Math.min(999_999, Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1));
   const rawTag = searchParams.get("tag") || undefined;
   const tag =
     rawTag && new TextEncoder().encode(rawTag).length <= MAX_LISTING_TAG_BYTES ? rawTag : undefined;
+  const rawService = searchParams.get("service")?.toLowerCase() ?? "";
+  const service = LISTING_SERVICE_PATTERN.test(rawService) ? rawService : undefined;
+  const rawYear = searchParams.get("year") ?? "";
+  const year = /^[12]\d{3}$/.test(rawYear) ? Number(rawYear) : undefined;
+  // One spelling per search, so equal searches share one cached page.
+  const query =
+    (searchParams.get("q") ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase()
+      .slice(0, MAX_LISTING_QUERY_LENGTH)
+      .toWellFormed()
+      .trimEnd() || undefined;
+  if (service || year || query) return fitFilters({ page, tag, service, year, query });
   return page === 1 && !tag ? undefined : { page, tag };
 }
 
@@ -78,7 +142,8 @@ export function formatRouteContext(context: RouteContext): string {
   let segment = `${context.locale}-${country}-${context.mode}`;
   if (context.listing) {
     segment += `~${context.listing.page}`;
-    if (context.listing.tag) segment += `~${encodeTag(context.listing.tag)}`;
+    if (hasFilters(context.listing)) segment += `~~${encodeTag(filtersPayload(context.listing))}`;
+    else if (context.listing.tag) segment += `~${encodeTag(context.listing.tag)}`;
   }
   return segment;
 }
@@ -103,9 +168,16 @@ export function parseRouteContext(segment: string | null | undefined): RouteCont
     mode: match[3] as RouteContextMode,
   };
   if (match[4]) {
-    const tag = match[5] ? decodeTag(match[5]) : undefined;
-    if (match[5] && !tag) return null;
-    context.listing = { page: Number(match[4]), tag };
+    const payload = match[6] ? decodeTag(match[6]) : undefined;
+    if (match[6] && !payload) return null;
+    const page = Number(match[4]);
+    if (match[5] === "~~") {
+      const filters = parseFilters(payload!);
+      if (!filters) return null;
+      context.listing = { page, ...filters };
+    } else {
+      context.listing = { page, tag: payload };
+    }
   }
   return context;
 }

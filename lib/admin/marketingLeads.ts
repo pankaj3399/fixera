@@ -10,8 +10,8 @@ import { uploadFetch } from "@/lib/directUpload";
 import { authFetch } from "@/lib/utils";
 import { parseFacetCounts, type FacetCounts, type ServiceOption } from "@/lib/admin/marketing";
 
-export const LEAD_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
-export const LEAD_IMPORT_MAX_ROWS = 5000;
+export const LEAD_IMPORT_MAX_BYTES = 20 * 1024 * 1024;
+export const LEAD_IMPORT_MAX_ROWS = 100_000;
 export const LEAD_IMPORT_ACCEPT = ".xlsx,.xls";
 export const LEAD_IMPORT_FILE_FIELD = "file";
 export const LEAD_LIST_ENDPOINT = "/api/admin/marketing-leads";
@@ -355,7 +355,7 @@ export function leadFileValidation(file: Pick<File, "name" | "size"> | null | un
     return "Choose an Excel workbook (.xlsx or .xls).";
   }
   if (file.size <= 0) return "The selected file is empty.";
-  if (file.size > LEAD_IMPORT_MAX_BYTES) return "The workbook must be 5 MB or smaller.";
+  if (file.size > LEAD_IMPORT_MAX_BYTES) return "The workbook must be 20 MB or smaller.";
   return null;
 }
 

@@ -267,7 +267,7 @@ test('lead list parameters cover server filters, sorting and paging', () => {
 test('lead file and edit validation reject unsafe input before a request', () => {
   assert.match(leadFileValidation(null), /Choose an Excel workbook/)
   assert.match(leadFileValidation({ name: 'leads.csv', size: 100 }), /\.xlsx or \.xls/)
-  assert.match(leadFileValidation({ name: 'leads.xlsx', size: 6 * 1024 * 1024 }), /5 MB/)
+  assert.match(leadFileValidation({ name: 'leads.xlsx', size: 21 * 1024 * 1024 }), /20 MB/)
   assert.equal(leadFileValidation({ name: 'leads.xlsx', size: 1024 }), null)
   assert.equal(leadFileValidation({ name: 'LEADS.XLS', size: 1024 }), null)
   assert.equal(validateLeadEditValues({ country: 'BE', locale: 'nl', serviceKeys: ['plumbing'] }), null)
@@ -636,7 +636,7 @@ test('import dialog explains exact columns, formats and limits without upload on
   for (const text of ['Email', 'Country', 'Language', 'Service']) {
     assert.match(html, new RegExp(`>${text}<`))
   }
-  for (const text of ['.xlsx', '.xls', '5 MB', '5,000', 'professional contacts', 'Invitation campaigns', 'No file selected.']) {
+  for (const text of ['.xlsx', '.xls', '20 MB', '100,000', 'professional contacts', 'Invitation campaigns', 'No file selected.']) {
     assert.match(html, new RegExp(text))
   }
   assert.doesNotMatch(html, /Import complete/)

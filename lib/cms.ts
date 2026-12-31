@@ -519,6 +519,8 @@ export interface FaqCategory {
 export interface CmsListResponse {
   items: CmsContent[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
+  /** Blog/news: the services (slugs) and publication years that have articles. */
+  filters?: { services: string[]; years: number[] };
 }
 
 const API = process.env.NEXT_PUBLIC_BACKEND_URL || "";

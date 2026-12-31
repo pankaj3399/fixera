@@ -124,5 +124,17 @@
     "title": "This content is temporarily unavailable",
     "description": "We couldn't load this page right now. Please try again in a moment.",
     "retry": "Try again"
+  },
+  "filters": {
+    "searchLabel": "Search",
+    "searchPlaceholder": "Search in any language…",
+    "search": "Search",
+    "serviceLabel": "Filter by service",
+    "allServices": "All services",
+    "yearLabel": "Filter by year",
+    "allYears": "All years",
+    "clear": "Clear filters",
+    "noResultsTitle": "No results found",
+    "noResultsDescription": "Try another word or clear the filters."
   }
 }

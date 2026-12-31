@@ -5,7 +5,7 @@ import { test } from 'node:test'
 register('./swc-loader.mjs', import.meta.url)
 
 const {
-  documentLocaleOf, formatRouteContext, hasRouteContextPrefix, listingFromSearchParams,
+  documentLocaleOf, formatRouteContext, hasRouteContextPrefix, listingFromSearchParams, listingQueryString,
   parseRouteContext, toVisiblePathname, urlLocaleOf,
 } = await import('../lib/routeContext.ts')
 
@@ -64,4 +64,24 @@ test('blog/news listings follow the index page parsing rules', () => {
   assert.deepEqual(listing('tag=roof'), { page: 1, tag: 'roof' })
   assert.deepEqual(listing('page=3&tag=roof'), { page: 3, tag: 'roof' })
   assert.equal(listing(`tag=${'x'.repeat(151)}`), undefined, 'over-long tags are not cached')
+})
+
+test('search, service and year filters survive the route context', () => {
+  const listing = (qs) => listingFromSearchParams(new URLSearchParams(qs))
+  const roundTrip = (value) => parseRouteContext(formatRouteContext({ locale: 'nl', country: 'BE', mode: 'u', listing: value })).listing
+  const full = listing('page=2&tag=dak&service=roofing&year=2026&q=%20Dakisolatie%20%20Rénové ')
+  assert.deepEqual(full, { page: 2, tag: 'dak', service: 'roofing', year: 2026, query: 'dakisolatie rénové' })
+  assert.deepEqual(roundTrip(full), full)
+  assert.equal(listing(listingQueryString(full)).query, full.query)
+  assert.equal(listing('service=../x&year=20&q=%20'), undefined, 'invalid filters are ignored')
+  assert.equal(parseRouteContext('nl-BE-u~1~~bm90anNvbg'), null)
+})
+
+test('long searches stay within the cache segment size', () => {
+  for (const q of ['é'.repeat(200), '屋'.repeat(200), '🏠'.repeat(200), '"\\'.repeat(100)]) {
+    const listing = listingFromSearchParams(new URLSearchParams({ q, tag: 'x'.repeat(150), service: 's'.repeat(60), year: '2026' }))
+    const segment = formatRouteContext({ locale: 'nl', country: 'BE', mode: 'u', listing })
+    assert.ok(segment.length < 240, `${segment.length}`)
+    assert.deepEqual(parseRouteContext(segment)?.listing, { page: 1, tag: undefined, ...listing })
+  }
 })
